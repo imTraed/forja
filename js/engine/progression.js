@@ -10,6 +10,8 @@
  *    (descarga o cambio de ejercicio).
  */
 import { S, enCalibracion, enDeload } from '../store.js';
+import { t } from '../lib/idioma.js';
+import { nombreDe } from '../data/catalog.js';
 import { familiaEquipo } from '../data/i18n.js';
 import { alPaso, num, kg } from '../lib/ui.js';
 
@@ -64,7 +66,24 @@ function fallosSeguidos(hist, repMin) {
  * Qué hacer hoy en un ejercicio.
  * @returns {{peso:number|null, reps:number, series:number, estado:string, motivo:string, aviso?:string}}
  */
+/**
+ * El motivo se guarda en la sesión ya escrito, pero también su clave y sus
+ * datos: así, si cambias de idioma a mitad del entreno, se vuelve a traducir.
+ */
+let ultimoMotivo = null;
+function m(clave, vars) {
+  ultimoMotivo = [clave, vars];
+  return t(clave, vars);
+}
+
 export function sugerencia(cfg, hist) {
+  ultimoMotivo = null;
+  const r = sugerenciaBase(cfg, hist);
+  if (r && ultimoMotivo) r.motivoT = ultimoMotivo;
+  return r;
+}
+
+function sugerenciaBase(cfg, hist) {
   const inc = incrementoDe(cfg.equipment);
   const corporal = inc === 0;
   const series = cfg.series;
@@ -77,8 +96,8 @@ export function sugerencia(cfg, hist) {
       series,
       estado: 'primera',
       motivo: corporal
-        ? `Primera vez. Haz las series hasta cerca del fallo y anota las reps reales.`
-        : `Primera vez. Busca un peso con el que llegues a ${cfg.repMin}-${cfg.repMax} dejándote 2 reps de sobra (las que sentías que podías hacer pero no hiciste), y anótalo.`,
+        ? m('Primera vez. Haz las series hasta cerca del fallo y anota las reps reales.')
+        : m('Primera vez. Busca un peso con el que llegues a {min}-{max} dejándote 2 reps de sobra (las que sentías que podías hacer pero no hiciste), y anótalo.', { min: cfg.repMin, max: cfg.repMax }),
     };
   }
 
@@ -96,7 +115,7 @@ export function sugerencia(cfg, hist) {
       reps: cfg.repMin,
       series: Math.max(2, series - 1),
       estado: 'deload',
-      motivo: `Semana de descarga: ${corporal ? 'baja el ritmo' : `−10 % de peso`} y una serie menos. Sirve para que la siguiente semana vuelvas más fuerte, no para castigarte.`,
+      motivo: m('Semana de descarga: {que} y una serie menos. Sirve para que la siguiente semana vuelvas más fuerte, no para castigarte.', { que: corporal ? t('baja el ritmo') : t('−10 % de peso') }),
     };
   }
 
@@ -110,7 +129,7 @@ export function sugerencia(cfg, hist) {
         reps: cfg.repMax,
         series,
         estado: 'subir',
-        motivo: `Cerraste las ${reps.length} series a ${cfg.repMax} con ${rirMed} reps de sobra: ese peso no te está costando. Sube a ${kg(nuevo)} aunque estemos calibrando.`,
+        motivo: m('Cerraste las {n} series a {max} con {rir} reps de sobra: ese peso no te está costando. Sube a {kg} aunque estemos calibrando.', { n: reps.length, max: cfg.repMax, rir: rirMed, kg: kg(nuevo) }),
       };
     }
     return {
@@ -118,7 +137,7 @@ export function sugerencia(cfg, hist) {
       reps: Math.min(cfg.repMax, minReps + 1),
       series,
       estado: 'calibrando',
-      motivo: `Calibración: repite ${kg(w)} y anota las reps reales. Estas dos semanas mido de qué eres capaz; a partir de la 3 empiezo a subirte.`,
+      motivo: m('Calibración: repite {kg} y anota las reps reales. Estas dos semanas mido de qué eres capaz; a partir de la 3 empiezo a subirte.', { kg: kg(w) }),
     };
   }
 
@@ -129,7 +148,7 @@ export function sugerencia(cfg, hist) {
         reps: cfg.repMax + 2,
         series,
         estado: 'subir',
-        motivo: `Cerraste todas las series a ${cfg.repMax}. Al ser peso corporal, sube subiendo reps: apunta a ${cfg.repMax + 2}, y cuando te sobre, añade lastre.`,
+        motivo: m('Cerraste todas las series a {max}. Al ser peso corporal, sube subiendo reps: apunta a {obj}, y cuando te sobre, añade lastre.', { max: cfg.repMax, obj: cfg.repMax + 2 }),
       };
     }
     const nuevo = alPaso(w + inc, inc);
@@ -138,7 +157,7 @@ export function sugerencia(cfg, hist) {
       reps: cfg.repMin,
       series,
       estado: 'subir',
-      motivo: `Cerraste las ${reps.length} series a ${cfg.repMax} reps. Toca subir: ${kg(w)} → ${kg(nuevo)} y vuelves al fondo del rango (${cfg.repMin} reps).`,
+      motivo: m('Cerraste las {n} series a {max} reps. Toca subir: {de} → {a} y vuelves al fondo del rango ({min} reps).', { n: reps.length, max: cfg.repMax, de: kg(w), a: kg(nuevo), min: cfg.repMin }),
     };
   }
 
@@ -149,7 +168,7 @@ export function sugerencia(cfg, hist) {
       reps: objetivo,
       series,
       estado: 'mantener',
-      motivo: `Mismo peso, ${kg(w)}. La última te quedaste en ${minReps} reps en la peor serie: hoy busca ${objetivo} en todas. Cuando cierres las ${series} a ${cfg.repMax}, te subo el peso.`,
+      motivo: m('Mismo peso, {kg}. La última te quedaste en {min} reps en la peor serie: hoy busca {obj} en todas. Cuando cierres las {n} a {max}, te subo el peso.', { kg: kg(w), min: minReps, obj: objetivo, n: series, max: cfg.repMax }),
     };
   }
 
@@ -161,7 +180,7 @@ export function sugerencia(cfg, hist) {
       reps: cfg.repMin,
       series,
       estado: 'bajar',
-      motivo: `Llevas ${fallos} sesiones sin llegar a ${cfg.repMin} reps con ${kg(w)}. Bajamos a ${kg(nuevo)} para volver a progresar desde un sitio sólido; no es retroceder, es coger carrerilla.`,
+      motivo: m('Llevas {n} sesiones sin llegar a {min} reps con {kg}. Bajamos a {nuevo} para volver a progresar desde un sitio sólido; no es retroceder, es coger carrerilla.', { n: fallos, min: cfg.repMin, kg: kg(w), nuevo: kg(nuevo) }),
     };
   }
 
@@ -170,7 +189,7 @@ export function sugerencia(cfg, hist) {
     reps: cfg.repMin,
     series,
     estado: 'mantener',
-    motivo: `Te quedaste en ${minReps} reps, por debajo del rango. Repite ${kg(w)} e intenta llegar a ${cfg.repMin} en todas las series antes de subir.`,
+    motivo: m('Te quedaste en {n} reps, por debajo del rango. Repite {kg} e intenta llegar a {min} en todas las series antes de subir.', { n: minReps, kg: kg(w), min: cfg.repMin }),
   };
 }
 
@@ -188,7 +207,7 @@ export function avisoEstancamiento(cfg, hist, estado = 'mantener') {
   if (!d.estancado) return null;
   return {
     tipo: 'estancado',
-    texto: `${cfg.nombre}: tres sesiones sin mover el 1RM estimado (${num(hist.at(-1).e1rm)} kg). O haces una semana de descarga, o cambias el ejercicio por otro que trabaje lo mismo.`,
+    texto: t('{ej}: tres sesiones sin mover el 1RM estimado ({kg} kg). O haces una semana de descarga, o cambias el ejercicio por otro que trabaje lo mismo.', { ej: nombreDe(cfg), kg: num(hist.at(-1).e1rm) }),
   };
 }
 

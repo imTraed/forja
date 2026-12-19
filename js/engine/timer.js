@@ -8,6 +8,7 @@
  * descanso, al volver sigue contando donde iba.
  */
 import { S, guardar } from '../store.js';
+import { t, tn, locale } from '../lib/idioma.js';
 
 let objetivo = null;      // ms epoch en que termina
 let total = 0;            // duración configurada, para la barra de progreso

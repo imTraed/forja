@@ -3,17 +3,18 @@ import { S, guardarRutina, guardar } from '../store.js';
 import { acts, toast } from '../lib/ui.js';
 import { generarRutinaCustom, generarRutina } from '../engine/generator.js';
 import { cargar as cargarCatalogo } from '../data/catalog.js';
+import { t, tn, locale } from '../lib/idioma.js';
 
 let ctx = null;
 
-const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const DIAS = [t('Lunes'), t('Martes'), t('Miércoles'), t('Jueves'), t('Viernes'), t('Sábado'), t('Domingo')];
 const MUSCULOS = [
-  { id: 'pecho', nombre: 'Pecho' },
-  { id: 'espalda', nombre: 'Espalda' },
-  { id: 'pierna', nombre: 'Pierna' },
-  { id: 'hombro', nombre: 'Hombro' },
-  { id: 'brazos', nombre: 'Brazos' },
-  { id: 'core', nombre: 'Core / Abs' },
+  { id: 'pecho', nombre: t('Pecho') },
+  { id: 'espalda', nombre: t('Espalda') },
+  { id: 'pierna', nombre: t('Pierna') },
+  { id: 'hombro', nombre: t('Hombro') },
+  { id: 'brazos', nombre: t('Brazos') },
+  { id: 'core', nombre: t('Core / Abs') },
 ];
 
 let seleccion = [[], [], [], [], [], [], []]; // Lunes a Domingo
@@ -34,17 +35,17 @@ export async function render(c) {
   if (paso === 2) {
     ctx.view.innerHTML = `
       <div class="card accent glow mt-lg">
-        <div class="eyebrow">Tu primera rutina</div>
-        <h2 class="page-title" style="margin-bottom:12px">Lista para empezar</h2>
-        <p class="muted">Como nos dijiste que eres novato, he preparado la rutina ideal para ti. Está adaptada a los ${p.dias} días que tienes disponibles.</p>
-        <button class="btn primary block lg mt-lg" data-act="generarNovato">Empezar a entrenar</button>
+        <div class="eyebrow">${t('Tu primera rutina')}</div>
+        <h2 class="page-title" style="margin-bottom:12px">${t('Lista para empezar')}</h2>
+        <p class="muted">${t('Como nos dijiste que eres novato, he preparado la rutina ideal para ti. Está adaptada a los {n} días que tienes disponibles.', { n: p.dias })}</p>
+        <button class="btn primary block lg mt-lg" data-act="generarNovato">${t('Empezar a entrenar')}</button>
       </div>
     `;
   } else if (paso === 1) {
     ctx.view.innerHTML = `
-      <div class="eyebrow mt">Tu rutina actual</div>
-      <h2 class="page-title" style="margin-bottom:8px">Calquemos tu semana</h2>
-      <p class="page-sub">Selecciona qué músculos entrenas cada día. Deja en blanco los días de descanso.</p>
+      <div class="eyebrow mt">${t('Tu rutina actual')}</div>
+      <h2 class="page-title" style="margin-bottom:8px">${t('Calquemos tu semana')}</h2>
+      <p class="page-sub">${t('Selecciona qué músculos entrenas cada día. Deja en blanco los días de descanso.')}</p>
 
       <div class="stack mt-lg" style="gap:16px; margin-bottom: 24px">
         ${DIAS.map((d, i) => `
@@ -56,12 +57,12 @@ export async function render(c) {
       return `<button data-act="toggle" data-dia="${i}" data-musculo="${m.id}" class="${activo ? 'on' : ''}" style="flex: 1 1 calc(33% - 8px); min-width: 80px; text-align: center; font-size: 0.85rem">${m.nombre}</button>`;
     }).join('')}
             </div>
-            ${seleccion[i].length === 0 ? `<p class="tiny muted" style="margin-top:8px">Día de descanso</p>` : ''}
+            ${seleccion[i].length === 0 ? `<p class="tiny muted" style="margin-top:8px">${t('Día de descanso')}</p>` : ''}
           </div>
         `).join('')}
       </div>
 
-      <button class="btn primary block lg" data-act="generarWizard">Crear mi rutina</button>
+      <button class="btn primary block lg" data-act="generarWizard">${t('Crear mi rutina')}</button>
       <div style="height:32px"></div>
     `;
   }
@@ -77,7 +78,7 @@ export async function render(c) {
     },
     generarNovato: async (n) => {
       n.disabled = true;
-      n.textContent = 'Creando...';
+      n.textContent = t('Creando...');
       try {
         await cargarCatalogo();
         const rutina = generarRutina({ dias: p.dias, categorias: p.categorias });
@@ -93,10 +94,10 @@ export async function render(c) {
     },
     generarWizard: async (n) => {
       const diasActivos = seleccion.filter(s => s.length > 0).length;
-      if (diasActivos === 0) return toast('Selecciona al menos un día de entreno', 'bad');
+      if (diasActivos === 0) return toast(t('Selecciona al menos un día de entreno'), 'bad');
 
       n.disabled = true;
-      n.textContent = 'Creando...';
+      n.textContent = t('Creando...');
       try {
         await cargarCatalogo();
         const rutina = generarRutinaCustom(seleccion, p.categorias);

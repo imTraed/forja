@@ -4,7 +4,9 @@
  * acciones de más abajo. No hay servidor: el respaldo real es exportar el JSON.
  */
 import { hoyISO, diasEntre } from './lib/ui.js';
+import { t } from './lib/idioma.js';
 import { familiaEquipo } from './data/i18n.js';
+import { copiar } from './lib/respaldo.js';
 
 const CLAVE = 'forja.v1';
 const VERSION = 1;
@@ -127,13 +129,19 @@ export async function cargar() {
   }
 }
 
-/** Se llama en cada cambio: todo vive en el localStorage de este navegador. */
+/**
+ * Se llama en cada cambio. Lo principal va a localStorage al instante; la
+ * copia de seguridad en IndexedDB, un momento después (y siempre al salir).
+ */
+let copiaPendiente = null;
 export function guardar() {
   try {
     localStorage.setItem(CLAVE, JSON.stringify(S));
   } catch (e) {
     console.error('No se pudo guardar', e);
   }
+  clearTimeout(copiaPendiente);
+  copiaPendiente = setTimeout(() => copiar(S), 800);
   oyentes.forEach((fn) => fn(S));
 }
 
@@ -239,7 +247,7 @@ export function historial(exId, limite = 0) {
       sets,
       mejor,
       e1rm: mejor.e1,
-      volumen: sets.reduce((t, x) => t + x.peso * x.reps, 0),
+      volumen: sets.reduce((acc, x) => acc + x.peso * x.reps, 0),
     });
   }
 
@@ -338,12 +346,12 @@ export function tendenciaPeso(dias = 7) {
   if (S.peso.length < 2) return null;
   const corte = (n) => {
     const grupo = S.peso.slice(-n);
-    return grupo.reduce((t, p) => t + p.kg, 0) / grupo.length;
+    return grupo.reduce((acc, p) => acc + p.kg, 0) / grupo.length;
   };
   const reciente = corte(Math.min(dias, S.peso.length));
   const previos = S.peso.slice(0, -Math.min(dias, S.peso.length));
   if (!previos.length) return null;
-  const antiguo = previos.slice(-dias).reduce((t, p) => t + p.kg, 0) / Math.min(dias, previos.length);
+  const antiguo = previos.slice(-dias).reduce((acc, p) => acc + p.kg, 0) / Math.min(dias, previos.length);
   const semanas = Math.max(1, diasEntre(S.peso[0].fecha, S.peso.at(-1).fecha) / 7);
   return { delta: reciente - antiguo, porSemana: (reciente - antiguo) / semanas, actual: reciente };
 }
@@ -364,6 +372,13 @@ export function exportar() {
 export async function importar(file) {
   const texto = await file.text();
   const datos = JSON.parse(texto);
-  if (!datos || typeof datos !== 'object' || !('v' in datos)) throw new Error('Ese archivo no es un respaldo de FORJA');
+  if (!datos || typeof datos !== 'object' || !('v' in datos)) throw new Error(t('Ese archivo no es un respaldo de FORJA'));
   reemplazarEstado(datos);
+}
+
+// Al cerrar o mandar la app a segundo plano, la copia no puede esperar.
+if (typeof window !== 'undefined') {
+  const volcar = () => { clearTimeout(copiaPendiente); copiar(S); };
+  window.addEventListener('pagehide', volcar);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') volcar(); });
 }

@@ -8,13 +8,14 @@
  */
 import { S, guardar, pesoActual, tendenciaPeso } from '../store.js';
 import { hoyISO, num } from '../lib/ui.js';
+import { t, tn, locale } from '../lib/idioma.js';
 
 let BD = null;
 
 export async function cargarAlimentos() {
   if (BD) return BD;
   const r = await fetch('js/data/foods.json');
-  if (!r.ok) throw new Error('No se pudo cargar la base de alimentos');
+  if (!r.ok) throw new Error(t('No se pudo cargar la base de alimentos'));
   BD = await r.json();
   BD.mapa = new Map(BD.alimentos.map((a) => [a.id, a]));
   return BD;
@@ -24,17 +25,17 @@ export const alimento = (id) => BD?.mapa.get(id) || null;
 export const alimentos = () => BD?.alimentos || [];
 
 export const FACTOR_ACTIVIDAD = {
-  sedentario: { f: 1.2, nombre: 'Sedentario', desc: 'Trabajo sentado y poco más' },
-  ligero: { f: 1.375, nombre: 'Ligero', desc: 'Algo de movimiento diario' },
-  moderado: { f: 1.55, nombre: 'Moderado', desc: 'Entreno 3-5 días y vida activa' },
-  alto: { f: 1.725, nombre: 'Alto', desc: 'Entreno duro casi a diario' },
-  muy_alto: { f: 1.9, nombre: 'Muy alto', desc: 'Trabajo físico + entreno' },
+  sedentario: { f: 1.2, nombre: t('Sedentario'), desc: t('Trabajo sentado y poco más') },
+  ligero: { f: 1.375, nombre: t('Ligero'), desc: t('Algo de movimiento diario') },
+  moderado: { f: 1.55, nombre: t('Moderado'), desc: t('Entreno 3-5 días y vida activa') },
+  alto: { f: 1.725, nombre: t('Alto'), desc: t('Entreno duro casi a diario') },
+  muy_alto: { f: 1.9, nombre: t('Muy alto'), desc: t('Trabajo físico + entreno') },
 };
 
 export const OBJETIVOS = {
-  definir: { nombre: 'Definir', ajuste: -0.15, ritmo: [-0.7, -0.3], desc: 'Perder grasa manteniendo músculo' },
-  mantener: { nombre: 'Mantener', ajuste: 0, ritmo: [-0.15, 0.15], desc: 'Recomposición, sin prisa' },
-  volumen: { nombre: 'Ganar músculo', ajuste: 0.1, ritmo: [0.15, 0.4], desc: 'Superávit controlado' },
+  definir: { nombre: t('Definir'), ajuste: -0.15, ritmo: [-0.7, -0.3], desc: t('Perder grasa manteniendo músculo') },
+  mantener: { nombre: t('Mantener'), ajuste: 0, ritmo: [-0.15, 0.15], desc: t('Recomposición, sin prisa') },
+  volumen: { nombre: t('Ganar músculo'), ajuste: 0.1, ritmo: [0.15, 0.4], desc: t('Superávit controlado') },
 };
 
 /** Metabolismo basal por Mifflin-St Jeor. */
@@ -51,7 +52,7 @@ export function objetivos(perfil = S.perfil) {
   const gasto = basal * (FACTOR_ACTIVIDAD[perfil.actividad]?.f ?? 1.55);
   const obj = OBJETIVOS[perfil.objetivo] ?? OBJETIVOS.mantener;
 
-  const ajusteManual = (S.comida.ajustes || []).reduce((t, a) => t + a.kcal, 0);
+  const ajusteManual = (S.comida.ajustes || []).reduce((acc, a) => acc + a.kcal, 0);
   const kcal = Math.round(gasto * (1 + obj.ajuste) + ajusteManual);
 
   // Proteína alta y grasa suficiente; el resto, carbohidrato para entrenar.
@@ -320,11 +321,11 @@ const SEMANA_MS = 7 * 86400000;
 export function revisarAjuste() {
   const perfil = S.perfil;
   if (!perfil) return null;
-  if (S.peso.length < 8) return { estado: 'pocos_datos', texto: 'Pésate al menos 3 veces por semana durante 2-3 semanas y te ajusto las calorías solo.' };
+  if (S.peso.length < 8) return { estado: 'pocos_datos', texto: t('Pésate al menos 3 veces por semana durante 2-3 semanas y te ajusto las calorías solo.') };
 
   const ultimo = S.comida.ajustes.at(-1);
   if (ultimo && Date.now() - new Date(ultimo.fecha).getTime() < 2 * SEMANA_MS) {
-    return { estado: 'reciente', texto: 'Ajusté las calorías hace menos de dos semanas. Dale tiempo antes de tocarlas otra vez.' };
+    return { estado: 'reciente', texto: t('Ajusté las calorías hace menos de dos semanas. Dale tiempo antes de tocarlas otra vez.') };
   }
 
   const t = tendenciaPeso();

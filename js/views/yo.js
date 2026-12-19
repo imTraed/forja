@@ -10,6 +10,8 @@ import {
 import { marcas, diagnostico } from '../engine/progression.js';
 import { VOLUMEN_OBJETIVO } from '../data/i18n.js';
 import { cargar as cargarCatalogo, ejercicio } from '../data/catalog.js';
+import { nombreDe } from '../data/catalog.js';
+import { t, tn, locale } from '../lib/idioma.js';
 
 let ctx = null;
 
@@ -21,22 +23,22 @@ export async function render(c) {
   const ejercicios = ejerciciosEntrenados();
 
   ctx.view.innerHTML = `
-    <h2 class="page-title">Tu espacio</h2>
-    <p class="page-sub">Semana ${sem} del programa · ${S.sesiones.length} sesiones registradas.</p>
+    <h2 class="page-title">${t('Tu espacio')}</h2>
+    <p class="page-sub">${t('Semana {n} del programa', { n: sem })} · ${tn(S.sesiones.length, '{n} sesión guardada', '{n} sesiones guardadas')}</p>
 
     ${bloquePerfil()}
 
     ${S.sesiones.length === 0 ? `
       <div class="empty mt">
-        <h3>Aún no hay progreso que enseñar</h3>
-        <p class="small">Cuando termines tu primera sesión aparecerán aquí tus 1RM estimados, el volumen por músculo y la evolución del peso.</p>
+        <h3>${t('Aún no hay progreso que enseñar')}</h3>
+        <p class="small">${t('Cuando termines tu primera sesión aparecerán aquí tus 1RM estimados, el volumen por músculo y la evolución del peso.')}</p>
       </div>
     ` : `
       ${informeCalibracionDisponible() ? `
         <button class="card accent glow" data-act="generarInforme" style="width:100%;text-align:left">
-          <div class="eyebrow">Pendiente</div>
-          <h3>Generar informe de calibración</h3>
-          <p class="muted small mb0">Ya tengo dos semanas de datos. Toca para ver el resumen y empezar a subir pesos.</p>
+          <div class="eyebrow">${t('Pendiente')}</div>
+          <h3>${t('Generar informe de calibración')}</h3>
+          <p class="muted small mb0">${t('Ya tengo dos semanas de datos. Toca para ver el resumen y empezar a subir pesos.')}</p>
         </button>` : ''}
 
       ${bloquePeso()}
@@ -47,7 +49,7 @@ export async function render(c) {
       ${bloqueHistorial()}
     `}
     
-    <button class="btn quiet block mt" data-act="ajustes">Ajustes y respaldo</button>
+    <button class="btn quiet block mt" data-act="ajustes">${t('Ajustes y respaldo')}</button>
     <div style="height:32px"></div>
   `;
 
@@ -60,9 +62,9 @@ export async function render(c) {
     editarPerfil: () => editarPerfil(),
     guardarPeso: () => {
       const v = Number(ctx.view.querySelector('#peso-hoy').value);
-      if (!v || v < 25 || v > 300) return toast('Ese peso no cuadra', 'bad');
+      if (!v || v < 25 || v > 300) return toast(t('Ese peso no cuadra'), 'bad');
       registrarPeso(v);
-      toast('Peso guardado', 'ok');
+      toast(t('Peso guardado'), 'ok');
       render(ctx);
     },
   });
@@ -75,36 +77,36 @@ function bloquePerfil() {
   return `
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
-        <h3 style="margin:0">Perfil y Objetivos</h3>
-        <button class="btn sm ghost" data-act="editarPerfil">Editar</button>
+        <h3 style="margin:0">${t('Perfil y Objetivos')}</h3>
+        <button class="btn sm ghost" data-act="editarPerfil">${t('Editar')}</button>
       </div>
       <div class="stat-grid" style="grid-template-columns: 1fr 1fr">
-        <div class="stat"><b>${p.edad || '—'}</b><span>años</span></div>
+        <div class="stat"><b>${p.edad || '—'}</b><span>${t('años')}</span></div>
         <div class="stat"><b>${p.altura || '—'}</b><span>cm</span></div>
         <div class="stat" style="grid-column: 1 / -1">
-          <b class="texto">${p.objetivo === 'volumen' ? 'Ganar masa muscular (Volumen)' : p.objetivo === 'mantener' ? 'Mantener peso' : 'Perder grasa (Definición)'}</b>
-          <span>Objetivo actual</span>
+          <b class="texto">${p.objetivo === 'volumen' ? t('Ganar masa muscular (Volumen)') : p.objetivo === 'mantener' ? t('Mantener peso') : t('Perder grasa (Definición)')}</b>
+          <span>${t('Objetivo actual')}</span>
         </div>
       </div>
     </div>`;
 }
 
 function bloquePeso() {
-  const t = tendenciaPeso();
+  const tend = tendenciaPeso();
   const puntos = S.peso.slice(-60);
   const actual = pesoActual();
   const hoy = S.peso.find((p) => p.fecha === hoyISO());
 
   let formPeso = hoy
-    ? `<p class="muted small mb0">Ya te has pesado hoy: <b>${kg(hoy.kg)}</b>. Si te vuelves a pesar, se sustituye.</p>
+    ? `<p class="muted small mb0">${t('Ya te has pesado hoy:')} <b>${kg(hoy.kg)}</b>${t('. Si te vuelves a pesar, se sustituye.')}</p>
        <div class="row mt">
          <input class="input num grow" id="peso-hoy" type="number" inputmode="decimal" step="0.1" value="${hoy.kg}">
-         <button class="btn ghost" data-act="guardarPeso">Actualizar</button>
+         <button class="btn ghost" data-act="guardarPeso">${t('Actualizar')}</button>
        </div>`
-    : `<p class="muted small">Pésate en ayunas y siempre igual. Lo que importa es la tendencia.</p>
+    : `<p class="muted small">${t('Pésate en ayunas y siempre igual. Lo que importa es la tendencia.')}</p>
        <div class="row">
          <input class="input num grow" id="peso-hoy" type="number" inputmode="decimal" step="0.1" placeholder="${actual ?? 75}">
-         <button class="btn primary" data-act="guardarPeso">Guardar</button>
+         <button class="btn primary" data-act="guardarPeso">${t('Guardar')}</button>
        </div>`;
 
   let graficaPeso = '';
@@ -112,8 +114,8 @@ function bloquePeso() {
     graficaPeso = `
       <div style="margin-top:16px; border-top: 1px solid var(--border); padding-top: 16px;">
         <div class="row" style="justify-content:space-between; margin-bottom:8px">
-          <span class="eyebrow mb0">Evolución</span>
-          ${t ? `<span class="tag ${t.porSemana > 0 ? 'ok' : 'warn'}">${t.porSemana > 0 ? '+' : ''}${num(t.porSemana)} kg/sem</span>` : ''}
+          <span class="eyebrow mb0">${t('Evolución')}</span>
+          ${tend ? `<span class="tag ${tend.porSemana > 0 ? 'ok' : 'warn'}">${tend.porSemana > 0 ? '+' : ''}${num(tend.porSemana)} kg/sem</span>` : ''}
         </div>
         ${grafica(puntos.map((p) => ({ x: p.fecha, y: p.kg })), 'kg')}
       </div>`;
@@ -122,7 +124,7 @@ function bloquePeso() {
   return `
     <div class="card">
       <div class="card-head">
-        <h3>Peso corporal</h3>
+        <h3>${t('Peso corporal')}</h3>
         ${actual ? `<span class="tag">${kg(actual)}</span>` : ''}
       </div>
       ${formPeso}
@@ -133,12 +135,12 @@ function bloquePeso() {
 function bloqueResumen(sem) {
   const estaSemana = sesionesDeSemana(sem);
   const ton = tonelajeSemanal(sem);
-  const totalSeries = estaSemana.reduce((t, s) => t + s.ejercicios.reduce((u, e) => u + e.sets.length, 0), 0);
+  const totalSeries = estaSemana.reduce((acc, s) => acc + s.ejercicios.reduce((u, e) => u + e.sets.length, 0), 0);
   return `
     <div class="stat-grid">
-      <div class="stat hi"><b>${estaSemana.length}</b><span>sesiones esta semana</span></div>
-      <div class="stat"><b>${totalSeries}</b><span>series</span></div>
-      <div class="stat"><b>${ton >= 1000 ? `${num(ton / 1000)}t` : Math.round(ton)}</b><span>kg movidos</span></div>
+      <div class="stat hi"><b>${estaSemana.length}</b><span>${t('sesiones esta semana')}</span></div>
+      <div class="stat"><b>${totalSeries}</b><span>${t('series')}</span></div>
+      <div class="stat"><b>${ton >= 1000 ? `${num(ton / 1000)}t` : Math.round(ton)}</b><span>${t('kg movidos')}</span></div>
     </div>`;
 }
 
@@ -148,18 +150,18 @@ function bloqueInformes() {
   if (!informes.length && !semanal) return '';
   return `
     <div class="card mt">
-      <div class="card-head"><h3>Informes</h3></div>
+      <div class="card-head"><h3>${t('Informes')}</h3></div>
       ${semanal ? `
         <div class="stack" style="gap:8px;margin-bottom:12px">
-          <div class="eyebrow mb0">Semana ${semanal.sem} · ${semanal.sesiones}/${semanal.previstas || '—'} sesiones</div>
+          <div class="eyebrow mb0">${t('Semana {n}', { n: semanal.sem })} · ${semanal.sesiones}/${semanal.previstas || '—'} ${t('sesiones')}</div>
           ${semanal.avisos.slice(0, 3).map((a) => `
             <p class="small mb0" style="color:${{ ok: 'var(--ok)', bad: 'var(--bad)', warn: 'var(--warn)', info: 'var(--info)' }[a.tono] || 'var(--text)'}">${esc(a.texto)}</p>`).join('')
-    || '<p class="small muted mb0">Semana limpia: volumen en rango y sin ejercicios estancados.</p>'}
+    || `<p class="small muted mb0">${t('Semana limpia: volumen en rango y sin ejercicios estancados.')}</p>`}
         </div>` : ''}
       ${informes.map((i) => `
         <button class="list-item" data-act="verInforme" data-id="${i.id}">
           <div class="body"><b>${esc(i.titulo)}</b><small>${fechaCorta(i.fecha)}</small></div>
-          <span class="tiny faint">ver</span>
+          <span class="tiny faint">${t('ver')}</span>
         </button>`).join('')}
     </div>`;
 }
@@ -175,8 +177,8 @@ function bloqueVolumen(sem) {
   return `
     <div class="card">
       <div class="card-head">
-        <h3>Volumen de la semana</h3>
-        <span class="tag">series por grupo</span>
+        <h3>${t('Volumen de la semana')}</h3>
+        <span class="tag">${t('series por grupo')}</span>
       </div>
       <div class="stack" style="gap:11px">
         ${entradas.map((e) => {
@@ -185,14 +187,14 @@ function bloqueVolumen(sem) {
     return `
           <div>
             <div class="row small" style="justify-content:space-between">
-              <span style="text-transform:capitalize">${esc(e.g)}</span>
+              <span style="text-transform:capitalize">${esc(t(e.g))}</span>
               <span class="mono faint">${num(e.n)} <span style="opacity:.5">/ ${e.min}-${e.max}</span></span>
             </div>
             <div class="bar ${clase}" style="margin-top:4px"><i style="width:${pct}%"></i></div>
           </div>`;
   }).join('')}
       </div>
-      ${gruposFlojos(vol).length ? `<p class="tiny faint" style="margin-top:12px">En rojo, los grupos por debajo del mínimo semanal útil.</p>` : ''}
+      ${gruposFlojos(vol).length ? `<p class="tiny faint" style="margin-top:12px">${t('En rojo, los grupos por debajo del mínimo semanal útil.')}</p>` : ''}
     </div>`;
 }
 
@@ -207,16 +209,16 @@ function bloqueEjercicios(ejercicios) {
 
   return `
     <div class="card">
-      <div class="card-head"><h3>Tus ejercicios</h3></div>
+      <div class="card-head"><h3>${t('Tus ejercicios')}</h3></div>
       <div class="stack" style="gap:8px">
         ${filas.map((r) => `
           <button class="list-item" data-act="verEjercicio" data-id="${r.exId}" style="padding:11px 12px;margin:0">
             <div class="body">
-              <b class="truncate" style="display:block;text-transform:capitalize">${esc(r.nombre)}</b>
-              <small>${r.sesiones} sesiones · 1RM est. ${kg(r.m.e1rm)}</small>
+              <b class="truncate" style="display:block;text-transform:capitalize">${esc(nombreDe(r))}</b>
+              <small>${tn(r.sesiones, '{n} sesión', '{n} sesiones')} · ${t('1RM est.')} ${kg(r.m.e1rm)}</small>
             </div>
             ${r.d.estancado
-    ? '<span class="tag bad">estancado</span>'
+    ? `<span class="tag bad">${t('estancado')}</span>`
     : r.m.progresoPct > 1 ? `<span class="tag ok">+${num(r.m.progresoPct)} %</span>` : ''}
           </button>`).join('')}
       </div>
@@ -227,15 +229,15 @@ function bloqueHistorial() {
   const ult = S.sesiones.slice(-8).reverse();
   return `
     <div class="card">
-      <div class="card-head"><h3>Últimas sesiones</h3></div>
+      <div class="card-head"><h3>${t('Últimas sesiones')}</h3></div>
       <div class="stack" style="gap:8px">
         ${ult.map((s) => {
-    const series = s.ejercicios.reduce((t, e) => t + e.sets.length, 0);
+    const series = s.ejercicios.reduce((acc, e) => acc + e.sets.length, 0);
     return `
           <button class="list-item" data-act="verSesion" data-id="${s.id}" style="padding:11px 12px;margin:0">
             <div class="body">
-              <b>${esc(s.nombre)}</b>
-              <small>${fechaCorta(s.fecha)} · ${series} series${s.duracion ? ` · ${duracion(s.duracion)}` : ''}</small>
+              <b>${esc(t(s.nombre))}</b>
+              <small>${fechaCorta(s.fecha)} · ${tn(series, '{n} serie', '{n} series')}${s.duracion ? ` · ${duracion(s.duracion)}` : ''}</small>
             </div>
           </button>`;
   }).join('')}
@@ -246,7 +248,7 @@ function bloqueHistorial() {
 /* ---------- Gráfica SVG ---------- */
 
 function grafica(puntos, unidad = '') {
-  if (puntos.length < 2) return '<p class="faint small">Faltan datos para la gráfica.</p>';
+  if (puntos.length < 2) return `<p class="faint small">${t('Faltan datos para la gráfica.')}</p>`;
   const W = 320;
   const H = 110;
   const pad = 6;
@@ -283,25 +285,25 @@ function grafica(puntos, unidad = '') {
 function editarPerfil() {
   const p = S.perfil || {};
   const s = sheet({
-    title: 'Editar perfil',
+    title: t('Editar perfil'),
     body: `
       <div class="field">
-        <label>Edad (años)</label>
+        <label>${t('Edad (años)')}</label>
         <input class="input num" id="ed-edad" type="number" inputmode="numeric" value="${p.edad || ''}">
       </div>
       <div class="field mt">
-        <label>Altura (cm)</label>
+        <label>${t('Altura (cm)')}</label>
         <input class="input num" id="ed-altura" type="number" inputmode="numeric" value="${p.altura || ''}">
       </div>
       <div class="field mt">
-        <label>Objetivo</label>
+        <label>${t('Objetivo')}</label>
         <select class="input" id="ed-obj">
-          <option value="volumen" ${p.objetivo === 'volumen' ? 'selected' : ''}>Ganar músculo</option>
-          <option value="mantener" ${p.objetivo === 'mantener' ? 'selected' : ''}>Mantenimiento</option>
-          <option value="definir" ${p.objetivo === 'definir' ? 'selected' : ''}>Perder grasa</option>
+          <option value="volumen" ${p.objetivo === 'volumen' ? 'selected' : ''}>${t('Ganar músculo')}</option>
+          <option value="mantener" ${p.objetivo === 'mantener' ? 'selected' : ''}>${t('Mantenimiento')}</option>
+          <option value="definir" ${p.objetivo === 'definir' ? 'selected' : ''}>${t('Perder grasa')}</option>
         </select>
       </div>
-      <button class="btn primary block mt" id="ed-ok" style="margin-top:24px">Guardar cambios</button>`,
+      <button class="btn primary block mt" id="ed-ok" style="margin-top:24px">${t('Guardar cambios')}</button>`,
   });
 
   s.el.querySelector('#ed-ok').onclick = () => {
@@ -311,7 +313,7 @@ function editarPerfil() {
     guardar();
     s.close();
     render(ctx);
-    toast('Perfil guardado', 'ok');
+    toast(t('Perfil guardado'), 'ok');
   };
 }
 
@@ -323,17 +325,17 @@ async function detalleEjercicio(exId) {
   const d = diagnostico(h);
 
   sheet({
-    title: ex?.name || 'Ejercicio',
+    title: ex?.name || t('Ejercicio'),
     body: `
       <div class="stat-grid" style="margin-bottom:14px">
-        <div class="stat hi"><b>${num(m.e1rm)}</b><span>1RM est.</span></div>
-        <div class="stat"><b>${num(m.pesoMax)}</b><span>peso máx.</span></div>
-        <div class="stat"><b>${m.progresoPct > 0 ? '+' : ''}${num(m.progresoPct)}%</b><span>desde el inicio</span></div>
+        <div class="stat hi"><b>${num(m.e1rm)}</b><span>${t('1RM est.')}</span></div>
+        <div class="stat"><b>${num(m.pesoMax)}</b><span>${t('peso máx.')}</span></div>
+        <div class="stat"><b>${m.progresoPct > 0 ? '+' : ''}${num(m.progresoPct)}%</b><span>${t('desde el inicio')}</span></div>
       </div>
-      ${d.estancado ? `<p class="small" style="color:var(--bad)">Tres sesiones sin mover el 1RM estimado. Toca descarga o cambio de ejercicio.</p>` : ''}
+      ${d.estancado ? `<p class="small" style="color:var(--bad)">${t('Tres sesiones sin mover el 1RM estimado. Toca descarga o cambio de ejercicio.')}</p>` : ''}
       ${grafica(h.map((se) => ({ x: se.fecha, y: se.e1rm })), 'kg')}
       <div class="divider"></div>
-      <div class="eyebrow">Sesión a sesión</div>
+      <div class="eyebrow">${t('Sesión a sesión')}</div>
       <div class="stack" style="gap:7px">
         ${h.slice().reverse().slice(0, 12).map((se) => `
           <div class="row small" style="justify-content:space-between">
@@ -350,23 +352,23 @@ function verInforme(id) {
   sheet({
     title: i.titulo,
     body: `
-      <p class="muted small">${fechaCorta(i.fecha)} · ${i.sesiones} sesiones${i.previstas ? ` de ${i.previstas}` : ''}</p>
+      <p class="muted small">${fechaCorta(i.fecha)} · ${tn(i.sesiones, '{n} sesión', '{n} sesiones')}${i.previstas ? ` ${t('de')} ${i.previstas}` : ''}</p>
       <div class="stack" style="gap:10px;margin:14px 0">
         ${i.notas.map((n) => `<p class="small mb0" style="border-left:2px solid var(--accent);padding-left:10px">${esc(n)}</p>`).join('')}
       </div>
-      <div class="eyebrow">Tus marcas de partida</div>
+      <div class="eyebrow">${t('Tus marcas de partida')}</div>
       <div class="stack" style="gap:7px;margin-bottom:16px">
         ${i.ejercicios.slice(0, 12).map((e) => `
           <div class="row small" style="justify-content:space-between">
-            <span class="truncate" style="text-transform:capitalize">${esc(e.nombre)}</span>
+            <span class="truncate" style="text-transform:capitalize">${esc(nombreDe(e))}</span>
             <span class="mono" style="color:var(--accent)">${num(e.e1rm)} kg</span>
           </div>`).join('')}
       </div>
-      <div class="eyebrow">Series por semana</div>
+      <div class="eyebrow">${t('Series por semana')}</div>
       <div class="stack" style="gap:5px">
         ${Object.entries(i.volumen).sort((a, b) => b[1] - a[1]).map(([g, n]) => `
           <div class="row small" style="justify-content:space-between">
-            <span style="text-transform:capitalize">${esc(g)}</span><span class="mono faint">${num(n)}</span>
+            <span style="text-transform:capitalize">${esc(t(g))}</span><span class="mono faint">${num(n)}</span>
           </div>`).join('')}
       </div>`,
   });
@@ -382,12 +384,12 @@ function detalleSesion(id) {
       <div class="stack" style="gap:12px;margin-top:12px">
         ${s.ejercicios.map((e) => `
           <div>
-            <b class="small" style="text-transform:capitalize">${esc(e.nombre)}</b>
+            <b class="small" style="text-transform:capitalize">${esc(nombreDe(e))}</b>
             <div class="stack" style="gap:3px;margin-top:5px">
               ${e.sets.map((x, i) => `
                 <div class="row tiny" style="justify-content:space-between">
                   <span class="faint">Serie ${i + 1}</span>
-                  <span class="mono">${x.peso == null ? 'sin peso anotado' : `${num(x.peso)} kg`} × ${x.reps}${x.estimado ? ' · aprox.' : ''}${x.rir != null ? ` · (${x.rir} de sobra)` : ''}</span>
+                  <span class="mono">${x.peso == null ? t('sin peso anotado') : `${num(x.peso)} kg`} × ${x.reps}${x.estimado ? ` · ${t('aprox.')}` : ''}${x.rir != null ? ` · (${t('{n} de sobra', { n: x.rir })})` : ''}</span>
                 </div>`).join('')}
             </div>
           </div>`).join('')}

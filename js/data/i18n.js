@@ -1,3 +1,4 @@
+import { t } from '../lib/idioma.js';
 /* Traducción del vocabulario del dataset (inglés) y agrupación muscular propia. */
 
 export const BODY_PART_ES = {
@@ -172,15 +173,15 @@ export function equiposDisponibles(categorias = []) {
   return set;
 }
 
-export const tEquipo = (e) => EQUIPO_ES[e] || e;
-export const tTarget = (t) => TARGET_ES[t] || t;
+export const tEquipo = (e) => t(EQUIPO_ES[e] || e);
+export const tTarget = (x) => t(TARGET_ES[x] || x);
 const OTROS_MUSCULOS = {
   'ankle stabilizers': 'tobillos', ankles: 'tobillos', feet: 'pies',
   sternocleidomastoid: 'cuello', shins: 'tibiales',
 };
 /** Músculos secundarios: el dataset usa otro vocabulario que para el principal. */
-export const tMusculo = (m) => TARGET_ES[m] || GRUPO[m] || OTROS_MUSCULOS[m] || m;
-export const tBodyPart = (b) => BODY_PART_ES[b] || b;
+export const tMusculo = (m) => t(TARGET_ES[m] || GRUPO[m] || OTROS_MUSCULOS[m] || m);
+export const tBodyPart = (b) => t(BODY_PART_ES[b] || b);
 export const grupoDe = (target) => GRUPO[target] || TARGET_ES[target] || target;
 
 /** Grupos secundarios de un ejercicio, sin repetir el principal ni los inútiles. */

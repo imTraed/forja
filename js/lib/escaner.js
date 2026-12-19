@@ -9,6 +9,7 @@
  * La cámara solo funciona en HTTPS o en localhost: es una regla del navegador,
  * no algo que podamos saltarnos. En el móvil hay que abrir la web desplegada.
  */
+import { t } from './idioma.js';
 
 const FORMATOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'qr_code'];
 
@@ -39,7 +40,7 @@ export function controlValido(codigo) {
   if (![8, 12, 13].includes(d.length)) return true;   // otros formatos no llevan esta suma
   const cifras = [...d].map(Number);
   const control = cifras.pop();
-  const suma = cifras.reverse().reduce((t, n, i) => t + n * (i % 2 === 0 ? 3 : 1), 0);
+  const suma = cifras.reverse().reduce((acc, n, i) => acc + n * (i % 2 === 0 ? 3 : 1), 0);
   return (10 - (suma % 10)) % 10 === control;
 }
 
@@ -71,15 +72,15 @@ function normalizarGtin(codigo) {
 function errorCamara(e) {
   const nombre = e?.name || '';
   if (nombre === 'NotAllowedError' || nombre === 'SecurityError') {
-    return new Error('No hay permiso para usar la cámara. Actívalo en los ajustes del navegador para esta web, o escribe el código a mano.');
+    return new Error(t('No hay permiso para usar la cámara. Actívalo en los ajustes del navegador para esta web, o escribe el código a mano.'));
   }
   if (nombre === 'NotFoundError' || nombre === 'OverconstrainedError') {
-    return new Error('No encuentro ninguna cámara en este dispositivo. Escribe el código a mano.');
+    return new Error(t('No encuentro ninguna cámara en este dispositivo. Escribe el código a mano.'));
   }
   if (nombre === 'NotReadableError') {
-    return new Error('La cámara la está usando otra app. Ciérrala y vuelve a intentarlo.');
+    return new Error(t('La cámara la está usando otra app. Ciérrala y vuelve a intentarlo.'));
   }
-  return new Error('No se pudo abrir la cámara. Escribe el código a mano.');
+  return new Error(t('No se pudo abrir la cámara. Escribe el código a mano.'));
 }
 
 let zxingCargado = null;
@@ -90,7 +91,7 @@ function cargarZxing() {
     const s = document.createElement('script');
     s.src = 'vendor/zxing-library.min.js';
     s.onload = () => (window.ZXing ? resolve(window.ZXing) : reject(new Error('ZXing no cargó')));
-    s.onerror = () => reject(new Error('No se pudo cargar el lector'));
+    s.onerror = () => reject(new Error(t('No se pudo cargar el lector')));
     document.head.appendChild(s);
   });
   return zxingCargado;
@@ -101,8 +102,8 @@ function cargarZxing() {
  * @returns {Promise<{parar: () => void, linterna: null | ((on: boolean) => Promise<void>)}>}
  */
 export async function escanear(video, alLeer, alFallar, alAvisar) {
-  if (!contextoSeguro()) throw new Error('La cámara necesita HTTPS. Abre la web publicada, no el archivo local.');
-  if (!hayCamara()) throw new Error('Este navegador no da acceso a la cámara.');
+  if (!contextoSeguro()) throw new Error(t('La cámara necesita HTTPS. Abre la web publicada, no el archivo local.'));
+  if (!hayCamara()) throw new Error(t('Este navegador no da acceso a la cámara.'));
 
   let stream;
   try {
@@ -145,7 +146,7 @@ export async function escanear(video, alLeer, alFallar, alAvisar) {
     const codigo = extraerCodigo(texto);
     if (!codigo) {
       // Un QR sin producto (una web, una promo…): se avisa una vez y se sigue leyendo.
-      if (texto !== avisado) { avisado = texto; alAvisar?.('Ese QR no lleva el código del producto. Prueba con el código de barras.'); }
+      if (texto !== avisado) { avisado = texto; alAvisar?.(t('Ese QR no lleva el código del producto. Prueba con el código de barras.')); }
       return;
     }
     if (!controlValido(codigo)) return;   // lectura dudosa: se sigue intentando

@@ -1,6 +1,7 @@
 /* Arranque y enrutado. Sin framework: cada vista pinta dentro de #view. */
-import { S, modoApp } from './store.js';
-import { $, $$ } from './lib/ui.js';
+import { S, modoApp, reemplazarEstado } from './store.js';
+import { leer as leerRespaldo, pedirPersistencia, copiar } from './lib/respaldo.js';
+import { $, $$, toast } from './lib/ui.js';
 import { EVENTO_MODO } from './lib/modo.js';
 import { prepararAudio } from './engine/timer.js';
 
@@ -13,6 +14,7 @@ import * as comida from './views/comida.js';
 import * as ajustes from './views/ajustes.js';
 import * as wizard from './views/wizard.js';
 import * as chequeo from './views/chequeo.js';
+import { t, tn, locale } from './lib/idioma.js';
 
 const VISTAS = { hoy, rutinas, entreno, yo, comida, ajustes, wizard, chequeo };
 const view = $('#view');
@@ -56,7 +58,7 @@ async function pintar() {
     await vista.render({ view, ir, params: partes.slice(1) });
   } catch (e) {
     console.error(e);
-    view.innerHTML = `<div class="card"><h3>Algo ha fallado</h3><p class="muted small">${e.message}</p></div>`;
+    view.innerHTML = `<div class="card"><h3>${t('Algo ha fallado')}</h3><p class="muted small">${e.message}</p></div>`;
   }
   marcarTab(VISTAS[nombre] ? nombre : 'hoy');
 }
@@ -81,8 +83,36 @@ window.addEventListener(EVENTO_MODO, pintar);
 // El audio de los avisos necesita un gesto del usuario para desbloquearse.
 document.addEventListener('pointerdown', () => prepararAudio(), { once: true });
 
+/**
+ * Si el navegador vació localStorage pero la copia de IndexedDB sigue ahí,
+ * se recupera todo antes de pintar: perfil, rutinas, sesiones y comidas.
+ */
+async function recuperarSiHaceFalta() {
+  if (S.perfil) {
+    copiar(S);   // primera copia para quien ya tenía datos de antes
+    return;
+  }
+  const copia = await leerRespaldo();
+  if (copia?.perfil) {
+    reemplazarEstado(copia);
+    sessionStorage.setItem('forja.recuperado', '1');
+  }
+}
+
+/** Las pestañas vienen en el HTML en español; se traducen una vez al arrancar. */
+function traducirPestanas() {
+  $$('#tabbar a span').forEach((el) => { el.textContent = t(el.textContent); });
+}
+
 async function arrancar() {
+  traducirPestanas();
+  await recuperarSiHaceFalta();
   await pintar();
+  pedirPersistencia();
+  if (sessionStorage.getItem('forja.recuperado')) {
+    sessionStorage.removeItem('forja.recuperado');
+    toast(t('He recuperado tu progreso de la copia de seguridad'), 'ok');
+  }
   $('#app').hidden = false;
   const boot = $('#boot');
   boot.classList.add('gone');

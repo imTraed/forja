@@ -1,9 +1,12 @@
 /* Ajustes: perfil, incrementos, descansos, GIFs sin conexión y respaldo. */
-import { S, guardar, exportar, importar, rutinaActiva, semanaPrograma } from '../store.js';
-import { acts, on, esc, toast, confirmar } from '../lib/ui.js';
+import { S, guardar, exportar, importar, rutinaActiva, semanaPrograma, reemplazarEstado } from '../store.js';
+import { estaProtegido, pedirPersistencia, fotos, leerFoto, borrarTodo } from '../lib/respaldo.js';
+import { acts, on, esc, toast, confirmar, sheet } from '../lib/ui.js';
 import { CATEGORIAS_EQUIPO } from '../data/i18n.js';
 import { FACTOR_ACTIVIDAD, OBJETIVOS } from '../engine/nutrition.js';
 import { cargar as cargarCatalogo, ejercicio, gifDe, imagenDe } from '../data/catalog.js';
+import { t, tn, locale, IDIOMAS, idioma, cambiarIdioma } from '../lib/idioma.js';
+import { ofrecerInstalar, instalar } from '../lib/instalar.js';
 
 const CACHE_MEDIA = 'forja-media-v1';
 let ctx = null;
@@ -18,41 +21,55 @@ function pintar() {
   const a = S.ajustes;
 
   ctx.view.innerHTML = `
-    <h2 class="page-title">Ajustes</h2>
-    <p class="page-sub">Semana ${semanaPrograma()} · ${S.sesiones.length} sesiones guardadas.</p>
+    <h2 class="page-title">${t('Ajustes')}</h2>
+    <p class="page-sub">${t('Semana {n}', { n: semanaPrograma() })} · ${tn(S.sesiones.length, '{n} sesión guardada', '{n} sesiones guardadas')}</p>
 
     <div class="card">
-      <div class="card-head"><h3>Perfil</h3></div>
-      <div class="field"><label>Nombre</label>
-        <input class="input" data-campo="nombre" value="${esc(p.nombre || '')}" placeholder="Como quieras que te llame"></div>
+      <div class="card-head"><h3>${t('Idioma')}</h3></div>
+      <div class="seg">
+        ${Object.entries(IDIOMAS).map(([id, n]) => `<button class="${idioma() === id ? 'on' : ''}" data-act="idioma" data-id="${id}">${n}</button>`).join('')}
+      </div>
+    </div>
+
+    ${ofrecerInstalar() ? `
+    <div class="card accent">
+      <div class="card-head"><h3>${t('Instalar FORJA')}</h3></div>
+      <p class="muted small">${t('instalar.porque')}</p>
+      <button class="btn primary block" data-act="instalar">${t('Instalar en este móvil')}</button>
+    </div>` : ''}
+
+    <div class="card">
+      <div class="card-head"><h3>${t('Perfil')}</h3></div>
+      <div class="field"><label>${t('Nombre')}</label>
+        <input class="input" data-campo="nombre" value="${esc(p.nombre || '')}" placeholder="${t('Como quieras que te llame')}"></div>
       <div class="row">
-        <div class="field grow"><label>Edad</label>
+        <div class="field grow"><label>${t('Edad')}</label>
           <input class="input num" type="number" inputmode="numeric" data-campo="edad" value="${p.edad}"></div>
-        <div class="field grow"><label>Altura (cm)</label>
+        <div class="field grow"><label>${t('Altura (cm)')}</label>
           <input class="input num" type="number" inputmode="numeric" data-campo="altura" value="${p.altura}"></div>
       </div>
-      <div class="field"><label>Objetivo</label>
+      <div class="field"><label>${t('Objetivo')}</label>
         <select class="input" data-campo="objetivo">
           ${Object.entries(OBJETIVOS).map(([id, o]) => `<option value="${id}" ${p.objetivo === id ? 'selected' : ''}>${esc(o.nombre)}</option>`).join('')}
         </select>
       </div>
-      <div class="field"><label>Actividad diaria</label>
+      <div class="field"><label>${t('Actividad diaria')}</label>
         <select class="input" data-campo="actividad">
           ${Object.entries(FACTOR_ACTIVIDAD).map(([id, f]) => `<option value="${id}" ${p.actividad === id ? 'selected' : ''}>${esc(f.nombre)}</option>`).join('')}
         </select>
       </div>
-      <div class="field mb0"><label>Material disponible</label>
+      <div class="field mb0"><label>${t('Material disponible')}</label>
         <div class="chips">
           ${CATEGORIAS_EQUIPO.map((c) => `
-            <button class="chip ${(p.categorias || []).includes(c.id) ? 'on' : ''}" data-act="material" data-id="${c.id}">${esc(c.nombre)}</button>`).join('')}
+            <button class="chip ${(p.categorias || []).includes(c.id) ? 'on' : ''}" data-act="material" data-id="${c.id}">${esc(t(c.nombre))}</button>`).join('')}
         </div>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-head"><h3>Incremento de peso</h3></div>
-      <p class="muted tiny">De cuánto en cuánto puedo subirte con cada material. Ponlo según los discos y mancuernas de tu gimnasio.</p>
-      ${[['barbell', 'Barra'], ['dumbbell', 'Mancuernas (por mancuerna)'], ['machine', 'Máquinas'], ['cable', 'Poleas'], ['otro', 'Otros']].map(([k, n]) => `
+      <div class="card-head"><h3>${t('Incremento de peso')}</h3></div>
+      <p class="muted tiny">${t('De cuánto en cuánto puedo subirte con cada material. Ponlo según los discos y mancuernas de tu gimnasio.')}</p>
+      ${[['barbell', t('Barra')], ['dumbbell', t('Mancuernas (por mancuerna)')], ['machine', t('Máquinas')], ['cable', t('Poleas')], ['otro', t('Otros')]].map(([k, n]) => `
         <div class="row" style="align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)">
           <span class="small">${n}</span>
           <input class="input num" style="width:100px;min-height:42px;text-align:center" type="number" inputmode="decimal" step="0.5"
@@ -61,8 +78,8 @@ function pintar() {
     </div>
 
     <div class="card">
-      <div class="card-head"><h3>Descansos por defecto</h3></div>
-      ${[['fuerza', 'Básicos pesados'], ['hipertrofia', 'Trabajo principal'], ['accesorio', 'Accesorios']].map(([k, n]) => `
+      <div class="card-head"><h3>${t('Descansos por defecto')}</h3></div>
+      ${[['fuerza', t('Básicos pesados')], ['hipertrofia', t('Trabajo principal')], ['accesorio', t('Accesorios')]].map(([k, n]) => `
         <div class="row" style="align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)">
           <span class="small">${n}</span>
           <div class="seg" style="flex:none;width:200px">
@@ -72,44 +89,51 @@ function pintar() {
     </div>
 
     <div class="card">
-      <div class="card-head"><h3>Durante el entreno</h3></div>
-      <div class="switch"><span class="small">Pitido al acabar el descanso</span>
+      <div class="card-head"><h3>${t('Durante el entreno')}</h3></div>
+      <div class="switch"><span class="small">${t('Pitido al acabar el descanso')}</span>
         <span class="switch-track ${a.sonido ? 'on' : ''}" data-act="toggle" data-k="sonido"></span></div>
-      <div class="switch"><span class="small">Vibración</span>
+      <div class="switch"><span class="small">${t('Vibración')}</span>
         <span class="switch-track ${a.vibrar ? 'on' : ''}" data-act="toggle" data-k="vibrar"></span></div>
-      <div class="switch"><span class="small">Mantener la pantalla encendida</span>
+      <div class="switch"><span class="small">${t('Mantener la pantalla encendida')}</span>
         <span class="switch-track ${a.pantallaActiva ? 'on' : ''}" data-act="toggle" data-k="pantallaActiva"></span></div>
     </div>
 
     <div class="card">
-      <div class="card-head"><h3>Sin conexión</h3></div>
-      <p class="muted small">Descarga las animaciones de los ejercicios de tu rutina para verlas en el gimnasio aunque no tengas datos.</p>
-      <button class="btn ghost block" data-act="precache">Descargar GIFs de mi rutina</button>
+      <div class="card-head"><h3>${t('Sin conexión')}</h3></div>
+      <p class="muted small">${t('Descarga las animaciones de los ejercicios de tu rutina para verlas en el gimnasio aunque no tengas datos.')}</p>
+      <button class="btn ghost block" data-act="precache">${t('Descargar GIFs de mi rutina')}</button>
       <div id="precache-estado" class="tiny faint center" style="margin-top:8px"></div>
     </div>
 
     <div class="card">
-      <div class="card-head"><h3>Tus datos</h3></div>
-      <p class="muted small">Todo vive en este navegador. Si borras los datos del navegador o cambias de móvil, se pierde: exporta de vez en cuando.</p>
+      <div class="card-head"><h3>${t('Tus datos')}</h3></div>
+      <p class="muted small">${t('Todo se guarda en este dispositivo, en dos sitios a la vez, y cada día se guarda una foto de los últimos 7. Si el navegador borra uno, la app se recupera sola del otro.')}</p>
+      <div class="switch" style="padding-top:0">
+        <span class="small" id="proteccion">${t('Comprobando protección…')}</span>
+        <button class="btn sm ghost" data-act="proteger" id="btn-proteger" hidden>${t('Proteger')}</button>
+      </div>
+      <p class="tiny faint">${t('Para cambiar de móvil, exporta el archivo y luego impórtalo en el nuevo.')}</p>
       <div class="stack">
-        <button class="btn ghost block" data-act="exportar">Exportar respaldo (.json)</button>
+        <button class="btn ghost block" data-act="exportar">${t('Exportar respaldo (.json)')}</button>
+        <button class="btn quiet block" data-act="fotos">${t('Volver a un día anterior')}</button>
         <label class="btn quiet block" style="cursor:pointer">
-          Importar respaldo
+          ${t('Importar respaldo')}
           <input type="file" accept="application/json" id="fichero" hidden>
         </label>
-        <button class="btn danger block" data-act="reiniciar">Empezar de cero</button>
+        <button class="btn danger block" data-act="reiniciar">${t('Empezar de cero')}</button>
       </div>
     </div>
 
-    <p class="tiny faint center mt">FORJA · datos de ejercicios de hasaneyldrm/exercises-dataset · animaciones © gymvisual.com</p>`;
+    <p class="tiny faint center mt">${t('FORJA · datos de ejercicios de hasaneyldrm/exercises-dataset · animaciones © gymvisual.com')}</p>`;
 
+  pintarProteccion();
   on(ctx.view, 'change', alCambiarCampo);
   ctx.view.querySelector('#fichero').addEventListener('change', async (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
     try {
       await importar(f);
-      toast('Respaldo importado', 'ok');
+      toast(t('Respaldo importado'), 'ok');
       location.reload();
     } catch (err) {
       toast(err.message, 'bad');
@@ -125,11 +149,20 @@ function pintar() {
     },
     descanso: (n) => { S.ajustes.descanso[n.dataset.k] = Number(n.dataset.s); guardar(); pintar(); },
     toggle: (n) => { S.ajustes[n.dataset.k] = !S.ajustes[n.dataset.k]; guardar(); pintar(); },
-    exportar: () => { exportar(); toast('Respaldo descargado', 'ok'); },
+    exportar: () => { exportar(); toast(t('Respaldo descargado'), 'ok'); },
     precache: (n) => precargarMedia(n),
+    proteger: async () => {
+      const ok = await pedirPersistencia();
+      toast(ok ? t('Datos protegidos') : t('El navegador no lo ha concedido: instala la app para protegerlos'), ok ? 'ok' : 'bad');
+      pintarProteccion();
+    },
+    fotos: () => abrirFotos(),
+    idioma: (b) => cambiarIdioma(b.dataset.id),
+    instalar: () => instalar(),
     reiniciar: async () => {
-      if (!await confirmar('Empezar de cero', 'Se borra todo: perfil, rutinas, sesiones, pesos y plan de comidas. No hay vuelta atrás. Exporta antes si quieres conservarlo.', 'Borrar todo')) return;
+      if (!await confirmar(t('Empezar de cero'), t('Se borra todo: perfil, rutinas, sesiones, pesos y plan de comidas. No hay vuelta atrás. Exporta antes si quieres conservarlo.'), t('Borrar todo'))) return;
       localStorage.clear();
+      await borrarTodo();
       location.reload();
     },
   });
@@ -147,7 +180,7 @@ function alCambiarCampo(e) {
   if (inc) {
     S.ajustes.incrementos[inc.dataset.inc] = Math.max(0, Number(inc.value) || 0);
     guardar();
-    toast('Incremento actualizado');
+    toast(t('Incremento actualizado'));
   }
 }
 
@@ -155,8 +188,8 @@ function alCambiarCampo(e) {
 async function precargarMedia(boton) {
   const estado = ctx.view.querySelector('#precache-estado');
   const rutina = rutinaActiva();
-  if (!rutina) return toast('No hay rutina activa', 'bad');
-  if (!('caches' in window)) return toast('Tu navegador no permite guardar en caché', 'bad');
+  if (!rutina) return toast(t('No hay rutina activa'), 'bad');
+  if (!('caches' in window)) return toast(t('Tu navegador no permite guardar en caché'), 'bad');
 
   boton.disabled = true;
   try {
@@ -169,17 +202,54 @@ async function precargarMedia(boton) {
     const cache = await caches.open(CACHE_MEDIA);
     let ok = 0;
     for (const [i, url] of urls.entries()) {
-      estado.textContent = `Descargando ${i + 1} de ${urls.length}…`;
+      estado.textContent = t('Descargando {a} de {b}…', { a: i + 1, b: urls.length });
       try {
         const r = await fetch(url, { mode: 'cors' });
         if (r.ok) { await cache.put(url, r.clone()); ok++; }
       } catch { /* si falla una, seguimos con el resto */ }
     }
-    estado.textContent = `${ok} de ${urls.length} archivos guardados para usar sin conexión.`;
-    toast('Listo para el gimnasio', 'ok');
+    estado.textContent = t('{a} de {b} archivos guardados para usar sin conexión.', { a: ok, b: urls.length });
+    toast(t('Listo para el gimnasio'), 'ok');
   } catch (e) {
     estado.textContent = e.message;
   } finally {
     boton.disabled = false;
   }
+}
+
+/** Si el navegador ha prometido no borrar los datos de la app por su cuenta. */
+async function pintarProteccion() {
+  const texto = ctx.view.querySelector('#proteccion');
+  if (!texto) return;
+  const ok = await estaProtegido();
+  const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  texto.innerHTML = ok
+    ? `<span style="color:var(--ok)">●</span> ${t('Protegidos: el navegador no los borrará por su cuenta.')}`
+    : instalada
+      ? `<span style="color:var(--ok)">●</span> ${t('App instalada: tus datos se conservan.')}`
+      : `<span style="color:var(--warn)">●</span> ${t('Sin proteger. Instala la app o toca Proteger.')}`;
+  ctx.view.querySelector('#btn-proteger').hidden = ok || instalada;
+}
+
+/** Las fotos diarias: para deshacer un desastre (borraste una rutina, importaste mal…). */
+async function abrirFotos() {
+  const dias = await fotos();
+  const hoja = sheet({
+    title: t('Volver a un día anterior'),
+    body: dias.length
+      ? `<p class="muted small">${t('Se guarda cómo estaba todo al final de cada día. Al volver a uno, lo de después se pierde.')}</p>
+         <div class="stack">${dias.map((d) => `<button class="list-item" data-dia="${d}" style="margin:0">
+           <div class="body"><b class="mono">${d}</b></div></button>`).join('')}</div>`
+      : `<p class="muted small">${t('Todavía no hay fotos guardadas. Se crean solas a medida que usas la app.')}</p>`,
+  });
+  hoja.el.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-dia]');
+    if (!b) return;
+    if (!await confirmar(t('Volver a ese día'), t('Todo volverá a como estaba el {d}. Lo que hayas hecho después se pierde.', { d: b.dataset.dia }), t('Volver'))) return;
+    const datos = await leerFoto(b.dataset.dia);
+    if (!datos) return toast(t('Esa foto no se puede leer'), 'bad');
+    reemplazarEstado(datos);
+    hoja.close();
+    location.reload();
+  });
 }

@@ -11,9 +11,11 @@ import {
 } from '../lib/ui.js';
 import { sugerencia, avisoEstancamiento, incrementoDe, marcas } from '../engine/progression.js';
 import { cargar as cargarCatalogo, ejercicio, gifDe, imagenDe, alternativas, buscar } from '../data/catalog.js';
+import { nombreDe } from '../data/catalog.js';
 import { tTarget, tEquipo, tMusculo, equiposDisponibles } from '../data/i18n.js';
 import { cambiarEjercicio } from '../engine/generator.js';
 import * as timer from '../engine/timer.js';
+import { t, tn, locale } from '../lib/idioma.js';
 
 let ctx = null;
 let desuscribir = null;
@@ -59,9 +61,9 @@ function pintarInicio() {
   if (!rutina?.dias?.length) {
     ctx.view.innerHTML = `
       <div class="empty">
-        <h3>No hay ninguna rutina activa</h3>
-        <p class="small">Crea una rutina y vuelve. Sin plan no hay progresión.</p>
-        <button class="btn primary mt" data-act="rutinas">Ir a rutinas</button>
+        <h3>${t('No hay ninguna rutina activa')}</h3>
+        <p class="small">${t('Crea una rutina y vuelve. Sin plan no hay progresión.')}</p>
+        <button class="btn primary mt" data-act="rutinas">${t('Ir a rutinas')}</button>
       </div>`;
     return acts(ctx.view, { rutinas: () => ctx.ir('/rutinas') });
   }
@@ -74,30 +76,30 @@ function pintarInicio() {
   const desde = ultimaDelDia ? diasEntre(ultimaDelDia.fecha, hoyISO()) : null;
 
   ctx.view.innerHTML = `
-    <h2 class="page-title">¿Qué haces hoy?</h2>
-    <p class="page-sub">${esc(rutina.nombre)}</p>
+    <h2 class="page-title">${t('¿Qué haces hoy?')}</h2>
+    <p class="page-sub">${esc(t(rutina.nombre))}</p>
 
     <div class="card accent glow">
-      <div class="eyebrow">Te toca</div>
-      <h3 style="font-size:1.5rem;color:var(--accent)">${esc(sugerido.nombre)}</h3>
+      <div class="eyebrow">${t('Te toca')}</div>
+      <h3 style="font-size:1.5rem;color:var(--accent)">${esc(t(sugerido.nombre))}</h3>
       <p class="muted tiny" style="margin:6px 0 14px">
-        ${sugerido.ejercicios.length} ejercicios${desde != null ? ` · última vez hace ${desde} día${desde === 1 ? '' : 's'}` : ' · primera vez'}
+        ${tn(sugerido.ejercicios.length, '{n} ejercicio', '{n} ejercicios')} · ${desde != null ? tn(desde, 'última vez hace {n} día', 'última vez hace {n} días') : t('primera vez')}
       </p>
-      <button class="btn primary block lg" data-act="empezar" data-id="${sugerido.id}">Empezar entreno</button>
+      <button class="btn primary block lg" data-act="empezar" data-id="${sugerido.id}">${t('Empezar entreno')}</button>
     </div>
 
     ${otros.length ? `
       <div class="card">
-        <div class="card-head"><h3>Entrenar otro día</h3></div>
-        <p class="muted tiny" style="margin-top:-6px">Si hoy te apetece otra cosa, elige el día que quieras. La progresión se lleva por día, así que no se descuadra nada.</p>
+        <div class="card-head"><h3>${t('Entrenar otro día')}</h3></div>
+        <p class="muted tiny" style="margin-top:-6px">${t('Si hoy te apetece otra cosa, elige el día que quieras. La progresión se lleva por día, así que no se descuadra nada.')}</p>
         <div class="stack" style="gap:8px">
           ${otros.map((d) => {
     const ult = S.sesiones.filter((s) => s.diaId === d.id).at(-1);
     return `
             <button class="list-item" data-act="empezar" data-id="${d.id}" style="margin:0">
               <div class="body">
-                <b>${esc(d.nombre)}</b>
-                <small>${d.ejercicios.length} ejercicios${ult ? ` · hace ${diasEntre(ult.fecha, hoyISO())} días` : ' · nunca'}</small>
+                <b>${esc(t(d.nombre))}</b>
+                <small>${tn(d.ejercicios.length, '{n} ejercicio', '{n} ejercicios')} · ${ult ? tn(diasEntre(ult.fecha, hoyISO()), 'hace {n} día', 'hace {n} días') : t('nunca')}</small>
               </div>
             </button>`;
   }).join('')}
@@ -105,22 +107,22 @@ function pintarInicio() {
       </div>` : ''}
 
     <div class="card">
-      <div class="card-head"><h3>Otra cosa</h3></div>
+      <div class="card-head"><h3>${t('Otra cosa')}</h3></div>
       <div class="stack" style="gap:8px">
         ${esLite() ? `
           <button class="list-item" data-act="chequeo" style="margin:0;${chequeoPendiente() ? 'border-color:var(--accent)' : ''}">
-            <div class="body"><b>Chequeo semanal</b><small>Cuatro pesos y sigo midiendo si progresas</small></div>
-            ${chequeoPendiente() ? '<span class="tag accent">Toca</span>' : ''}
+            <div class="body"><b>${t('Chequeo semanal')}</b><small>${t('Cuatro pesos y sigo midiendo si progresas')}</small></div>
+            ${chequeoPendiente() ? `<span class="tag accent">${t('Toca')}</span>` : ''}
           </button>` : ''}
         <button class="list-item" data-act="peso" style="margin:0">
-          <div class="body"><b>Anotar mi peso corporal</b><small>${pesoActual() ? `Ahora mismo: ${kg(pesoActual())}` : 'Aún no te has pesado'}</small></div>
+          <div class="body"><b>${t('Anotar mi peso corporal')}</b><small>${pesoActual() ? t('Ahora mismo: {kg}', { kg: kg(pesoActual()) }) : t('Aún no te has pesado')}</small></div>
         </button>
         </button>
         <button class="list-item" data-act="comida" style="margin:0">
-          <div class="body"><b>Comida de hoy</b><small>Macros del día y plan de comidas</small></div>
+          <div class="body"><b>${t('Comida de hoy')}</b><small>${t('Macros del día y plan de comidas')}</small></div>
         </button>
         <button class="list-item" data-act="rutinas" style="margin:0">
-          <div class="body"><b>Mis rutinas</b><small>Cambiar ejercicios, series o repeticiones</small></div>
+          <div class="body"><b>${t('Mis rutinas')}</b><small>${t('Cambiar ejercicios, series o repeticiones')}</small></div>
         </button>
       </div>
     </div>`;
@@ -138,21 +140,21 @@ function pintarInicio() {
 function hojaPeso() {
   const actual = pesoActual();
   const h = sheet({
-    title: 'Peso corporal',
+    title: t('Peso corporal'),
     body: `
-      <p class="muted small">Pésate siempre igual, en ayunas. Lo que miro es la tendencia de varias semanas, no el número de hoy.</p>
+      <p class="muted small">${t('Pésate siempre igual, en ayunas. Lo que miro es la tendencia de varias semanas, no el número de hoy.')}</p>
       <div class="row mt">
         <input class="input num grow" id="peso-rapido" type="number" inputmode="decimal" step="0.1"
                value="${actual ?? ''}" placeholder="${actual ?? 75}" style="min-height:56px;font-size:1.3rem;text-align:center">
-        <button class="btn primary" id="peso-ok">Guardar</button>
+        <button class="btn primary" id="peso-ok">${t('Guardar')}</button>
       </div>`,
   });
   h.el.querySelector('#peso-ok').onclick = () => {
     const v = Number(h.el.querySelector('#peso-rapido').value);
-    if (!v || v < 25 || v > 300) return toast('Ese peso no cuadra', 'bad');
+    if (!v || v < 25 || v > 300) return toast(t('Ese peso no cuadra'), 'bad');
     registrarPeso(v);
     h.close();
-    toast('Peso guardado', 'ok');
+    toast(t('Peso guardado'), 'ok');
     pintarInicio();
   };
 }
@@ -196,7 +198,7 @@ function tarjetaPrimeraVez(clave, titulo, cuerpoHTML) {
     <div class="card" style="border-left:3px solid var(--accent)">
       <div class="eyebrow">${esc(titulo)}</div>
       <div class="small muted">${cuerpoHTML}</div>
-      <button class="btn sm ghost mt" data-act="ocultarAviso" data-clave="${clave}">Entendido</button>
+      <button class="btn sm ghost mt" data-act="ocultarAviso" data-clave="${clave}">${t('Entendido')}</button>
     </div>`;
 }
 
@@ -216,19 +218,14 @@ function pintarSesionSimple() {
   ctx.view.innerHTML = `
     <div class="row" style="justify-content:space-between;align-items:center">
       <div>
-        <div class="eyebrow">${esc(s.nombre)} · Modo Simple</div>
-        <p class="tiny faint mb0">Ejercicio ${s.idx + 1} de ${total}</p>
+        <div class="eyebrow">${esc(t(s.nombre))} · Lite</div>
+        <p class="tiny faint mb0">${t('Ejercicio {a} de {b}', { a: s.idx + 1, b: total })}</p>
       </div>
-      <button class="btn sm quiet" data-act="terminarSimple">Terminar</button>
+      <button class="btn sm quiet" data-act="terminarSimple">${t('Terminar')}</button>
     </div>
     <div class="bar mt" style="margin-bottom:16px"><i style="width:${total ? (hechas / total) * 100 : 0}%"></i></div>
 
-    ${tarjetaPrimeraVez('lite', 'Cómo va esto', `
-      Te voy pasando los ejercicios de uno en uno. Cuando acabes cada serie, dale a
-      <b>Serie hecha</b>: la marco y arranca el descanso. Te aviso con un pitido cuando toque la siguiente.<br><br>
-      <b>Cómo se hace</b> te enseña el movimiento paso a paso.
-      <b>Cambiar ejercicio</b> te busca otro que trabaje el mismo músculo, por si la máquina está ocupada.<br><br>
-      Cuando acabes las series, <b>Siguiente ejercicio</b>.`)}
+    ${tarjetaPrimeraVez('lite', t('Cómo va esto'), t('AYUDA_LITE'))}
 
     ${fichaEjercicio(ej, ex, s)}
 
@@ -240,23 +237,23 @@ function pintarSesionSimple() {
       <div class="casillas" style="--n:${ej.series}">
         ${Array.from({ length: ej.series }, (_, i) => `
           <button class="casilla ${i < hechasSimple ? 'on' : ''} ${i === hechasSimple ? 'sig' : ''}" data-act="marcarCasilla" data-i="${i}"
-                  aria-label="Serie ${i + 1}">${i + 1}</button>`).join('')}
+                  aria-label="${t('Serie {n}', { n: i + 1 })}">${i + 1}</button>`).join('')}
       </div>
       ${completo
-    ? `<p class="small center" style="margin:14px 0 0;color:var(--ok)">Ejercicio completado. ¡Al siguiente!</p>`
+    ? `<p class="small center" style="margin:14px 0 0;color:var(--ok)">${t('Ejercicio completado. ¡Al siguiente!')}</p>`
     : `<button class="btn primary block lg mt" data-act="serieSimple">
           <svg viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12l5 5L20 7"/></svg>
-          Serie ${hechasSimple + 1} hecha
+          ${t('Serie {n} hecha', { n: hechasSimple + 1 })}
         </button>
         <p class="tiny faint center" style="margin:10px 0 0">
-          ${hechasSimple + 1 < ej.series ? `Arranca un descanso de ${mmss(ej.descanso)}. ` : ''}Toca una casilla para corregir.
+          ${hechasSimple + 1 < ej.series ? t('Arranca un descanso de {t}.', { t: mmss(ej.descanso) }) + ' ' : ''}${t('Toca una casilla para corregir.')}
         </p>`}
     </div>
 
     <div class="row mt">
-      <button class="btn quiet grow" data-act="anterior" ${s.idx === 0 ? 'disabled' : ''}>Anterior</button>
+      <button class="btn quiet grow" data-act="anterior" ${s.idx === 0 ? 'disabled' : ''}>${t('Anterior')}</button>
       <button class="btn ${completo || s.idx === s.ejercicios.length - 1 ? 'primary' : 'ghost'} grow" data-act="siguienteSimple">
-        ${s.idx === s.ejercicios.length - 1 ? 'Finalizar entreno' : 'Siguiente ejercicio'}
+        ${s.idx === s.ejercicios.length - 1 ? t('Finalizar entreno') : t('Siguiente ejercicio')}
       </button>
     </div>
 
@@ -319,32 +316,26 @@ function pintarSesionDetallada() {
   const ex = ejercicio(ej.exId);
   const hist = historial(ej.exId);
   const aviso = avisoEstancamiento(ej, hist, ej.sug.estado);
-  const hechas = s.ejercicios.reduce((t, e) => t + e.sets.filter((x) => x.reps > 0).length, 0);
-  const total = s.ejercicios.reduce((t, e) => t + Math.max(e.series, e.sets.length), 0);
+  const hechas = s.ejercicios.reduce((acc, e) => acc + e.sets.filter((x) => x.reps > 0).length, 0);
+  const total = s.ejercicios.reduce((acc, e) => acc + Math.max(e.series, e.sets.length), 0);
 
   ctx.view.innerHTML = `
     <div class="row" style="justify-content:space-between;align-items:center">
       <div>
-        <div class="eyebrow">${esc(s.nombre)}</div>
-        <p class="tiny faint mb0">Ejercicio ${s.idx + 1} de ${s.ejercicios.length} · ${hechas}/${total} series</p>
+        <div class="eyebrow">${esc(t(s.nombre))}</div>
+        <p class="tiny faint mb0">${t('Ejercicio {a} de {b}', { a: s.idx + 1, b: s.ejercicios.length })} · ${hechas}/${total} ${t('series')}</p>
       </div>
-      <button class="btn sm quiet" data-act="terminar">Terminar</button>
+      <button class="btn sm quiet" data-act="terminar">${t('Terminar')}</button>
     </div>
     <div class="bar mt" style="margin-bottom:16px"><i style="width:${total ? (hechas / total) * 100 : 0}%"></i></div>
 
-    ${tarjetaPrimeraVez('pro', 'Cómo va esto', `
-      El peso ya viene puesto: es el que te toca hoy según lo que levantaste la última vez.
-      Haz la serie, corrige el peso o las reps si no salió eso exacto, y dale a <b>Serie hecha</b>.
-      El descanso arranca solo.<br><br>
-      <b>Reps que te quedaban</b> es cuántas más habrías podido hacer. Es lo que me dice si te sobra
-      peso o te falta, así que merece la pena marcarlo.<br><br>
-      Puedes tocar cualquier serie ya guardada para corregirla.`)}
+    ${tarjetaPrimeraVez('pro', t('Cómo va esto'), t('AYUDA_PRO'))}
 
     ${fichaEjercicio(ej, ex, s)}
 
     <div class="card">
-      <div class="eyebrow">Qué toca hoy</div>
-      <p class="small mb0">${esc(ej.sug.motivo)}</p>
+      <div class="eyebrow">${t('Qué toca hoy')}</div>
+      <p class="small mb0">${esc(ej.sug.motivoT ? t(...ej.sug.motivoT) : ej.sug.motivo)}</p>
       ${aviso ? `<p class="small" style="color:var(--bad);margin-top:8px">${esc(aviso.texto)}</p>` : ''}
       ${hist.length ? `<p class="tiny faint mono" style="margin-top:8px">Última vez (${hist.at(-1).fecha}): ${hist.at(-1).sets.map((x) => `${num(x.peso)}×${x.reps}`).join(' · ')}</p>` : ''}
     </div>
@@ -352,13 +343,13 @@ function pintarSesionDetallada() {
     ${filasDeSeries(ej)}
 
     <div class="row mt">
-      <button class="btn quiet grow" data-act="anterior" ${s.idx === 0 ? 'disabled' : ''}>Anterior</button>
+      <button class="btn quiet grow" data-act="anterior" ${s.idx === 0 ? 'disabled' : ''}>${t('Anterior')}</button>
       ${s.idx === s.ejercicios.length - 1
-    ? `<button class="btn ${todasHechas(ej) ? 'primary' : 'ghost'} grow" data-act="terminar">Terminar entreno</button>`
-    : `<button class="btn ${todasHechas(ej) ? 'primary' : 'ghost'} grow" data-act="siguiente">Siguiente</button>`}
+    ? `<button class="btn ${todasHechas(ej) ? 'primary' : 'ghost'} grow" data-act="terminar">${t('Terminar entreno')}</button>`
+    : `<button class="btn ${todasHechas(ej) ? 'primary' : 'ghost'} grow" data-act="siguiente">${t('Siguiente')}</button>`}
     </div>
     ${ej.series < MAX_SERIES && ej.sets.length < MAX_SERIES
-    ? '<button class="btn quiet block mt" data-act="anadirSerie">Añadir una serie más</button>' : ''}
+    ? `<button class="btn quiet block mt" data-act="anadirSerie">${t('Añadir una serie más')}</button>` : ''}
 
     <div id="timer-slot"></div>`;
 
@@ -382,9 +373,9 @@ function filasDeSeries(ej) {
           <span class="tag accent" style="flex:none">${i + 1}</span>
           <div class="body">
             <b class="mono">${hecha.peso ? `${num(hecha.peso)} kg × ${hecha.reps}` : `${hecha.reps} reps`}</b>
-            <small>${hecha.rir != null ? `${hecha.rir} de sobra` : 'sin esfuerzo marcado'}${hecha.peso ? ` · 1RM est. ${num(e1rm(hecha.peso, hecha.reps, hecha.rir))} kg` : ''}</small>
+            <small>${hecha.rir != null ? t('{n} de sobra', { n: hecha.rir }) : t('sin esfuerzo marcado')}${hecha.peso ? ` · ${t('1RM est.')} ${num(e1rm(hecha.peso, hecha.reps, hecha.rir))} kg` : ''}</small>
           </div>
-          <span class="tiny faint">editar</span>
+          <span class="tiny faint">${t('editar')}</span>
         </button>`);
       continue;
     }
@@ -401,7 +392,7 @@ function filasDeSeries(ej) {
       </div>`);
   }
   const tope = ej.sets.length >= MAX_SERIES
-    ? `<p class="tiny faint center" style="margin:4px 0 0">Máximo ${MAX_SERIES} series por ejercicio. Pasa al siguiente.</p>`
+    ? `<p class="tiny faint center" style="margin:4px 0 0">${t('Máximo {n} series por ejercicio. Pasa al siguiente.', { n: MAX_SERIES })}</p>`
     : '';
   return `<div class="stack" style="gap:8px;margin-top:16px">${filas.join('')}</div>${tope}`;
 }
@@ -416,11 +407,11 @@ function filaActiva(ej, i, inc) {
   return `
     <div class="card accent glow serie-activa">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
-        <span class="eyebrow mb0">Serie ${i + 1} de ${ej.series}</span>
+        <span class="eyebrow mb0">${t('Serie {a} de {b}', { a: i + 1, b: ej.series })}</span>
         <span class="tiny faint mono">${ej.repMin}–${ej.repMax} reps</span>
       </div>
 
-      <label class="tiny faint">${corporal ? 'Lastre extra (kg) · 0 si es solo tu cuerpo' : 'Peso (kg)'}</label>
+      <label class="tiny faint">${corporal ? t('Lastre extra (kg) · 0 si es solo tu cuerpo') : t('Peso (kg)')}</label>
       <div class="stepper">
         <button class="icon-btn" data-act="pesoMenos" data-inc="${paso}">−${num(paso)}</button>
         <input class="input num" id="in-peso" type="number" inputmode="decimal" step="0.5"
@@ -428,14 +419,14 @@ function filaActiva(ej, i, inc) {
         <button class="icon-btn" data-act="pesoMas" data-inc="${paso}">+${num(paso)}</button>
       </div>
 
-      <label class="tiny faint" style="margin-top:12px">Reps</label>
+      <label class="tiny faint" style="margin-top:12px">${t('Reps')}</label>
       <div class="stepper">
         <button class="icon-btn" data-act="repsMenos">−1</button>
         <input class="input num" id="in-reps" type="number" inputmode="numeric" value="${reps}">
         <button class="icon-btn" data-act="repsMas">+1</button>
       </div>
 
-      <label class="tiny faint" style="margin-top:12px">Reps que te quedaban (de sobra)</label>
+      <label class="tiny faint" style="margin-top:12px">${t('Reps que te quedaban (de sobra)')}</label>
       <div class="seg" id="rir-chips">
         ${[0, 1, 2, 3, 4].map((v) => `
           <button class="chip-rir ${v === rir ? 'on' : ''}" data-act="rir" data-v="${v}">${v === 4 ? '4+' : v}</button>`).join('')}
@@ -443,7 +434,7 @@ function filaActiva(ej, i, inc) {
 
       <button class="btn primary block lg mt" data-act="guardarSerie">
         <svg viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12l5 5L20 7"/></svg>
-        Serie hecha
+        ${t('Serie hecha')}
       </button>
     </div>`;
 }
@@ -467,15 +458,15 @@ const MANEJADORES = {
     const s = S.sesionActiva;
     const ej = s.ejercicios[s.idx];
     if (ej.sets.length >= MAX_SERIES) {
-      return toast(`Máximo ${MAX_SERIES} series por ejercicio`, 'bad');
+      return toast(t('Máximo {n} series por ejercicio', { n: MAX_SERIES }), 'bad');
     }
     const peso = Number($('#in-peso').value);
     const reps = Number($('#in-reps').value);
-    if (!reps || reps < 1) return toast('¿Cuántas reps has hecho?', 'bad');
-    if (Number.isNaN(peso)) return toast('Falta el peso', 'bad');
+    if (!reps || reps < 1) return toast(t('¿Cuántas reps has hecho?'), 'bad');
+    if (Number.isNaN(peso)) return toast(t('Falta el peso'), 'bad');
     // Un 0 en un ejercicio con carga no es un dato: sin peso real no puedo
     // calcular nada. Si no te apetece anotarlo, el sitio es el modo simple.
-    if (peso <= 0 && !esCorporal(ej)) return toast('Pon el peso que has movido', 'bad');
+    if (peso <= 0 && !esCorporal(ej)) return toast(t('Pon el peso que has movido'), 'bad');
 
     // El récord se compara contra el historial cerrado, antes de apuntar la serie.
     const previo = marcas(historial(ej.exId));
@@ -485,11 +476,11 @@ const MANEJADORES = {
     rirElegido = 2;
     guardar();
 
-    if (previo && nuevo > previo.e1rmMax) toast(`¡Récord en ${ej.nombre}!`, 'ok');
+    if (previo && nuevo > previo.e1rmMax) toast(t('¡Récord en {ej}!', { ej: nombreDe(ej) }), 'ok');
 
     // El aviso solo salta al cerrar la última serie prevista, no en cada extra.
     if (ej.sets.length === ej.series && s.idx < s.ejercicios.length - 1) {
-      toast('Ejercicio completado', 'ok');
+      toast(t('Ejercicio completado'), 'ok');
     } else if (ej.sets.length < MAX_SERIES) {
       timer.arrancar(ej.descanso);
     }
@@ -507,7 +498,7 @@ const MANEJADORES = {
   anadirSerie: () => {
     const s = S.sesionActiva;
     const ej = s.ejercicios[s.idx];
-    if (ej.series >= MAX_SERIES) return toast(`Máximo ${MAX_SERIES} series por ejercicio`, 'bad');
+    if (ej.series >= MAX_SERIES) return toast(t('Máximo {n} series por ejercicio', { n: MAX_SERIES }), 'bad');
     ej.series += 1;
     guardar();
     pintarSesion();
@@ -572,22 +563,22 @@ function editarSerie(i) {
   const set = ej.sets[i];
   if (!set) return;
   const s = sheet({
-    title: `Serie ${i + 1}`,
+    title: t('Serie {n}', { n: i + 1 }),
     body: `
       <div class="row">
-        <div class="field grow"><label>Peso</label>
+        <div class="field grow"><label>${t('Peso')}</label>
           <input class="input num" id="ed-peso" type="number" inputmode="decimal" step="0.5" value="${set.peso}"></div>
-        <div class="field grow"><label>Reps</label>
+        <div class="field grow"><label>${t('Reps')}</label>
           <input class="input num" id="ed-reps" type="number" inputmode="numeric" value="${set.reps}"></div>
       </div>
       <div class="field">
-        <label>Reps de sobra</label>
+        <label>${t('Reps de sobra')}</label>
         <div class="chips" id="ed-rir">
           ${[0, 1, 2, 3, 4].map((v) => `<button class="chip ${v === set.rir ? 'on' : ''}" data-v="${v}">${v === 4 ? '4+' : v}</button>`).join('')}
         </div>
       </div>
-      <button class="btn primary block" id="ed-ok">Guardar</button>
-      <button class="btn danger block mt" id="ed-del">Borrar serie</button>`,
+      <button class="btn primary block" id="ed-ok">${t('Guardar')}</button>
+      <button class="btn danger block mt" id="ed-del">${t('Borrar serie')}</button>`,
   });
   let rir = set.rir;
   s.el.querySelector('#ed-rir').addEventListener('click', (e) => {
@@ -599,8 +590,8 @@ function editarSerie(i) {
   s.el.querySelector('#ed-ok').onclick = () => {
     const peso = Number(s.el.querySelector('#ed-peso').value);
     const reps = Number(s.el.querySelector('#ed-reps').value);
-    if (!reps || reps < 1) return toast('¿Cuántas reps has hecho?', 'bad');
-    if (peso <= 0 && !esCorporal(ej)) return toast('Pon el peso que has movido', 'bad');
+    if (!reps || reps < 1) return toast(t('¿Cuántas reps has hecho?'), 'bad');
+    if (peso <= 0 && !esCorporal(ej)) return toast(t('Pon el peso que has movido'), 'bad');
     set.peso = peso;
     set.reps = reps;
     set.rir = rir;
@@ -657,7 +648,7 @@ function fichaEjercicio(ej, ex, s) {
         <span class="ficha-num mono">${String(s.idx + 1).padStart(2, '0')}<i>/${String(s.ejercicios.length).padStart(2, '0')}</i></span>
       </div>
       <div class="ficha-body">
-        <h3 class="ficha-nombre">${esc(ej.nombre)}</h3>
+        <h3 class="ficha-nombre">${esc(nombreDe(ej))}</h3>
         <div class="musculos">
           <span class="tag accent">${esc(tTarget(ej.target))}</span>
           ${secundarios.map((m) => `<span class="tag">${esc(m)}</span>`).join('')}
@@ -666,11 +657,11 @@ function fichaEjercicio(ej, ex, s) {
         <div class="row" style="gap:6px;margin-top:12px">
           <button class="btn sm quiet grow" data-act="comoSeHace">
             <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-            Cómo se hace
+            ${t('Cómo se hace')}
           </button>
           <button class="btn sm quiet grow" data-act="cambiar">
             <svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>
-            Cambiar
+            ${t('Cambiar')}
           </button>
         </div>
       </div>
@@ -694,10 +685,10 @@ function cambiarEjercicioSheet() {
     </button>`;
 
   const hoja = sheet({
-    title: 'Cambiar ejercicio',
+    title: t('Cambiar ejercicio'),
     body: `
-      <p class="muted small">Mismo músculo (${esc(tTarget(ex.target))}), distinto material. El historial del ejercicio nuevo empieza de cero.</p>
-      <input class="input" id="bus" placeholder="O busca otro ejercicio…" style="margin-bottom:12px">
+      <p class="muted small">${t('Mismo músculo ({m}), distinto material. El historial del ejercicio nuevo empieza de cero.', { m: esc(tTarget(ex.target)) })}</p>
+      <input class="input" id="bus" placeholder="${t('O busca otro ejercicio…')}" style="margin-bottom:12px">
       <div id="lista" class="stack" style="gap:8px">${alts.map(item).join('')}</div>`,
   });
 
@@ -715,7 +706,7 @@ function cambiarEjercicioSheet() {
     guardar();
     hoja.close();
     pintarSesion();
-    toast('Ejercicio cambiado');
+    toast(t('Ejercicio cambiado'));
   });
 }
 
@@ -727,7 +718,7 @@ function siguienteSerie() {
   const ej = s?.ejercicios[s.idx];
   if (!ej) return '';
   const n = (s.modo === 'simple' ? ej.hechas || 0 : ej.sets.length) + 1;
-  return n <= ej.series ? `Serie ${n} de ${ej.series}` : 'Siguiente ejercicio';
+  return n <= ej.series ? t('Serie {a} de {b}', { a: n, b: ej.series }) : t('Siguiente ejercicio');
 }
 
 /**
@@ -740,12 +731,12 @@ function actualizarTemporizador(restante, fin = false) {
   if (!slot) return;
 
   if (fin) {
-    document.title = '¡A por ella! · FORJA';
+    document.title = t('¡A por ella! · FORJA');
     slot.innerHTML = `
       <div class="descanso listo" data-act="cerrarAviso">
         <div>
-          <div class="descanso-et">Descanso terminado</div>
-          <b class="descanso-t">¡Vamos!</b>
+          <div class="descanso-et">${t('Descanso terminado')}</div>
+          <b class="descanso-t">${t('¡Vamos!')}</b>
         </div>
         <span class="descanso-sig">${esc(siguienteSerie())}</span>
       </div>`;
@@ -769,13 +760,13 @@ function actualizarTemporizador(restante, fin = false) {
       <div class="descanso">
         <div class="descanso-fila">
           <div>
-            <div class="descanso-et">Descanso · <span data-sig></span></div>
+            <div class="descanso-et">${t('Descanso ·')} <span data-sig></span></div>
             <b class="descanso-t" data-t></b>
           </div>
           <div class="descanso-botones">
             <button class="btn sm quiet" data-act="menosTiempo">−15</button>
             <button class="btn sm quiet" data-act="masTiempo">+30</button>
-            <button class="btn sm ghost" data-act="saltarDescanso">Saltar</button>
+            <button class="btn sm ghost" data-act="saltarDescanso">${t('Saltar')}</button>
           </div>
         </div>
         <div class="bar"><i data-bar></i></div>
@@ -787,7 +778,7 @@ function actualizarTemporizador(restante, fin = false) {
   panel.querySelector('[data-t]').textContent = mmss(Math.ceil(restante));
   panel.querySelector('[data-bar]').style.width = `${pct}%`;
   panel.classList.toggle('ultimos', restante <= 5);
-  document.title = `${mmss(Math.ceil(restante))} · descanso`;
+  document.title = `${mmss(Math.ceil(restante))} · ${t('descanso')}`;
 }
 
 /* ---------- Cierre ---------- */
@@ -799,11 +790,11 @@ function actualizarTemporizador(restante, fin = false) {
  */
 async function terminarSesion({ pedirConfirmacion = true } = {}) {
   const s = S.sesionActiva;
-  const series = s.ejercicios.reduce((t, e) => t + e.sets.filter((x) => x.reps > 0).length, 0);
+  const series = s.ejercicios.reduce((acc, e) => acc + e.sets.filter((x) => x.reps > 0).length, 0);
   const nEjercicios = s.ejercicios.filter((e) => e.sets.length).length;
 
   if (!series) {
-    if (!await confirmar('Descartar sesión', 'No has registrado nada. Se descartará la sesión.', 'Descartar')) return;
+    if (!await confirmar(t('Descartar sesión'), t('No has registrado nada. Se descartará la sesión.'), t('Descartar'))) return;
     S.sesionActiva = null;
     timer.parar();
     guardar();
@@ -811,16 +802,16 @@ async function terminarSesion({ pedirConfirmacion = true } = {}) {
   }
 
   if (pedirConfirmacion && !await confirmar(
-    'Terminar entreno',
-    `Vas a guardar ${nEjercicios} ejercicio${nEjercicios === 1 ? '' : 's'}. Después ya no se puede seguir añadiendo a esta sesión.`,
-    'Terminar', false)) return;
+    t('Terminar entreno'),
+    tn(nEjercicios, 'Vas a guardar {n} ejercicio. Después ya no se puede seguir añadiendo a esta sesión.', 'Vas a guardar {n} ejercicios. Después ya no se puede seguir añadiendo a esta sesión.'),
+    t('Terminar'), false)) return;
 
   const records = [];
   for (const e of s.ejercicios) {
     const previo = marcas(historial(e.exId));
     const mejorHoy = Math.max(0, ...e.sets.map((x) => e1rm(x.peso, x.reps, x.rir)));
     // Sin historial previo no hay récord que batir: la primera vez es la marca base.
-    if (previo && mejorHoy > previo.e1rmMax) records.push({ nombre: e.nombre, e1rm: mejorHoy });
+    if (previo && mejorHoy > previo.e1rmMax) records.push({ nombre: nombreDe(e), e1rm: mejorHoy });
   }
 
   const sesion = {
@@ -837,29 +828,29 @@ async function terminarSesion({ pedirConfirmacion = true } = {}) {
   guardar();
 
   // Las series sin peso anotado suman 0 al tonelaje, no NaN.
-  const tonelaje = sesion.ejercicios.reduce((t, e) => t + e.sets.reduce((u, x) => u + (x.peso || 0) * x.reps, 0), 0);
+  const tonelaje = sesion.ejercicios.reduce((acc, e) => acc + e.sets.reduce((u, x) => u + (x.peso || 0) * x.reps, 0), 0);
   const hechos = sesion.ejercicios.length;
   const aproximado = sesion.ejercicios.some((e) => e.sets.some((x) => x.estimado));
 
   sheet({
-    title: 'Sesión guardada',
+    title: t('Sesión guardada'),
     body: `
       <div class="stat-grid">
-        <div class="stat hi"><b>${hechos}</b><span>ejercicio${hechos === 1 ? '' : 's'}</span></div>
-        <div class="stat"><b>${series}</b><span>series</span></div>
-        <div class="stat"><b>${duracion(sesion.duracion)}</b><span>duración</span></div>
+        <div class="stat hi"><b>${hechos}</b><span>${hechos === 1 ? t('ejercicio') : t('ejercicios')}</span></div>
+        <div class="stat"><b>${series}</b><span>${t('series')}</span></div>
+        <div class="stat"><b>${duracion(sesion.duracion)}</b><span>${t('duración')}</span></div>
       </div>
       ${tonelaje > 0
-    ? `<p class="tiny faint center" style="margin-top:10px">${aproximado ? '≈ ' : ''}${Math.round(tonelaje).toLocaleString('es-ES')} kg movidos${aproximado ? ', por lo que anotaste a ojo' : ''}</p>`
+    ? `<p class="tiny faint center" style="margin-top:10px">${aproximado ? '≈ ' : ''}${Math.round(tonelaje).toLocaleString(locale())} ${t('kg movidos')}${aproximado ? t(', por lo que anotaste a ojo') : ''}</p>`
     : ''}
       ${records.length ? `
         <div class="card accent mt">
-          <div class="eyebrow">Récords de hoy</div>
-          ${records.map((r) => `<p class="small mb0" style="text-transform:capitalize">${esc(r.nombre)} · ${kg(r.e1rm)} de 1RM estimado</p>`).join('')}
+          <div class="eyebrow">${t('Récords de hoy')}</div>
+          ${records.map((r) => `<p class="small mb0" style="text-transform:capitalize">${esc(r.nombre)} · ${t('{kg} de 1RM estimado', { kg: kg(r.e1rm) })}</p>`).join('')}
         </div>` : ''}
       <p class="muted small mt">${enCalibracion()
-    ? 'Sigo midiendo. Cuando cierres la semana 2 te doy el informe completo.'
-    : 'Ya he actualizado tus pesos para la próxima sesión de este día.'}</p>`,
+    ? t('Sigo midiendo. Cuando cierres la semana 2 te doy el informe completo.')
+    : t('Ya he actualizado tus pesos para la próxima sesión de este día.')}</p>`,
   });
   ctx.ir('/hoy');
 }

@@ -1,4 +1,5 @@
 /* Utilidades de interfaz: render, hojas inferiores, avisos y formato. */
+import { t, tn, locale, idioma } from './idioma.js';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -89,7 +90,7 @@ export function sheet({ title = '', body = '', onClose } = {}) {
 }
 
 /** Confirmación con dos botones. Resuelve a true/false. */
-export function confirmar(title, texto, okLabel = 'Confirmar', peligro = true) {
+export function confirmar(title, texto, okLabel = t('Confirmar'), peligro = true) {
   return new Promise((resolve) => {
     let done = false;
     const s = sheet({
@@ -98,7 +99,7 @@ export function confirmar(title, texto, okLabel = 'Confirmar', peligro = true) {
         <p class="muted small">${esc(texto)}</p>
         <div class="stack mt">
           <button class="btn ${peligro ? 'danger' : 'primary'} block" data-ok>${esc(okLabel)}</button>
-          <button class="btn quiet block" data-no>Cancelar</button>
+          <button class="btn quiet block" data-no>${t('Cancelar')}</button>
         </div>`,
       onClose: () => { if (!done) resolve(false); },
     });
@@ -116,7 +117,7 @@ export const isoDe = (d) => new Date(d).toLocaleDateString('sv');
 
 export function fechaCorta(iso) {
   const d = new Date(`${iso}T12:00:00`);
-  return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+  return d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 }
 
 export function diasEntre(a, b) {
@@ -128,7 +129,7 @@ export function diasEntre(a, b) {
 export function num(n, dec = 1) {
   if (n == null || Number.isNaN(n)) return '—';
   const r = Math.round(n * 10 ** dec) / 10 ** dec;
-  return String(r).replace('.', ',');
+  return idioma() === 'en' ? String(r) : String(r).replace('.', ',');
 }
 
 export function kg(n) {

@@ -3,6 +3,7 @@
  * y escribe dos ficheros recortados que sí se pueden servir a un móvil:
  *
  *   js/data/exercises.min.json    ficha completa en español, sin los otros 9 idiomas
+ *   js/data/exercises.en.json     nombre y pasos en inglés, por id (solo se carga en inglés)
  *   js/data/vocab.json            valores distintos de equipment/target/body_part
  *
  * Uso:  node tools/build-dataset.mjs
@@ -69,8 +70,17 @@ const slim = all.map((ex) => {
   };
 });
 
+/** Pasos en inglés; si un registro solo trae el texto corrido, se parte por líneas. */
+function pasosEn(ex) {
+  const s = ex.instruction_steps?.en;
+  if (Array.isArray(s) && s.length) return s;
+  return ex.instructions?.en ? String(ex.instructions.en).split(/\r?\n/).filter(Boolean) : [];
+}
+const en = Object.fromEntries(all.map((ex) => [String(ex.id), [limpiarNombre(ex.name), pasosEn(ex)]]));
+
 await mkdir(OUT, { recursive: true });
 await writeFile(join(OUT, 'exercises.min.json'), JSON.stringify(slim));
+await writeFile(join(OUT, 'exercises.en.json'), JSON.stringify(en));
 await writeFile(
   join(OUT, 'vocab.json'),
   JSON.stringify(

@@ -1,71 +1,93 @@
 # FORJA
 
-**En vivo:** [forja-peach.vercel.app](https://forja-peach.vercel.app) · espejo en [imtraed.github.io/forja](https://imtraed.github.io/forja/)
+**English** · [Español](README.es.md)
 
-Entrenador personal en el navegador: rutinas, progresión de pesos, descansos cronometrados y comidas con cantidades concretas. De uso personal, sin cuentas ni servidor.
+**Live:** [forja-peach.vercel.app](https://forja-peach.vercel.app) · mirror at [imtraed.github.io/forja](https://imtraed.github.io/forja/)
 
-La idea: dejar de preguntarle a una IA genérica qué peso poner. Apuntas cada serie y la app decide por ti, siempre con la misma regla y explicando el porqué.
+A personal gym coach that runs in your browser: routines, weight progression, timed rest and meals with exact amounts. Free and open source, with no accounts, no server and no ads. It works in English and Spanish and keeps working offline.
 
-## Cómo funciona el entrenador
+The idea: stop asking a generic AI what weight to use. You log your sets and the app decides for you, always by the same rule, and tells you why.
 
-**Semanas 1 y 2 — calibración.** No sube nada. Mide con qué pesos te mueves y cuántas reps aguantas de verdad. Al terminar emite un informe con tus 1RM estimados, el volumen por grupo muscular y qué le falta a tu reparto.
+<p align="center">
+  <img src="docs/screenshots/en-today.jpg" width="200" alt="Today screen: coach tip and today's session">
+  <img src="docs/screenshots/en-workout.jpg" width="200" alt="Workout: exercise animation, muscles and the coach's suggestion">
+  <img src="docs/screenshots/en-rest.jpg" width="200" alt="Logging a set, with the rest timer running">
+  <img src="docs/screenshots/en-food.jpg" width="200" alt="Food: today's macros and meal plan">
+</p>
 
-**Semana 3 en adelante — doble progresión.** Cada ejercicio tiene un rango de reps (por ejemplo 5-8):
+## Install it on your phone
 
-- Cierras todas las series en el tope del rango con RIR ≤ 1 → sube el peso un incremento y vuelves al fondo del rango.
-- Llegas al rango pero no al tope → mismo peso, una rep más por serie.
-- Dos sesiones seguidas por debajo del mínimo → baja un 10 % y vuelve a subir desde ahí.
-- Tres sesiones sin mover el 1RM estimado → aviso de estancamiento con salida: descarga o cambio de ejercicio (te propone alternativas del mismo músculo con otro material).
+FORJA is a web app (PWA): you install it from the browser, with no app store. Once installed it opens full screen, works without internet and your progress is safer, because the phone treats it as an app and doesn't clear its data.
 
-El 1RM estimado sale de Epley contando el RIR como reps que quedaban: `peso × (1 + (reps + RIR) / 30)`.
+Open **[forja-peach.vercel.app](https://forja-peach.vercel.app)** on your phone, then:
 
-**Volumen.** Cada serie cuenta entera para el músculo objetivo y media para sus dos secundarios principales, comparado contra un rango semanal por grupo. Así una sentadilla también suma a cuádriceps, no solo a glúteo.
+**Android (Chrome, Edge, Samsung Internet)**
 
-**Comida.** Gasto por Mifflin-St Jeor × factor de actividad, ajustado por objetivo. Proteína 2 g/kg (2,2 en definición), grasa 0,8 g/kg, el resto carbohidrato. El plan reparte esos macros entre tus comidas con gramos concretos. Con el peso corporal de varias semanas, ajusta las calorías solo si la tendencia no va donde debería.
+1. Tap the **Install** button that FORJA shows on the Today screen, or go to **Settings → Install FORJA**.
+2. If that button doesn't appear, open the browser menu **⋮** (top right) and tap **Install app** or **Add to home screen**.
+3. Confirm with **Install**. FORJA appears on your home screen like any other app.
 
-## Uso diario
+**iPhone and iPad (Safari)**
 
-1. **Hoy** — qué toca, el consejo del entrenador, peso corporal y comidas.
-2. **Entrenar** — el peso ya viene puesto; confirmas la serie y el descanso arranca solo.
-3. **Rutinas** — generador por días y material, o constructor manual sobre las 1.324 fichas del catálogo.
-4. **Progreso** — 1RM por ejercicio, volumen semanal, peso corporal e informes.
-5. **Comida** — macros del día, plan editable y lista de la compra.
+1. Open the link in **Safari**. On iPhone, only Safari can install web apps.
+2. Tap the **Share** button (the square with an arrow, in the bottom bar).
+3. Scroll down and tap **Add to Home Screen**, then **Add**.
 
-## Comidas por código de barras
+> On iPhone it's worth installing it: Safari can clear a website's data if you don't open it for a few weeks, but it doesn't do that to apps added to the home screen.
 
-El código de barras no guarda calorías: solo un número (EAN-13 o UPC). Ese número es la llave para buscar en una base de datos.
+To have the exercise animations available at the gym without mobile data, go to **Settings → Offline → Download my routine's GIFs**.
 
-1. **Leer** — la cámara decodifica el código en el propio móvil. Se usa `BarcodeDetector`, que Chrome en Android trae de serie; en Safari y iOS se carga [ZXing](vendor/zxing-library.min.js) desde `vendor/`, así que también funciona sin conexión. Si la cámara falla, siempre puedes teclear el número.
-2. **Consultar** — con ese número se pregunta a [Open Food Facts](https://world.openfoodfacts.org), que es gratis y no pide clave.
-3. **Escalar** — la base da los valores por 100 g; tú dices los gramos y se anota en el diario del día.
+## Your data stays on your phone
 
-**QR de envase.** Algunos envases traen un QR con un enlace *GS1 Digital Link* que lleva dentro el mismo código del producto: la app lo lee igual que el código de barras. Un QR sin producto (una promoción, una web) se ignora con un aviso. Además se comprueba el dígito de control del código, así que una lectura borrosa no busca un producto equivocado. En móviles que lo permiten, el visor tiene linterna.
+There's no sign-up: you open it and use it. Everything is saved on the device itself, and nothing is sent anywhere.
 
-**Los productos locales casi nunca están** en Open Food Facts. Cuando no aparece, la app te deja crearlo una vez con los datos del envase y lo guarda en *Mis productos*, así que el segundo escaneo es instantáneo y sin conexión. Con el tiempo acabas con tu propia base de lo que comes de verdad, que es lo único que importa.
+- **Two copies at once.** Every change is saved in `localStorage` and also in IndexedDB. If the browser wipes one of them, the app restores itself from the other when it opens.
+- **Daily snapshots.** It keeps how everything looked at the end of each of the last 7 days. If you delete something by mistake, **Settings → Go back to an earlier day**.
+- **Protected storage.** The app asks the browser not to delete its data on its own (`navigator.storage.persist`). Settings shows whether it's protected.
+- **Moving to a new phone.** **Settings → Export backup** downloads a `.json` file with everything; **Import backup** on the new phone brings it back.
 
-> La cámara solo funciona con HTTPS. Desde el móvil hay que abrir la web publicada, no un archivo local.
+## Language
 
-## Sin cuentas
+The app follows your phone's language (Spanish if it's in Spanish, English otherwise). You can change it on the first screen or in **Settings → Language**. Exercise names and instructions also come in both languages.
 
-No hay registro ni servidor: abres la web y la usas. Todo se guarda en el propio navegador, así que cada persona tiene sus datos en su móvil. Para pasarlos a otro móvil, **Ajustes → Exportar respaldo** y luego *Importar* en el nuevo.
+## How the coach works
 
-## Instalar en el móvil
+**Weeks 1 and 2: calibration.** Nothing goes up. It measures what weights you move and how many reps you really manage. At the end it gives you a report with your estimated 1RMs, the volume per muscle group and what your split is missing.
 
-Ábrela en Chrome o Safari y usa *Añadir a pantalla de inicio*. Queda como una app: pantalla completa, sin barra del navegador y funcionando sin conexión.
+**Week 3 onwards: double progression.** Each exercise has a rep range (for example 8–12):
 
-En **Ajustes → Sin conexión** puedes descargar los GIFs de tu rutina para verlos en el gimnasio aunque no tengas datos.
+- You hit the top of the range on every set with RIR ≤ 1 → the weight goes up one increment and you go back to the bottom of the range.
+- You're in the range but not at the top → same weight, one more rep per set.
+- Two sessions in a row below the minimum → it drops 10% and builds back up from there.
+- Three sessions without moving the estimated 1RM → a plateau warning with a way out: deload or swap the exercise (it suggests alternatives for the same muscle with other equipment).
 
-## Publicar
+The estimated 1RM uses Epley, counting RIR as reps left: `weight × (1 + (reps + RIR) / 30)`.
 
-Es un sitio estático sin compilación: subir los archivos ya es desplegar.
+**Volume.** Each set counts fully for the target muscle and half for its two main secondary muscles, compared against a weekly range per group. That way a squat also counts for quads, not just glutes.
 
-**GitHub Pages**
+**Lite and Pro.** Both have the same features. In **Lite** you just follow the exercises and tick off sets; once a week it asks you for four weights. In **Pro** you log every set with its weight and effort. You can switch any time from the Today screen.
 
-```bash
-git remote add origin git@github.com:TU_USUARIO/forja.git && git push -u origin main
-```
+**Food.** Energy expenditure from Mifflin-St Jeor × activity factor, adjusted for your goal. Protein 2 g/kg (2.2 when cutting), fat 0.8 g/kg, the rest carbs. The plan splits those macros across your meals with exact grams. With several weeks of body weight data, it adjusts calories on its own if the trend isn't going where it should.
 
-Después, en *Settings → Pages*, elige la rama `main` y la carpeta `/ (root)`.
+## Food by barcode
+
+A barcode doesn't store calories, just a number (EAN-13 or UPC). That number is the key to look the product up in a database.
+
+1. **Read.** The camera decodes the code on the phone itself, using the built-in `BarcodeDetector` in Chrome on Android. On Safari and iOS it loads [ZXing](vendor/zxing-library.min.js) from `vendor/`, so it also works offline. If the camera fails, you can always type the number.
+2. **Look up.** That number is sent to [Open Food Facts](https://world.openfoodfacts.org), which is free and needs no key.
+3. **Scale.** The database gives values per 100 g; you enter the grams and it's added to today's log.
+
+**Package QR codes.** Some packages carry a QR code with a *GS1 Digital Link* that contains the same product code, and the app reads it just like the barcode. A QR code without a product (a promotion, a website) is skipped with a message. The check digit is also validated, so a blurry read never looks up the wrong product. On phones that support it, the viewfinder has a flashlight.
+
+**Local products are rarely there.** When a product isn't found, you create it once from the package label and it's saved in *My products*, so the next scan is instant and works offline.
+
+> The camera only works over HTTPS. On your phone, open the published site, not a local file.
+
+## Publish your own copy
+
+It's a static site with no build step: uploading the files is deploying.
+
+**GitHub Pages:** fork the repo and, in *Settings → Pages*, choose the `main` branch and the `/ (root)` folder.
 
 **Vercel**
 
@@ -73,47 +95,39 @@ Después, en *Settings → Pages*, elige la rama `main` y la carpeta `/ (root)`.
 npx vercel --prod
 ```
 
-`vercel.json` ya deja el service worker sin caché y el catálogo con caché larga.
+`vercel.json` already serves the service worker without caching and the catalog with long caching.
 
-**En local**
+**Locally**
 
 ```bash
 npx serve -l 4173 .
 ```
 
-## Tus datos
-
-Todo vive en el `localStorage` de ese navegador. No hay servidor ni copia en la nube: si borras los datos del navegador o cambias de móvil, se pierde. **Ajustes → Exportar respaldo** guarda un `.json` con todo, e *Importar* lo devuelve.
-
-## Estructura
+## Structure
 
 ```
-index.html            shell y barra inferior
-css/app.css           sistema visual (hierro oscuro, rojo vivo, Barlow Condensed + JetBrains Mono)
-assets/fonts/         fuentes locales, para que se vean igual sin conexión
-js/app.js             enrutado por hash
-js/store.js           estado, persistencia y consultas al historial
-js/lib/               ui · escaner (códigos de barras y QR) · modo (Lite/Pro)
+index.html            shell and bottom bar
+css/app.css           visual system (dark iron, bright red, Barlow Condensed + JetBrains Mono)
+assets/               icons and local fonts, so it looks the same offline
+js/app.js             hash routing, startup and recovery from the backup copy
+js/store.js           state, saving and history queries
+js/lib/               ui · idioma (ES/EN) · respaldo (IndexedDB) · instalar · escaner · modo
 js/engine/            progression · coach · nutrition · timer · generator · chequeo
-js/views/             una vista por pestaña
-js/data/              catálogo recortado, alimentos, splits, off (Open Food Facts)
-vendor/               ZXing, solo para móviles sin lector nativo
-tools/build-dataset.mjs   regenera el catálogo desde el repo original
-sw.js                 caché offline
+js/views/             one view per tab
+js/data/              exercise catalog, English names, translations (en.js), foods, splits
+vendor/               ZXing, only for phones without a native reader
+tools/build-dataset.mjs   rebuilds the catalog from the original repo
+sw.js                 offline cache
 ```
 
-El acento del tema es una sola variable: `--accent` en `css/app.css`.
+The theme's accent is a single variable: `--accent` in `css/app.css`.
 
-## Regenerar el catálogo
+**Translating.** The code is written in Spanish and every visible text goes through `t('…')`. `js/data/en.js` maps each Spanish sentence to its English version; anything missing there shows in Spanish instead of breaking.
 
-```bash
-node tools/build-dataset.mjs
-```
+## Data and credits
 
-Descarga los 16,6 MB de [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset), se queda con el español y escribe `js/data/exercises.min.json` (~1 MB). Las imágenes y GIFs se sirven desde el repo original.
+Exercise data: [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset). Animations © [gymvisual.com](https://gymvisual.com/). Food data: [Open Food Facts](https://world.openfoodfacts.org).
 
-Datos de ejercicios: hasaneyldrm/exercises-dataset. Animaciones © [gymvisual.com](https://gymvisual.com/).
+## License
 
-## Licencia
-
-Código abierto bajo licencia [MIT](LICENSE): úsala, cópiala y modifícala como quieras. Los datos de ejercicios y las animaciones tienen sus propias condiciones (ver arriba).
+Open source under the [MIT](LICENSE) license: use it, copy it and change it however you like. The exercise data and animations have their own terms (see above).

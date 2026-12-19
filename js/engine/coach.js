@@ -9,7 +9,8 @@ import {
 } from '../store.js';
 
 import { grupoDe, gruposSecundarios, VOLUMEN_OBJETIVO } from '../data/i18n.js';
-import { ejercicio } from '../data/catalog.js';
+import { ejercicio, nombreDe } from '../data/catalog.js';
+import { t, tn } from '../lib/idioma.js';
 import { diagnostico, marcas } from './progression.js';
 import { num, hoyISO, diasEntre } from '../lib/ui.js';
 
@@ -96,26 +97,30 @@ export function generarInformeCalibracion() {
 
   const notas = [];
   notas.push(previstas && sesiones < previstas
-    ? `Hiciste ${sesiones} de las ${previstas} sesiones previstas. La constancia es lo que más va a mover la aguja: apunta a no fallar ninguna.`
-    : `Completaste las ${sesiones} sesiones previstas. Con esa base ya puedo subirte pesos con criterio.`);
+    ? t('Hiciste {a} de las {b} sesiones previstas. La constancia es lo que más va a mover la aguja: apunta a no fallar ninguna.', { a: sesiones, b: previstas })
+    : t('Completaste las {n} sesiones previstas. Con esa base ya puedo subirte pesos con criterio.', { n: sesiones }));
 
   const flojos = gruposFlojos(volMedio).slice(0, 3);
   if (flojos.length) {
-    notas.push(`Te faltan series en ${flojos.map((f) => `${f.grupo} (${num(f.hechas)}, mínimo ${f.min})`).join(', ')}. Le sumo series a esos grupos en las próximas semanas.`);
+    notas.push(t('Te faltan series en {lista}. Le sumo series a esos grupos en las próximas semanas.', {
+      lista: flojos.map((f) => t('{grupo} ({n}, mínimo {min})', { grupo: t(f.grupo), n: num(f.hechas), min: f.min })).join(', '),
+    }));
   }
   const pasados = gruposPasados(volMedio).slice(0, 2);
   if (pasados.length) {
-    notas.push(`Te has pasado de volumen en ${pasados.map((p) => `${p.grupo} (${num(p.hechas)})`).join(', ')}. Más no es mejor: recuperar también entrena.`);
+    notas.push(t('Te has pasado de volumen en {lista}. Más no es mejor: recuperar también entrena.', {
+      lista: pasados.map((p) => `${t(p.grupo)} (${num(p.hechas)})`).join(', '),
+    }));
   }
 
   const sinRir = S.sesiones.some((s) => s.ejercicios.some((e) => (e.sets || []).some((x) => x.reps > 0 && x.rir == null)));
-  if (sinRir) notas.push('Hay series sin marcar el esfuerzo (reps de sobra). Marcarlo es lo que me permite saber si te sobra peso o te falta.');
+  if (sinRir) notas.push(t('Hay series sin marcar el esfuerzo (reps de sobra). Marcarlo es lo que me permite saber si te sobra peso o te falta.'));
 
   const informe = {
     id: `cal-${Date.now()}`,
     tipo: 'calibracion',
     fecha: hoyISO(),
-    titulo: 'Informe de calibración',
+    titulo: t('Informe de calibración'),
     sesiones,
     previstas,
     ejercicios: ejercicios.sort((a, b) => b.e1rm - a.e1rm),
@@ -141,14 +146,14 @@ export function informeSemanal(sem = semanaPrograma() - 1) {
   const rutina = rutinaActiva();
   const previstas = rutina?.dias?.length || 0;
   if (previstas && sesiones.length < previstas) {
-    avisos.push({ tono: 'warn', texto: `Semana ${sem}: ${sesiones.length} de ${previstas} sesiones. Lo que no se entrena no progresa.` });
+    avisos.push({ tono: 'warn', texto: t('Semana {sem}: {a} de {b} sesiones. Lo que no se entrena no progresa.', { sem, a: sesiones.length, b: previstas }) });
   }
 
   for (const f of gruposFlojos(vol).slice(0, 3)) {
-    avisos.push({ tono: 'warn', texto: `${f.grupo}: ${num(f.hechas)} series, por debajo de las ${f.min} mínimas. Añade ${Math.ceil(f.faltan)} series repartidas.` });
+    avisos.push({ tono: 'warn', texto: t('{grupo}: {n} series, por debajo de las {min} mínimas. Añade {faltan} series repartidas.', { grupo: t(f.grupo), n: num(f.hechas), min: f.min, faltan: Math.ceil(f.faltan) }) });
   }
   for (const p of gruposPasados(vol).slice(0, 2)) {
-    avisos.push({ tono: 'info', texto: `${p.grupo}: ${num(p.hechas)} series, por encima de las ${p.max} que puedes recuperar bien. Quita alguna.` });
+    avisos.push({ tono: 'info', texto: t('{grupo}: {n} series, por encima de las {max} que puedes recuperar bien. Quita alguna.', { grupo: t(p.grupo), n: num(p.hechas), max: p.max }) });
   }
 
   const estancados = [];
@@ -157,14 +162,14 @@ export function informeSemanal(sem = semanaPrograma() - 1) {
     if (h.length >= 3 && diagnostico(h).estancado) estancados.push({ exId, nombre, e1rm: h.at(-1).e1rm });
   }
   for (const e of estancados.slice(0, 4)) {
-    avisos.push({ tono: 'bad', texto: `${e.nombre} lleva 3 sesiones plano en ${num(e.e1rm)} kg de 1RM estimado. Descarga o cámbialo.` });
+    avisos.push({ tono: 'bad', texto: t('{ej} lleva 3 sesiones plano en {kg} kg de 1RM estimado. Descarga o cámbialo.', { ej: nombreDe(e), kg: num(e.e1rm) }) });
   }
 
   const subidas = [];
   for (const { exId, nombre } of ejerciciosEntrenados()) {
     const h = historial(exId, 4);
     if (h.length >= 2 && h.at(-1).e1rm > h[0].e1rm * 1.02) {
-      subidas.push({ nombre, pct: ((h.at(-1).e1rm - h[0].e1rm) / h[0].e1rm) * 100 });
+      subidas.push({ nombre: nombreDe({ exId, nombre }), pct: ((h.at(-1).e1rm - h[0].e1rm) / h[0].e1rm) * 100 });
     }
   }
 
@@ -190,22 +195,22 @@ export function consejosDelDia() {
 
   if (!S.sesiones.length) {
     consejos.push({
-      tono: 'accent',
-      titulo: 'Empezamos por medir',
-      texto: 'Las dos primeras semanas no te voy a subir nada: necesito ver con qué pesos te mueves y cuántas reps aguantas de verdad.',
+      tono: 'info',
+      titulo: t('Empezamos por medir'),
+      texto: t('Las dos primeras semanas no te voy a subir nada: necesito ver con qué pesos te mueves y cuántas reps aguantas de verdad.'),
     });
   } else if (enCalibracion()) {
     const restan = (SEMANAS_CALIBRACION - sem + 1);
     consejos.push({
       tono: 'accent',
-      titulo: `Calibración · semana ${Math.max(1, sem)} de ${SEMANAS_CALIBRACION}`,
-      texto: `Queda${restan === 1 ? '' : 'n'} ${restan} semana${restan === 1 ? '' : 's'} de medición. Mantén los pesos y apunta las reps de sobra.`,
+      titulo: t('Calibración · semana {a} de {b}', { a: Math.max(1, sem), b: SEMANAS_CALIBRACION }),
+      texto: tn(restan, 'Queda {n} semana de medición. Mantén los pesos y apunta las reps de sobra.', 'Quedan {n} semanas de medición. Mantén los pesos y apunta las reps de sobra.'),
     });
   } else {
     consejos.push({
       tono: 'accent',
-      titulo: `Semana ${sem}`,
-      texto: 'Progresión normal: cierra el rango de reps en todas las series y te subo el peso a la siguiente.',
+      titulo: t('Semana {n}', { n: sem }),
+      texto: t('Progresión normal: cierra el rango de reps en todas las series y te subo el peso a la siguiente.'),
     });
   }
 
@@ -214,10 +219,10 @@ export function consejosDelDia() {
   if (S.sesiones.length < 4) {
     consejos.push({
       tono: 'info',
-      titulo: esLite() ? 'Estás en la versión Lite' : 'Estás en la versión Pro',
+      titulo: esLite() ? t('Estás en la versión Lite') : t('Estás en la versión Pro'),
       texto: esLite()
-        ? 'Solo tienes que seguir los ejercicios; los pesos te los pregunto una vez por semana. Si prefieres anotar cada serie, cámbiate a Pro aquí abajo, en esta misma pantalla.'
-        : 'Anotas cada serie con su peso. Si se te hace pesado, en Lite solo sigues los ejercicios y te pregunto los pesos una vez por semana. Se cambia aquí abajo, en esta misma pantalla.',
+        ? t('Solo tienes que seguir los ejercicios; los pesos te los pregunto una vez por semana. Si prefieres anotar cada serie, cámbiate a Pro aquí abajo, en esta misma pantalla.')
+        : t('Anotas cada serie con su peso. Si se te hace pesado, en Lite solo sigues los ejercicios y te pregunto los pesos una vez por semana. Se cambia aquí abajo, en esta misma pantalla.'),
     });
   }
 
@@ -228,26 +233,26 @@ export function consejosDelDia() {
   if (diasParado >= 7) {
     consejos.push({
       tono: 'warn',
-      titulo: `${diasParado} días sin entrenar`,
-      texto: 'Vuelve con el peso de la última sesión, no con el que te gustaría. Una sesión conservadora hoy vale más que una heroica que te deje agujetas tres días.',
+      titulo: t('{n} días sin entrenar', { n: diasParado }),
+      texto: t('Vuelve con el peso de la última sesión, no con el que te gustaría. Una sesión conservadora hoy vale más que una heroica que te deje agujetas tres días.'),
     });
   }
 
   const previa = informeSemanal(sem - 1);
   if (previa?.avisos.length) {
     const a = previa.avisos[0];
-    consejos.push({ tono: a.tono, titulo: `Repaso de la semana ${previa.sem}`, texto: a.texto });
+    consejos.push({ tono: a.tono, titulo: t('Repaso de la semana {n}', { n: previa.sem }), texto: a.texto });
   }
 
-  const t = tendenciaPeso();
+  const tendencia = tendenciaPeso();
   const objetivo = S.perfil?.objetivo;
-  if (t && objetivo && Math.abs(t.porSemana) < 0.1) {
+  if (tendencia && objetivo && Math.abs(tendencia.porSemana) < 0.1) {
     consejos.push({
       tono: 'info',
-      titulo: 'Tu peso lleva plano',
+      titulo: t('Tu peso lleva plano'),
       texto: objetivo === 'definir'
-        ? 'Si quieres bajar y la báscula no se mueve, el problema está en la comida, no en el entreno. Mira la pestaña de Comida: te ajusto las calorías.'
-        : 'Para ganar músculo la báscula tiene que subir poco a poco. Si lleva plana, sube algo las calorías.',
+        ? t('Si quieres bajar y la báscula no se mueve, el problema está en la comida, no en el entreno. Mira la pestaña de Comida: te ajusto las calorías.')
+        : t('Para ganar músculo la báscula tiene que subir poco a poco. Si lleva plana, sube algo las calorías.'),
     });
   }
 
@@ -255,8 +260,8 @@ export function consejosDelDia() {
     const s = previa.subidas[0];
     consejos.push({
       tono: 'ok',
-      titulo: 'Vas subiendo',
-      texto: `${s.nombre} ha subido un ${num(s.pct)} % en las últimas sesiones. Sigue con la misma progresión, funciona.`,
+      titulo: t('Vas subiendo'),
+      texto: t('{ej} ha subido un {pct} % en las últimas sesiones. Sigue con la misma progresión, funciona.', { ej: s.nombre, pct: num(s.pct) }),
     });
   }
 
@@ -264,13 +269,13 @@ export function consejosDelDia() {
   if (consejos.length < 3) {
     consejos.push({
       tono: 'accent',
-      titulo: 'Recuerda el descanso',
-      texto: 'El músculo crece mientras descansas, no mientras entrenas. Asegúrate de dormir 7-8 horas.'
+      titulo: t('Recuerda el descanso'),
+      texto: t('El músculo crece mientras descansas, no mientras entrenas. Asegúrate de dormir 7-8 horas.')
     });
     consejos.push({
       tono: 'accent',
-      titulo: 'La constancia es la clave',
-      texto: 'Más vale un entrenamiento regular al 80% que uno perfecto al 100% pero que dejas a las dos semanas.'
+      titulo: t('La constancia es la clave'),
+      texto: t('Más vale un entrenamiento regular al 80% que uno perfecto al 100% pero que dejas a las dos semanas.')
     });
   }
 

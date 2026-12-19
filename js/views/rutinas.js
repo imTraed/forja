@@ -2,9 +2,11 @@
 import { S, guardar, uid, guardarRutina, borrarRutina, rutinaActiva, MAX_SERIES } from '../store.js';
 import { acts, on, esc, toast, sheet, confirmar } from '../lib/ui.js';
 import { cargar as cargarCatalogo, buscar, gifDe, ejercicio } from '../data/catalog.js';
+import { nombreDe } from '../data/catalog.js';
 import { tTarget, tEquipo, equiposDisponibles, CATEGORIAS_EQUIPO, grupoDe } from '../data/i18n.js';
 import { generarRutina, rutinaVacia, configDeEjercicio } from '../engine/generator.js';
 import { PLANTILLAS } from '../data/splits.js';
+import { t, tn, locale } from '../lib/idioma.js';
 
 let ctx = null;
 
@@ -22,40 +24,40 @@ export async function render(c) {
 function listado() {
   const activa = S.rutinaActiva;
   ctx.view.innerHTML = `
-    <h2 class="page-title">Rutinas</h2>
-    <p class="page-sub">La rutina activa es la que manda en la pestaña de entreno.</p>
+    <h2 class="page-title">${t('Rutinas')}</h2>
+    <p class="page-sub">${t('La rutina activa es la que manda en la pestaña de entreno.')}</p>
 
     <div class="stack">
       ${S.rutinas.length ? S.rutinas.map((r) => `
         <div class="card ${r.id === activa ? 'accent' : ''}" style="margin:0">
           <div class="card-head">
-            <h3>${esc(r.nombre)}</h3>
-            ${r.id === activa ? '<span class="tag accent">Activa</span>' : ''}
+            <h3>${esc(t(r.nombre))}</h3>
+            ${r.id === activa ? `<span class="tag accent">${t('Activa')}</span>` : ''}
           </div>
-          <p class="muted tiny">${r.dias.length} días · ${r.dias.reduce((t, d) => t + d.ejercicios.length, 0)} ejercicios</p>
+          <p class="muted tiny">${tn(r.dias.length, '{n} día', '{n} días')} · ${tn(r.dias.reduce((acc, d) => acc + d.ejercicios.length, 0), '{n} ejercicio', '{n} ejercicios')}</p>
           <div class="row wrap" style="gap:8px">
-            <button class="btn sm ghost" data-act="abrir" data-id="${r.id}">Editar</button>
-            ${r.id !== activa ? `<button class="btn sm quiet" data-act="activar" data-id="${r.id}">Activar</button>` : ''}
-            <button class="btn sm danger" data-act="borrar" data-id="${r.id}">Borrar</button>
+            <button class="btn sm ghost" data-act="abrir" data-id="${r.id}">${t('Editar')}</button>
+            ${r.id !== activa ? `<button class="btn sm quiet" data-act="activar" data-id="${r.id}">${t('Activar')}</button>` : ''}
+            <button class="btn sm danger" data-act="borrar" data-id="${r.id}">${t('Borrar')}</button>
           </div>
         </div>`).join('') : `
         <div class="empty">
-          <h3>Todavía no hay rutinas</h3>
-          <p class="small">Genera una en dos toques o móntala tú desde cero.</p>
+          <h3>${t('Todavía no hay rutinas')}</h3>
+          <p class="small">${t('Genera una en dos toques o móntala tú desde cero.')}</p>
         </div>`}
     </div>
 
     <div class="stack mt-lg">
-      <button class="btn primary block lg" data-act="generar">Generarme una rutina</button>
-      <button class="btn ghost block" data-act="vacia">Crear una a mano</button>
+      <button class="btn primary block lg" data-act="generar">${t('Generarme una rutina')}</button>
+      <button class="btn ghost block" data-act="vacia">${t('Crear una a mano')}</button>
     </div>`;
 
   acts(ctx.view, {
     abrir: (n) => ctx.ir(`/rutinas/r/${n.dataset.id}`),
-    activar: (n) => { S.rutinaActiva = n.dataset.id; guardar(); listado(); toast('Rutina activa cambiada', 'ok'); },
+    activar: (n) => { S.rutinaActiva = n.dataset.id; guardar(); listado(); toast(t('Rutina activa cambiada'), 'ok'); },
     borrar: async (n) => {
       const r = S.rutinas.find((x) => x.id === n.dataset.id);
-      if (!await confirmar('Borrar rutina', `Se borra "${r.nombre}". Las sesiones ya guardadas se conservan.`, 'Borrar')) return;
+      if (!await confirmar(t('Borrar rutina'), t('Se borra «{x}». Las sesiones ya guardadas se conservan.', { x: t(r.nombre) }), t('Borrar'))) return;
       borrarRutina(n.dataset.id);
       listado();
     },
@@ -74,24 +76,24 @@ function hojaGenerar() {
 
   const cuerpo = () => `
     <div class="field">
-      <label>Días por semana</label>
+      <label>${t('Días por semana')}</label>
       <div class="chips">
         ${[2, 3, 4, 5, 6].map((d) => `<button class="chip ${dias === d ? 'on' : ''}" data-dias="${d}">${d}</button>`).join('')}
       </div>
     </div>
     <div class="card accent" style="margin:0 0 14px">
-      <div class="eyebrow">${esc(PLANTILLAS[dias].nombre)}</div>
-      <p class="muted small mb0">${esc(PLANTILLAS[dias].descripcion)}</p>
+      <div class="eyebrow">${esc(t(PLANTILLAS[dias].nombre))}</div>
+      <p class="muted small mb0">${esc(t(PLANTILLAS[dias].descripcion))}</p>
     </div>
     <div class="field">
-      <label>Material</label>
+      <label>${t('Material')}</label>
       <div class="chips">
-        ${CATEGORIAS_EQUIPO.map((c) => `<button class="chip ${cats.includes(c.id) ? 'on' : ''}" data-cat="${c.id}">${esc(c.nombre)}</button>`).join('')}
+        ${CATEGORIAS_EQUIPO.map((c) => `<button class="chip ${cats.includes(c.id) ? 'on' : ''}" data-cat="${c.id}">${esc(t(c.nombre))}</button>`).join('')}
       </div>
     </div>
-    <button class="btn primary block lg" data-crear>Generar</button>`;
+    <button class="btn primary block lg" data-crear>${t('Generar')}</button>`;
 
-  const hoja = sheet({ title: 'Generar rutina', body: cuerpo() });
+  const hoja = sheet({ title: t('Generar rutina'), body: cuerpo() });
   const repintar = () => { hoja.body.innerHTML = cuerpo(); };
 
   hoja.el.addEventListener('click', (e) => {
@@ -104,14 +106,14 @@ function hojaGenerar() {
       return repintar();
     }
     if (e.target.closest('[data-crear]')) {
-      if (!cats.length) return toast('Elige al menos un material', 'bad');
+      if (!cats.length) return toast(t('Elige al menos un material'), 'bad');
       const r = generarRutina({ dias, categorias: cats });
       guardarRutina(r);
       S.rutinaActiva = r.id;
       guardar();
       hoja.close();
       ctx.ir(`/rutinas/r/${r.id}`);
-      toast('Rutina generada', 'ok');
+      toast(t('Rutina generada'), 'ok');
     }
   });
 }
@@ -123,9 +125,9 @@ function editorRutina(rid) {
   if (!r) return ctx.ir('/rutinas', true);
 
   ctx.view.innerHTML = `
-    <button class="btn sm quiet" data-act="volver">← Rutinas</button>
+    <button class="btn sm quiet" data-act="volver">${t('← Rutinas')}</button>
     <div class="field mt">
-      <label>Nombre de la rutina</label>
+      <label>${t('Nombre de la rutina')}</label>
       <input class="input" id="nombre" value="${esc(r.nombre)}">
     </div>
 
@@ -133,20 +135,20 @@ function editorRutina(rid) {
       ${r.dias.map((d, i) => `
         <div class="list-item" style="align-items:flex-start">
           <div class="body">
-            <b>${esc(d.nombre)}</b>
-            <small>${d.ejercicios.length ? d.ejercicios.map((e) => grupoDe(e.target)).filter((v, j, a) => a.indexOf(v) === j).join(' · ') : 'sin ejercicios'}</small>
+            <b>${esc(t(d.nombre))}</b>
+            <small>${d.ejercicios.length ? d.ejercicios.map((e) => t(grupoDe(e.target))).filter((v, j, a) => a.indexOf(v) === j).join(' · ') : t('sin ejercicios')}</small>
           </div>
           <div class="row" style="gap:6px;flex:none">
             ${i > 0 ? `<button class="icon-btn" data-act="subirDia" data-i="${i}">↑</button>` : ''}
-            <button class="btn sm ghost" data-act="abrirDia" data-id="${d.id}">Abrir</button>
+            <button class="btn sm ghost" data-act="abrirDia" data-id="${d.id}">${t('Abrir')}</button>
           </div>
         </div>`).join('')}
     </div>
 
-    <button class="btn ghost block mt" data-act="anadirDia">Añadir día</button>
+    <button class="btn ghost block mt" data-act="anadirDia">${t('Añadir día')}</button>
     <div class="divider"></div>
     <button class="btn quiet block" data-act="activar" ${S.rutinaActiva === r.id ? 'disabled' : ''}>
-      ${S.rutinaActiva === r.id ? 'Es tu rutina activa' : 'Usar esta rutina'}
+      ${S.rutinaActiva === r.id ? t('Es tu rutina activa') : t('Usar esta rutina')}
     </button>`;
 
   const guardarNombre = () => {
@@ -158,7 +160,7 @@ function editorRutina(rid) {
     volver: () => { guardarNombre(); ctx.ir('/rutinas'); },
     abrirDia: (n) => { guardarNombre(); ctx.ir(`/rutinas/d/${r.id}/${n.dataset.id}`); },
     anadirDia: () => {
-      r.dias.push({ id: uid(), nombre: `Día ${r.dias.length + 1}`, ejercicios: [] });
+      r.dias.push({ id: uid(), nombre: t('Día {n}', { n: r.dias.length + 1 }), ejercicios: [] });
       r.diasSemana = r.dias.length;
       guardar();
       editorRutina(rid);
@@ -169,7 +171,7 @@ function editorRutina(rid) {
       guardar();
       editorRutina(rid);
     },
-    activar: () => { S.rutinaActiva = r.id; guardar(); toast('Rutina activada', 'ok'); editorRutina(rid); },
+    activar: () => { S.rutinaActiva = r.id; guardar(); toast(t('Rutina activada'), 'ok'); editorRutina(rid); },
   });
 }
 
@@ -181,9 +183,9 @@ function editorDia(rid, did) {
   if (!d) return ctx.ir('/rutinas', true);
 
   ctx.view.innerHTML = `
-    <button class="btn sm quiet" data-act="volver">← ${esc(r.nombre)}</button>
+    <button class="btn sm quiet" data-act="volver">← ${esc(t(r.nombre))}</button>
     <div class="field mt">
-      <label>Nombre del día</label>
+      <label>${t('Nombre del día')}</label>
       <input class="input" id="nombre-dia" value="${esc(d.nombre)}">
     </div>
 
@@ -195,7 +197,7 @@ function editorDia(rid, did) {
           <div class="row" style="gap:11px;align-items:flex-start">
             <img class="thumb" src="${gifDe(ex)}" alt="" loading="lazy" onerror="this.className='thumb ph'">
             <div class="body" style="min-width:0;flex:1">
-              <b class="truncate" style="display:block;text-transform:capitalize">${esc(e.nombre)}</b>
+              <b class="truncate" style="display:block;text-transform:capitalize">${esc(nombreDe(e))}</b>
               <small class="faint">${esc(tTarget(e.target))} · ${esc(tEquipo(e.equipment))}</small>
             </div>
             <div class="row" style="gap:4px;flex:none">
@@ -204,26 +206,26 @@ function editorDia(rid, did) {
             </div>
           </div>
           <div class="row" style="gap:8px;margin-top:10px">
-            <div style="flex:1"><label class="tiny faint">Series</label>
+            <div style="flex:1"><label class="tiny faint">${t('Series')}</label>
               <input class="input num" type="number" inputmode="numeric" data-campo="series" data-i="${i}" value="${e.series}"></div>
-            <div style="flex:1"><label class="tiny faint">Reps mín.</label>
+            <div style="flex:1"><label class="tiny faint">${t('Reps mín.')}</label>
               <input class="input num" type="number" inputmode="numeric" data-campo="repMin" data-i="${i}" value="${e.repMin}"></div>
-            <div style="flex:1"><label class="tiny faint">Reps máx.</label>
+            <div style="flex:1"><label class="tiny faint">${t('Reps máx.')}</label>
               <input class="input num" type="number" inputmode="numeric" data-campo="repMax" data-i="${i}" value="${e.repMax}"></div>
           </div>
           <div class="row" style="gap:8px;margin-top:8px;align-items:center">
-            <span class="tiny faint" style="flex:none">Descanso</span>
+            <span class="tiny faint" style="flex:none">${t('Descanso')}</span>
             <div class="seg grow">
               ${[60, 90, 120, 180].map((s) => `
                 <button data-act="descanso" data-i="${i}" data-s="${s}" class="${e.descanso === s ? 'on' : ''}">${s < 120 ? `${s}s` : `${s / 60}m`}</button>`).join('')}
             </div>
           </div>
         </div>`;
-  }).join('') : '<div class="empty"><p class="small">Este día está vacío. Añade ejercicios.</p></div>'}
+  }).join('') : `<div class="empty"><p class="small">${t('Este día está vacío. Añade ejercicios.')}</p></div>`}
     </div>
 
-    <button class="btn primary block mt" data-act="anadir">Añadir ejercicio</button>
-    <button class="btn danger block mt" data-act="borrarDia">Borrar este día</button>`;
+    <button class="btn primary block mt" data-act="anadir">${t('Añadir ejercicio')}</button>
+    <button class="btn danger block mt" data-act="borrarDia">${t('Borrar este día')}</button>`;
 
   on(ctx.view, 'change', (e) => {
     const el = e.target.closest('[data-campo]');
@@ -233,7 +235,7 @@ function editorDia(rid, did) {
     const v = el.dataset.campo === 'series' ? Math.min(MAX_SERIES, bruto) : Math.min(50, bruto);
     if (v !== bruto) {
       el.value = v;
-      toast(el.dataset.campo === 'series' ? `Máximo ${MAX_SERIES} series` : 'Máximo 50 reps', 'bad');
+      toast(el.dataset.campo === 'series' ? t('Máximo {n} series', { n: MAX_SERIES }) : t('Máximo 50 reps'), 'bad');
     }
     d.ejercicios[Number(el.dataset.i)][el.dataset.campo] = v;
     guardar();
@@ -257,10 +259,10 @@ function editorDia(rid, did) {
       d.ejercicios.push(configDeEjercicio(ex, { tipo: 'hipertrofia', series: 3, repMin: 8, repMax: 12 }));
       guardar();
       editorDia(rid, did);
-      toast('Añadido');
+      toast(t('Añadido'));
     }),
     borrarDia: async () => {
-      if (!await confirmar('Borrar día', `Se borra "${d.nombre}" de la rutina.`, 'Borrar')) return;
+      if (!await confirmar(t('Borrar día'), t('Se borra «{x}» de la rutina.', { x: t(d.nombre) }), t('Borrar'))) return;
       r.dias = r.dias.filter((x) => x.id !== did);
       guardar();
       ctx.ir(`/rutinas/r/${rid}`);
@@ -276,9 +278,9 @@ export function buscadorEjercicios(alElegir) {
   let grupo = null;
 
   const GRUPOS = [
-    ['pectorals', 'Pecho'], ['lats', 'Dorsal'], ['upper back', 'Espalda'], ['delts', 'Hombro'],
-    ['biceps', 'Bíceps'], ['triceps', 'Tríceps'], ['quads', 'Cuádriceps'], ['hamstrings', 'Femoral'],
-    ['glutes', 'Glúteo'], ['calves', 'Gemelo'], ['abs', 'Core'], ['traps', 'Trapecio'],
+    ['pectorals', t('Pecho')], ['lats', t('Dorsal')], ['upper back', t('Espalda')], ['delts', t('Hombro')],
+    ['biceps', t('Bíceps')], ['triceps', t('Tríceps')], ['quads', t('Cuádriceps')], ['hamstrings', t('Femoral')],
+    ['glutes', t('Glúteo')], ['calves', t('Gemelo')], ['abs', t('Core')], ['traps', t('Trapecio')],
   ];
 
   const item = (o) => `
@@ -291,15 +293,15 @@ export function buscadorEjercicios(alElegir) {
     </button>`;
 
   const hoja = sheet({
-    title: 'Añadir ejercicio',
+    title: t('Añadir ejercicio'),
     body: `
-      <input class="input" id="q" placeholder="Buscar entre 1.324 ejercicios…" autocomplete="off">
+      <input class="input" id="q" placeholder="${t('Buscar entre 1.324 ejercicios…')}" autocomplete="off">
       <div class="chips" style="margin:12px 0" id="grupos">
-        <button class="chip on" data-g="">Todos</button>
+        <button class="chip on" data-g="">${t('Todos')}</button>
         ${GRUPOS.map(([g, n]) => `<button class="chip" data-g="${g}">${n}</button>`).join('')}
       </div>
       <label class="switch" style="padding-top:0">
-        <span class="small">Solo con mi material</span>
+        <span class="small">${t('Solo con mi material')}</span>
         <span class="switch-track on" id="filtro-mat"></span>
       </label>
       <div id="res" class="stack" style="gap:8px;margin-top:10px"></div>`,
@@ -314,7 +316,7 @@ export function buscadorEjercicios(alElegir) {
       equipos: soloMio ? equipos : null,
       limite: 40,
     });
-    res.innerHTML = lista.length ? lista.map(item).join('') : '<p class="faint small center">Nada con esos filtros.</p>';
+    res.innerHTML = lista.length ? lista.map(item).join('') : `<p class="faint small center">${t('Nada con esos filtros.')}</p>`;
   };
 
   q.addEventListener('input', refrescar);

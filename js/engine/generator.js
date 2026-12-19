@@ -3,7 +3,7 @@
  * concretos del catálogo, usando solo el material disponible.
  */
 import { PLANTILLAS, PATRONES } from '../data/splits.js';
-import { porNombre, buscar, ejercicio } from '../data/catalog.js';
+import { porNombre, buscar, ejercicio, esDeFuerza, calidad } from '../data/catalog.js';
 import { equiposDisponibles } from '../data/i18n.js';
 import { S, uid } from '../store.js';
 
@@ -15,8 +15,12 @@ export function resolverPatron(patron, equipos, usados = new Set()) {
     const ex = porNombre(nombre);
     if (vale(ex)) return ex;
   }
-  const candidatos = buscar({ target: patron.target, equipos, limite: 40 });
-  return candidatos.find((ex) => !usados.has(ex.id)) || candidatos[0] || null;
+  // Respaldo: el mejor del músculo con tu material. Si lo único que hay son
+  // variantes raras o cosas que no son fuerza, mejor saltarse el patrón que
+  // meter en la rutina un ejercicio que no tiene sentido.
+  const candidatos = buscar({ target: patron.target, equipos, limite: 80 })
+    .filter((ex) => esDeFuerza(ex) && calidad(ex) > -5);
+  return candidatos.find((ex) => !usados.has(ex.id)) || null;
 }
 
 /** Configuración de un ejercicio dentro de una rutina. */
