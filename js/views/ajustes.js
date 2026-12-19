@@ -4,7 +4,6 @@ import { acts, on, esc, toast, confirmar } from '../lib/ui.js';
 import { CATEGORIAS_EQUIPO } from '../data/i18n.js';
 import { FACTOR_ACTIVIDAD, OBJETIVOS } from '../engine/nutrition.js';
 import { cargar as cargarCatalogo, ejercicio, gifDe, imagenDe } from '../data/catalog.js';
-import { hayNube, usuario, salir } from '../lib/nube.js';
 
 const CACHE_MEDIA = 'forja-media-v1';
 let ctx = null;
@@ -21,13 +20,6 @@ function pintar() {
   ctx.view.innerHTML = `
     <h2 class="page-title">Ajustes</h2>
     <p class="page-sub">Semana ${semanaPrograma()} · ${S.sesiones.length} sesiones guardadas.</p>
-
-    ${hayNube() && usuario() ? `
-      <div class="card">
-        <div class="card-head"><h3>Tu cuenta</h3></div>
-        <p class="muted small">Conectado como <b>${esc(usuario().email)}</b>. Todo lo que hagas se guarda en tu cuenta, así que puedes entrar desde otro móvil y seguir igual.</p>
-        <button class="btn quiet block" data-act="salirCuenta">Cerrar sesión</button>
-      </div>` : ''}
 
     <div class="card">
       <div class="card-head"><h3>Perfil</h3></div>
@@ -130,12 +122,6 @@ function pintar() {
       S.perfil.categorias = cats.includes(n.dataset.id) ? cats.filter((x) => x !== n.dataset.id) : [...cats, n.dataset.id];
       guardar();
       pintar();
-    },
-    salirCuenta: async () => {
-      if (!await confirmar('Cerrar sesión', 'Tus datos quedan guardados en tu cuenta. Al volver a entrar los recuperas.', 'Cerrar sesión')) return;
-      await salir();
-      localStorage.removeItem('forja.v1');
-      location.reload();
     },
     descanso: (n) => { S.ajustes.descanso[n.dataset.k] = Number(n.dataset.s); guardar(); pintar(); },
     toggle: (n) => { S.ajustes[n.dataset.k] = !S.ajustes[n.dataset.k]; guardar(); pintar(); },

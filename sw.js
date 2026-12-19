@@ -7,7 +7,7 @@
  * móvil sigue abriendo la versión que ya tenía guardada y los cambios no se
  * ven nunca.
  */
-const SHELL = 'forja-shell-v15';
+const SHELL = 'forja-shell-v18';
 const MEDIA = 'forja-media-v1';
 const MEDIA_HOST = 'raw.githubusercontent.com';
 
@@ -17,11 +17,14 @@ const ARCHIVOS = [
   'manifest.webmanifest',
   'css/app.css',
   'assets/icon.svg',
+  'assets/fonts/barlow-400.woff2',
+  'assets/fonts/barlow-600.woff2',
+  'assets/fonts/barlow-condensed-600.woff2',
+  'assets/fonts/barlow-condensed-800.woff2',
+  'assets/fonts/jetbrains-mono.woff2',
   'js/app.js',
   'js/store.js',
-  'js/config.js',
   'js/lib/ui.js',
-  'js/lib/nube.js',
   'js/lib/modo.js',
   'js/lib/escaner.js',
   'js/data/off.js',
@@ -42,9 +45,8 @@ const ARCHIVOS = [
   'js/views/entreno.js',
   'js/views/wizard.js',
   'js/views/yo.js',
-  'js/views/chequeo.js',
-  'js/views/auth.js',
   'js/views/comida.js',
+  'js/views/chequeo.js',
   'js/views/ajustes.js',
 ];
 

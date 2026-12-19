@@ -81,8 +81,8 @@ function bloquePerfil() {
       <div class="stat-grid" style="grid-template-columns: 1fr 1fr">
         <div class="stat"><b>${p.edad || '—'}</b><span>años</span></div>
         <div class="stat"><b>${p.altura || '—'}</b><span>cm</span></div>
-        <div class="stat" style="grid-column: 1 / -1; margin-top:8px">
-          <b>${p.objetivo === 'volumen' ? 'Ganar masa muscular (Volumen)' : p.objetivo === 'mantenimiento' ? 'Mantener peso' : 'Perder grasa (Definición)'}</b>
+        <div class="stat" style="grid-column: 1 / -1">
+          <b class="texto">${p.objetivo === 'volumen' ? 'Ganar masa muscular (Volumen)' : p.objetivo === 'mantener' ? 'Mantener peso' : 'Perder grasa (Definición)'}</b>
           <span>Objetivo actual</span>
         </div>
       </div>
@@ -297,7 +297,7 @@ function editarPerfil() {
         <label>Objetivo</label>
         <select class="input" id="ed-obj">
           <option value="volumen" ${p.objetivo === 'volumen' ? 'selected' : ''}>Ganar músculo</option>
-          <option value="mantenimiento" ${p.objetivo === 'mantenimiento' ? 'selected' : ''}>Mantenimiento</option>
+          <option value="mantener" ${p.objetivo === 'mantener' ? 'selected' : ''}>Mantenimiento</option>
           <option value="definir" ${p.objetivo === 'definir' ? 'selected' : ''}>Perder grasa</option>
         </select>
       </div>

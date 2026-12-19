@@ -16,7 +16,6 @@ const datos = {
   // Encuesta
   experiencia: '',
   rutinaAnterior: '',
-  alimentacion: '',
   objetivo: '',
   actividad: '',
   dias: null,
@@ -46,22 +45,12 @@ const PREGUNTAS = [
     ]
   },
   {
-    campo: 'alimentacion',
-    titulo: '¿Cómo describirías tus hábitos de comida actuales?',
-    opciones: [
-      { valor: 'sin_control', texto: 'Como de todo, sin un horario ni control estricto' },
-      { valor: 'moderado', texto: 'Hago 3-4 comidas al día, intento comer sano pero no mido nada' },
-      { valor: 'proteina', texto: 'Controlo mis porciones y priorizo la proteína diaria' },
-      { valor: 'estricto', texto: 'Cuento mis macros y calorías de forma estricta' }
-    ]
-  },
-  {
     campo: 'objetivo',
     titulo: '¿Cuál es tu objetivo principal para estas próximas semanas?',
     opciones: [
-      { valor: 'definicion', texto: 'Perder grasa (Definición)' },
+      { valor: 'definir', texto: 'Perder grasa (Definición)' },
       { valor: 'volumen', texto: 'Ganar masa muscular (Volumen)' },
-      { valor: 'mantenimiento', texto: 'Mantenimiento y salud general (Recomposición)' },
+      { valor: 'mantener', texto: 'Mantenimiento y salud general (Recomposición)' },
       { valor: 'fuerza', texto: 'Aumentar mi fuerza máxima' }
     ]
   },
@@ -107,11 +96,11 @@ const PREGUNTAS = [
 ];
 
 export async function render(ctx) {
-  const pasosTotales = PREGUNTAS.length + 1; // 7 preguntas + form final
+  const pasosTotales = PREGUNTAS.length + 1; // preguntas + formulario final
   
   ctx.view.innerHTML = `
     <div class="onb" style="display:flex; flex-direction:column; justify-content:center; min-height: 85vh; padding-top: 20px;">
-      <h1 class="brand" style="text-align:center; font-size: 2.5rem; margin-bottom: 40px; letter-spacing: 5px;">FORJA<span>.</span></h1>
+      <h1 class="brand" style="font-size: 2rem; margin-bottom: 28px;">FORJA<span>.</span></h1>
       <div class="bar mt" style="margin-bottom:22px"><i style="width:${((paso + 1) / pasosTotales) * 100}%"></i></div>
       ${paso < PREGUNTAS.length ? renderPregunta(paso) : renderFinal()}
     </div>`;
@@ -160,15 +149,12 @@ export async function render(ctx) {
       if (!datos.categorias.length) datos.categorias = ['corporal', 'mancuernas', 'maquinas', 'bandas', 'barra'];
       
       n.disabled = true;
-      n.textContent = 'Analizando perfil con IA...';
+      n.textContent = 'Preparando tu plan…';
       
       try {
         await cargarCatalogo();
         
-        // Simular tiempo de IA
-        await new Promise(r => setTimeout(r, 1600));
-        
-        // El generador y store necesitan un objetivo válido (volumen, definicion, mantenimiento)
+        // La nutrición solo conoce tres objetivos (definir, mantener, volumen): fuerza va con volumen
         const objReal = datos.objetivo === 'fuerza' ? 'volumen' : datos.objetivo;
         datos.objetivo = objReal;
 
@@ -215,16 +201,14 @@ function renderPregunta(idx) {
 
   return `
     <div class="eyebrow">Pregunta ${idx + 1} de ${PREGUNTAS.length}</div>
-    <h2 class="page-title" style="margin-bottom: ${p.ayuda ? '10' : '24'}px; font-size: 1.45rem;">${p.titulo}</h2>
+    <h2 class="page-title" style="margin-bottom: ${p.ayuda ? '10' : '24'}px; font-size: 2rem;">${p.titulo}</h2>
     ${p.ayuda ? `<p class="muted small" style="margin-bottom:20px">${esc(p.ayuda)}</p>` : ''}
 
     <div class="stack">
       ${p.opciones.map((o) => `
         <button class="list-item" data-act="responder" data-campo="${p.campo}" data-valor="${o.valor}"
-                style="${esSeleccionado(o.valor) ? 'border-color:var(--accent)' : ''}">
-          <div class="body">
-            <b>${esc(o.texto)}</b>
-          </div>
+                style="${esSeleccionado(o.valor) ? 'border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)' : ''}">
+          <div class="body">${partirOpcion(o.texto)}</div>
           ${esSeleccionado(o.valor) ? '<span class="tag accent">✓</span>' : ''}
         </button>
       `).join('')}
@@ -240,7 +224,7 @@ function renderFinal() {
   return `
     <div class="eyebrow">Último paso</div>
     <h2 class="page-title">Datos Biométricos</h2>
-    <p class="page-sub">La IA necesita estos datos para ajustar tus calorías y recomendarte los macros exactos.</p>
+    <p class="page-sub">Con esto calculo tus calorías y tus macros. Se quedan en este móvil, no se envían a ningún sitio.</p>
 
     <div class="field">
       <label>Nombre</label>
@@ -272,4 +256,11 @@ function renderFinal() {
       <button class="btn primary grow lg" data-act="terminar">Crear mi plan</button>
     </div>
   `;
+}
+
+/** "Novato (Nunca he entrenado…)" se pinta como título y explicación debajo. */
+function partirOpcion(texto) {
+  const m = /^(.*?)\s*\((.*)\)\s*$/.exec(texto);
+  if (!m) return `<b>${esc(texto)}</b>`;
+  return `<b>${esc(m[1])}</b><small>${esc(m[2])}</small>`;
 }

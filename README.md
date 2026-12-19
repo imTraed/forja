@@ -39,22 +39,15 @@ El código de barras no guarda calorías: solo un número (EAN-13 o UPC). Ese n�
 2. **Consultar** — con ese número se pregunta a [Open Food Facts](https://world.openfoodfacts.org), que es gratis y no pide clave.
 3. **Escalar** — la base da los valores por 100 g; tú dices los gramos y se anota en el diario del día.
 
+**QR de envase.** Algunos envases traen un QR con un enlace *GS1 Digital Link* que lleva dentro el mismo código del producto: la app lo lee igual que el código de barras. Un QR sin producto (una promoción, una web) se ignora con un aviso. Además se comprueba el dígito de control del código, así que una lectura borrosa no busca un producto equivocado. En móviles que lo permiten, el visor tiene linterna.
+
 **Los productos locales casi nunca están** en Open Food Facts. Cuando no aparece, la app te deja crearlo una vez con los datos del envase y lo guarda en *Mis productos*, así que el segundo escaneo es instantáneo y sin conexión. Con el tiempo acabas con tu propia base de lo que comes de verdad, que es lo único que importa.
 
 > La cámara solo funciona con HTTPS. Desde el móvil hay que abrir la web publicada, no un archivo local.
 
-## Cuentas (opcional)
+## Sin cuentas
 
-Sin configurar nada, la app funciona en local: cada navegador guarda lo suyo. Si quieres cuentas de verdad — para compartirla y que cada uno tenga sus datos aunque cambie de móvil — hace falta un [Supabase](https://supabase.com) gratuito:
-
-1. Crea un proyecto en supabase.com (plan Free).
-2. **SQL Editor → New query**, pega [supabase.sql](supabase.sql) y dale a *Run*. Crea la tabla y las políticas para que nadie pueda leer los datos de otro.
-3. **Authentication → Providers → Email**: si quieres que tus amigos entren al momento, desactiva *Confirm email*. Si lo dejas puesto, tendrán que abrir un correo antes de entrar.
-4. **Project Settings → API**: copia *Project URL* y la clave *anon public* en [js/config.js](js/config.js).
-
-En cuanto esas dos claves estén puestas, la app pide registro e inicio de sesión al abrirse. La clave `anon` es pública a propósito: va en el navegador de todos y no da acceso a nada por sí sola — lo que protege los datos son las políticas RLS del paso 2.
-
-El estado entero (perfil, rutinas, sesiones, chequeos, comida) viaja como un JSON por usuario y se sube solo unos segundos después de cada cambio. Si no hay internet, se sigue guardando en el móvil y se sube cuando vuelva.
+No hay registro ni servidor: abres la web y la usas. Todo se guarda en el propio navegador, así que cada persona tiene sus datos en su móvil. Para pasarlos a otro móvil, **Ajustes → Exportar respaldo** y luego *Importar* en el nuevo.
 
 ## Instalar en el móvil
 
@@ -96,11 +89,11 @@ Todo vive en el `localStorage` de ese navegador. No hay servidor ni copia en la 
 
 ```
 index.html            shell y barra inferior
-css/app.css           sistema visual (negro, acento dorado, Inter)
+css/app.css           sistema visual (hierro oscuro, rojo vivo, Barlow Condensed + JetBrains Mono)
+assets/fonts/         fuentes locales, para que se vean igual sin conexión
 js/app.js             enrutado por hash
 js/store.js           estado, persistencia y consultas al historial
-js/config.js          claves de Supabase (vacío = modo local)
-js/lib/               ui · escaner (códigos de barras) · nube (cuentas y sync)
+js/lib/               ui · escaner (códigos de barras y QR) · modo (Lite/Pro)
 js/engine/            progression · coach · nutrition · timer · generator · chequeo
 js/views/             una vista por pestaña
 js/data/              catálogo recortado, alimentos, splits, off (Open Food Facts)
@@ -120,3 +113,7 @@ node tools/build-dataset.mjs
 Descarga los 16,6 MB de [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset), se queda con el español y escribe `js/data/exercises.min.json` (~1 MB). Las imágenes y GIFs se sirven desde el repo original.
 
 Datos de ejercicios: hasaneyldrm/exercises-dataset. Animaciones © [gymvisual.com](https://gymvisual.com/).
+
+## Licencia
+
+Código abierto bajo licencia [MIT](LICENSE): úsala, cópiala y modifícala como quieras. Los datos de ejercicios y las animaciones tienen sus propias condiciones (ver arriba).

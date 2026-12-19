@@ -174,6 +174,12 @@ export function equiposDisponibles(categorias = []) {
 
 export const tEquipo = (e) => EQUIPO_ES[e] || e;
 export const tTarget = (t) => TARGET_ES[t] || t;
+const OTROS_MUSCULOS = {
+  'ankle stabilizers': 'tobillos', ankles: 'tobillos', feet: 'pies',
+  sternocleidomastoid: 'cuello', shins: 'tibiales',
+};
+/** Músculos secundarios: el dataset usa otro vocabulario que para el principal. */
+export const tMusculo = (m) => TARGET_ES[m] || GRUPO[m] || OTROS_MUSCULOS[m] || m;
 export const tBodyPart = (b) => BODY_PART_ES[b] || b;
 export const grupoDe = (target) => GRUPO[target] || TARGET_ES[target] || target;
 

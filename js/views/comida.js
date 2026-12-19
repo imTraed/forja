@@ -9,7 +9,7 @@ import {
   FACTOR_ACTIVIDAD, OBJETIVOS,
 } from '../engine/nutrition.js';
 import { buscarCodigo, codigoValido, macrosDe as macrosProducto } from '../data/off.js';
-import { escanear, contextoSeguro } from '../lib/escaner.js';
+import { escanear, contextoSeguro, controlValido } from '../lib/escaner.js';
 
 let ctx = null;
 
@@ -27,7 +27,7 @@ function pintar() {
 
   ctx.view.innerHTML = `
     <h2 class="page-title">Comida</h2>
-    <p class="page-sub">${OBJETIVOS[S.perfil.objetivo].nombre} · ${obj.kcal} kcal al día${obj.ajusteManual ? ` (${obj.ajusteManual > 0 ? '+' : ''}${obj.ajusteManual} ajustadas)` : ''}</p>
+    <p class="page-sub">${(OBJETIVOS[S.perfil.objetivo] ?? OBJETIVOS.mantener).nombre} · ${obj.kcal} kcal al día${obj.ajusteManual ? ` (${obj.ajusteManual > 0 ? '+' : ''}${obj.ajusteManual} ajustadas)` : ''}</p>
 
     ${tarjetaMacros(obj, comido)}
     ${tarjetaDiario()}
@@ -44,7 +44,7 @@ function pintar() {
       <div class="stack" style="gap:6px">
         <div class="row small" style="justify-content:space-between"><span class="muted">Metabolismo basal</span><span class="mono">${obj.basal} kcal</span></div>
         <div class="row small" style="justify-content:space-between"><span class="muted">Gasto con actividad ${esc(FACTOR_ACTIVIDAD[S.perfil.actividad].nombre.toLowerCase())}</span><span class="mono">${obj.gasto} kcal</span></div>
-        <div class="row small" style="justify-content:space-between"><span class="muted">Objetivo ${esc(OBJETIVOS[S.perfil.objetivo].nombre.toLowerCase())}</span><span class="mono">${obj.objetivo.ajuste > 0 ? '+' : ''}${Math.round(obj.objetivo.ajuste * 100)} %</span></div>
+        <div class="row small" style="justify-content:space-between"><span class="muted">Objetivo ${esc((OBJETIVOS[S.perfil.objetivo] ?? OBJETIVOS.mantener).nombre.toLowerCase())}</span><span class="mono">${obj.objetivo.ajuste > 0 ? '+' : ''}${Math.round(obj.objetivo.ajuste * 100)} %</span></div>
         <div class="row small" style="justify-content:space-between"><span class="muted">Peso usado</span><span class="mono">${num(obj.peso)} kg</span></div>
       </div>
       <button class="btn ghost block mt" data-act="revisar">Revisar mis calorías</button>
@@ -198,17 +198,21 @@ async function abrirEscaner() {
   const hoja = sheet({
     title: 'Escanear código de barras',
     body: `
-      <div style="position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3">
-        <video id="cam" style="width:100%;height:100%;object-fit:cover" muted playsinline></video>
-        <div style="position:absolute;inset:18% 10%;border:2px solid var(--accent);border-radius:10px;
-                    box-shadow:0 0 0 999px rgba(0,0,0,.35)"></div>
+      <div class="visor">
+        <video id="cam" muted playsinline></video>
+        <div class="visor-marco"><i></i></div>
+        <button class="icon-btn visor-luz" data-luz hidden aria-label="Linterna">
+          <svg viewBox="0 0 24 24"><path d="M9 2h6l-1 7h4l-8 13 1-9H7z"/></svg>
+        </button>
       </div>
-      <p class="tiny faint center" style="margin-top:10px" id="cam-estado">Encuadra el código dentro del recuadro.</p>
+      <p class="tiny faint center" style="margin-top:10px" id="cam-estado">Abriendo la cámara…</p>
       <button class="btn quiet block" data-manual>Escribir el código a mano</button>`,
-    onClose: () => sesion?.parar(),
+    onClose: () => { cerrada = true; sesion?.parar(); },
   });
 
   let sesion = null;
+  let cerrada = false;
+  let luz = false;
   const estado = hoja.el.querySelector('#cam-estado');
 
   hoja.el.addEventListener('click', (e) => {
@@ -216,14 +220,29 @@ async function abrirEscaner() {
       hoja.close();
       hojaCodigoManual('Escribe los números que hay debajo de las barras:');
     }
+    const botonLuz = e.target.closest('[data-luz]');
+    if (botonLuz && sesion?.linterna) {
+      luz = !luz;
+      sesion.linterna(luz);
+      botonLuz.classList.toggle('on', luz);
+    }
   });
 
   try {
     sesion = await escanear(hoja.el.querySelector('#cam'), (codigo) => {
       hoja.close();
       resolverCodigo(codigo);
+    }, null, (aviso) => {
+      estado.textContent = aviso;
+      estado.style.color = 'var(--warn)';
     });
+    // Si cerraste la hoja mientras la cámara arrancaba, hay que apagarla ya:
+    // si no, se queda encendida en segundo plano.
+    if (cerrada) return sesion.parar();
+    estado.textContent = 'Encuadra el código de barras (o el QR del envase) dentro del recuadro.';
+    if (sesion.linterna) hoja.el.querySelector('[data-luz]').hidden = false;
   } catch (err) {
+    if (cerrada) return;
     estado.textContent = err.message;
     estado.style.color = 'var(--bad)';
   }
@@ -242,6 +261,7 @@ function hojaCodigoManual(explicacion) {
   hoja.el.querySelector('#cod-ok').onclick = () => {
     const v = hoja.el.querySelector('#cod').value.replace(/\D/g, '');
     if (!codigoValido(v)) return toast('Ese código no tiene pinta de EAN o UPC', 'bad');
+    if (!controlValido(v)) return toast('Algún número está mal: revisa el código', 'bad');
     hoja.close();
     resolverCodigo(v);
   };
@@ -282,7 +302,7 @@ function hojaCantidad(producto, esNuevo = false) {
     title: producto.nombre,
     body: `
       <div class="row" style="gap:12px;align-items:center">
-        ${producto.imagen ? `<img src="${esc(producto.imagen)}" alt="" style="width:56px;height:56px;object-fit:contain;background:#fff;border-radius:10px;flex:none">` : ''}
+        ${producto.imagen ? `<img src="${esc(producto.imagen)}" alt="" style="width:56px;height:56px;object-fit:contain;background:#fff;border-radius:var(--r-sm);flex:none">` : ''}
         <div style="min-width:0">
           ${producto.marca ? `<div class="tiny faint">${esc(producto.marca)}</div>` : ''}
           <div class="tiny faint">${producto.kcal} kcal · ${num(producto.p)} P / ${num(producto.c)} C / ${num(producto.g)} G por 100 g</div>

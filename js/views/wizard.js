@@ -50,7 +50,7 @@ export async function render(c) {
         ${DIAS.map((d, i) => `
           <div class="card">
             <h3 style="margin-bottom: 12px">${d}</h3>
-            <div class="seg" style="flex-wrap: wrap; gap: 8px;">
+            <div class="seg multi" style="flex-wrap: wrap; gap: 4px;">
               ${MUSCULOS.map((m) => {
       const activo = seleccion[i].includes(m.id);
       return `<button data-act="toggle" data-dia="${i}" data-musculo="${m.id}" class="${activo ? 'on' : ''}" style="flex: 1 1 calc(33% - 8px); min-width: 80px; text-align: center; font-size: 0.85rem">${m.nombre}</button>`;

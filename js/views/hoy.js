@@ -1,13 +1,12 @@
 /* Pantalla de inicio: qué toca hoy, qué dice el entrenador y los pendientes. */
 import {
   S, rutinaActiva, siguienteDia, semanaPrograma, enCalibracion, enDeload,
-  registrarPeso, pesoActual, historial, SEMANAS_CALIBRACION,
+  historial, SEMANAS_CALIBRACION,
   chequeoPendiente, ultimoChequeo, modoApp,
 } from '../store.js';
-import { acts, esc, toast, kg, num, hoyISO, fechaCorta, diasEntre } from '../lib/ui.js';
+import { acts, esc, num, hoyISO, diasEntre } from '../lib/ui.js';
 import { consejosDelDia, informeCalibracionDisponible, generarInformeCalibracion } from '../engine/coach.js';
 import { sugerencia } from '../engine/progression.js';
-import { objetivos, cargarAlimentos, ingeridoHoy, comidasHechas } from '../engine/nutrition.js';
 import { cargar as cargarCatalogo } from '../data/catalog.js';
 import { abrirSelectorModo } from '../lib/modo.js';
 
@@ -35,11 +34,8 @@ export async function render(ctx) {
         `).join('')}
       </div>
       ${consejos.length > 1 ? `
-        <div id="carrusel-dots" class="row" style="justify-content: center; gap: 6px; margin-top: 12px;">
-          ${consejos.map((c, i) => {
-            const color = 'var(--accent)';
-            return `<div class="dot" data-color="${color}" style="width: 6px; height: 6px; border-radius: 50%; background-color: ${i === 0 ? color : 'var(--line)'}; transition: background-color 0.3s;"></div>`;
-          }).join('')}
+        <div id="carrusel-dots" class="puntos">
+          ${consejos.map((c, i) => `<div class="dot ${i === 0 ? 'on' : ''}"></div>`).join('')}
         </div>
       ` : ''}
     </div>
@@ -56,10 +52,9 @@ export async function render(ctx) {
     verInforme: () => { generarInformeCalibracion(); ctx.ir('/yo'); },
   });
 
-  // El detalle de la sesión necesita el catálogo y los macros; se cargan después
+  // El detalle de la sesión necesita el catálogo; se carga después
   // de pintar para que la pantalla aparezca al instante.
   pintarDetalleSesion(ctx, rutina, dia);
-  pintarMacros(ctx);
 
   if (timerConsejo) clearInterval(timerConsejo);
   if (consejos.length > 1) {
@@ -74,9 +69,7 @@ export async function render(ctx) {
         const newIdx = Math.round(scrollEl.scrollLeft / scrollEl.clientWidth);
         if (newIdx !== idxActual) {
           idxActual = newIdx;
-          dots.forEach((d, i) => {
-            d.style.backgroundColor = i === idxActual ? d.dataset.color : 'var(--line)';
-          });
+          dots.forEach((d, i) => d.classList.toggle('on', i === idxActual));
         }
       });
 
@@ -98,8 +91,8 @@ function cabecera(sem) {
   return `
     <div class="row" style="align-items:flex-start;justify-content:space-between">
       <div>
-        <h2 class="page-title" style="font-size: 2rem;">Hola${nombre ? `, ${esc(nombre)}` : ''}</h2>
-        <p class="page-sub mb0">${fechaCorta(hoyISO())} · Aquí está tu resumen de hoy.</p>
+        <h2 class="page-title">Hola${nombre ? `, ${esc(nombre)}` : ''}</h2>
+        <p class="page-sub mb0 mono" style="text-transform:uppercase;letter-spacing:.06em;font-size:.74rem;margin-top:4px">${new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       </div>
       ${etiqueta}
     </div>
@@ -152,29 +145,11 @@ function bannerInforme() {
 
 function tarjetaConsejo(c) {
   const isInfo = (c.titulo.toLowerCase().includes('medir') || c.tono === 'info');
-  const etiqueta = isInfo ? 'INFO' : 'CONSEJO';
-  const colorAccent = 'var(--accent)';
-
-  const cardStyle = isInfo 
-    ? `background: ${colorAccent}; color: #fff; border:none; position:relative; margin:0; height:100%;`
-    : `border-left: 3px solid ${colorAccent}; position:relative; margin:0; height:100%;`;
-  
-  const eyebrowStyle = isInfo ? `color: #000; font-weight: 600;` : `color: ${colorAccent};`;
-  const titleStyle = isInfo ? `margin-right: 70px; color: #000;` : `margin-right: 70px;`;
-  const textClass = isInfo ? `small mb0` : `muted small mb0`;
-  const tagStyle = isInfo 
-    ? `background: #000; color: #fff; border: none;` 
-    : `background: var(--bg-alt); color: var(--text);`;
-
   return `
-    <div class="card" style="${cardStyle}">
-      <div class="eyebrow" style="${eyebrowStyle}">El entrenador dice</div>
-      <h3 style="${titleStyle}">${esc(c.titulo)}</h3>
-      <p class="${textClass}">${esc(c.texto)}</p>
-      
-      <div style="position:absolute; top: 12px; right: 12px;">
-        <span class="tag" style="${tagStyle}">${etiqueta}</span>
-      </div>
+    <div class="card consejo ${isInfo ? 'info' : 'accent'}">
+      <div class="eyebrow">El entrenador dice <span class="tag">${isInfo ? 'Info' : 'Consejo'}</span></div>
+      <h3>${esc(c.titulo)}</h3>
+      <p class="small mb0">${esc(c.texto)}</p>
     </div>`;
 }
 
@@ -196,10 +171,10 @@ function tarjetaSesion(rutina, dia) {
   return `
     <div class="card accent glow">
       <div class="row" style="align-items:flex-start;justify-content:space-between">
-        <h3 style="font-size:1.8rem; color: var(--accent); margin-bottom: 0;">${esc(dia.nombre)}</h3>
+        <div class="eyebrow mb0">Hoy toca</div>
         <span class="tag">${dia.ejercicios.length} ejercicios</span>
       </div>
-      <div class="eyebrow" style="margin-top: 4px; color: var(--text);">Hoy toca</div>
+      <h3 style="font-size:2.3rem;margin-top:6px">${esc(dia.nombre)}</h3>
       <p class="muted tiny" style="margin:6px 0 12px">
         ${esc(rutina.nombre)}${desde != null ? ` · última vez hace ${desde} día${desde === 1 ? '' : 's'}` : ' · primera vez'}
       </p>
@@ -235,44 +210,6 @@ function tarjetaEnCurso(sesion) {
     </div>`;
 }
 
-function tarjetaPeso() {
-  const actual = pesoActual();
-  const hoy = S.peso.find((p) => p.fecha === hoyISO());
-  return `
-    <div class="card">
-      <div class="card-head">
-        <h3>Peso corporal</h3>
-        ${actual ? `<span class="tag">${kg(actual)}</span>` : ''}
-      </div>
-      ${hoy
-    ? `<p class="muted small mb0">Ya te has pesado hoy: <b>${kg(hoy.kg)}</b>. Si te vuelves a pesar, se sustituye.</p>
-         <div class="row mt">
-           <input class="input num grow" id="peso-hoy" type="number" inputmode="decimal" step="0.1" value="${hoy.kg}">
-           <button class="btn ghost" data-act="guardarPeso">Actualizar</button>
-         </div>`
-    : `<p class="muted small">Pésate en ayunas y siempre igual. Lo que importa es la tendencia, no el número de hoy.</p>
-         <div class="row">
-           <input class="input num grow" id="peso-hoy" type="number" inputmode="decimal" step="0.1" placeholder="${actual ?? 75}">
-           <button class="btn primary" data-act="guardarPeso">Guardar</button>
-         </div>`}
-    </div>`;
-}
-
-function tarjetaComida() {
-  return `
-    <button class="card" data-act="comida" style="width:100%;text-align:left;display:block">
-      <div class="card-head">
-        <h3>Comida de hoy</h3>
-        <span class="tag" id="comida-tag">—</span>
-      </div>
-      <div id="macros-hoy" class="stat-grid">
-        <div class="stat"><b class="faint">—</b><span>kcal</span></div>
-        <div class="stat"><b class="faint">—</b><span>proteína</span></div>
-        <div class="stat"><b class="faint">—</b><span>carbos</span></div>
-      </div>
-    </button>`;
-}
-
 /* ---------- Cargas diferidas ---------- */
 
 /** Sustituye la lista de la sesión por la de verdad, con el peso ya sugerido. */
@@ -292,23 +229,4 @@ async function pintarDetalleSesion(ctx, rutina, dia) {
         </span>
       </div>`;
   }).join('');
-}
-
-async function pintarMacros(ctx) {
-  const cont = ctx.view.querySelector('#macros-hoy');
-  if (!cont) return;
-  try {
-    await cargarAlimentos();
-  } catch { return; }
-  const obj = objetivos();
-  if (!obj) return;
-  const hecho = ingeridoHoy();
-  const plan = S.comida.plan;
-  const marcadas = plan ? plan.comidas.filter((c) => comidasHechas()[c.id]).length : 0;
-
-  ctx.view.querySelector('#comida-tag').textContent = plan ? `${marcadas}/${plan.comidas.length} comidas` : 'sin plan';
-  cont.innerHTML = `
-    <div class="stat hi"><b>${Math.round(hecho.kcal)}</b><span>de ${obj.kcal} kcal</span></div>
-    <div class="stat"><b>${Math.round(hecho.p)}</b><span>de ${obj.proteina} g prot.</span></div>
-    <div class="stat"><b>${Math.round(hecho.c)}</b><span>de ${obj.carbo} g carb.</span></div>`;
 }

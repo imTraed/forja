@@ -77,6 +77,13 @@ function migrar(guardado) {
   if (s.perfil && !s.perfil.modo) {
     s.perfil.modo = s.perfil.experiencia === 'novato' ? 'lite' : 'pro';
   }
+
+  // El onboarding guardaba el objetivo con otros nombres que la nutrición no
+  // reconocía: quien quería definir acababa comiendo para mantener.
+  const OBJETIVO_ANTIGUO = { definicion: 'definir', mantenimiento: 'mantener', fuerza: 'volumen' };
+  if (s.perfil && OBJETIVO_ANTIGUO[s.perfil.objetivo]) {
+    s.perfil.objetivo = OBJETIVO_ANTIGUO[s.perfil.objetivo];
+  }
   return s;
 }
 
@@ -120,15 +127,7 @@ export async function cargar() {
   }
 }
 
-/**
- * Se llama en cada cambio, así que la subida a la nube va con retardo: no tiene
- * sentido mandar el estado entero por cada tecla. Lo local se guarda siempre al
- * instante, y es lo que manda si no hay red.
- */
-let subidaPendiente = null;
-let sincronizar = null;
-export const configurarSincronizacion = (fn) => { sincronizar = fn; };
-
+/** Se llama en cada cambio: todo vive en el localStorage de este navegador. */
 export function guardar() {
   try {
     localStorage.setItem(CLAVE, JSON.stringify(S));
@@ -136,11 +135,6 @@ export function guardar() {
     console.error('No se pudo guardar', e);
   }
   oyentes.forEach((fn) => fn(S));
-
-  if (sincronizar) {
-    clearTimeout(subidaPendiente);
-    subidaPendiente = setTimeout(() => sincronizar(S), 2500);
-  }
 }
 
 export function reemplazarEstado(nuevo) {

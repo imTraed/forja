@@ -3,15 +3,26 @@
  *
  * Cuenta contra un instante objetivo en vez de ir restando segundos, así que
  * sobrevive a que se bloquee la pantalla, a que el navegador congele los
- * intervalos en segundo plano y a que se repinte la vista.
+ * intervalos en segundo plano y a que se repinte la vista. El instante se
+ * guarda en la sesión activa: si el móvil cierra la app en mitad de un
+ * descanso, al volver sigue contando donde iba.
  */
-import { S } from '../store.js';
+import { S, guardar } from '../store.js';
 
 let objetivo = null;      // ms epoch en que termina
 let total = 0;            // duración configurada, para la barra de progreso
 let intervalo = null;
 let wakeLock = null;
+let ultimoAviso = null;   // segundo en el que sonó el último pitido de cuenta atrás
 const oyentes = new Set();
+
+/** Lo que hay que recordar del descanso, dentro de la sesión en curso. */
+function persistir() {
+  if (!S.sesionActiva) return;
+  if (objetivo) S.sesionActiva.descanso = { fin: objetivo, total };
+  else delete S.sesionActiva.descanso;
+  guardar();
+}
 
 export const alTic = (fn) => { oyentes.add(fn); return () => oyentes.delete(fn); };
 
@@ -32,14 +43,26 @@ function bucle() {
     avisar(true);
     return;
   }
+  // Pitido corto en los tres últimos segundos, para ir preparándote.
+  const seg = Math.ceil(restante());
+  if (seg <= 3 && seg !== ultimoAviso) {
+    ultimoAviso = seg;
+    tic();
+  }
   avisar();
+}
+
+function enMarcha() {
+  clearInterval(intervalo);
+  intervalo = setInterval(bucle, 250);
 }
 
 export function arrancar(segundos) {
   total = segundos;
   objetivo = Date.now() + segundos * 1000;
-  clearInterval(intervalo);
-  intervalo = setInterval(bucle, 250);
+  ultimoAviso = null;
+  enMarcha();
+  persistir();
   avisar();
 }
 
@@ -47,13 +70,32 @@ export function parar() {
   clearInterval(intervalo);
   intervalo = null;
   objetivo = null;
+  persistir();
   avisar();
 }
 
 export function sumar(segundos) {
   if (!objetivo) return;
-  objetivo += segundos * 1000;
-  total += Math.max(0, segundos);
+  // Nunca por debajo de 5 s: restar no debe dar el descanso por acabado sin aviso.
+  objetivo = Math.max(Date.now() + 5000, objetivo + segundos * 1000);
+  total = Math.max(total + Math.max(0, segundos), restante());
+  ultimoAviso = null;
+  persistir();
+  avisar();
+}
+
+/** Retoma un descanso que quedó a medias al cerrar la app. */
+export function retomar() {
+  const d = S.sesionActiva?.descanso;
+  if (objetivo || !d) return;
+  if (d.fin <= Date.now()) {
+    delete S.sesionActiva.descanso;
+    guardar();
+    return;
+  }
+  objetivo = d.fin;
+  total = d.total;
+  enMarcha();
   avisar();
 }
 
@@ -82,6 +124,25 @@ export function sonar() {
       osc.stop(t0 + offset + 0.2);
     });
   } catch { /* el navegador puede bloquear el audio hasta que haya interacción */ }
+}
+
+/** Pitido corto y grave de la cuenta atrás. */
+function tic() {
+  if (!S.ajustes.sonido) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const vol = audioCtx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = 660;
+    vol.gain.setValueAtTime(0.0001, t0);
+    vol.gain.exponentialRampToValueAtTime(0.12, t0 + 0.01);
+    vol.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.08);
+    osc.connect(vol).connect(audioCtx.destination);
+    osc.start(t0);
+    osc.stop(t0 + 0.1);
+  } catch { /* sin audio no pasa nada */ }
 }
 
 /** Desbloquea el audio en el primer toque del usuario (política de iOS/Android). */
