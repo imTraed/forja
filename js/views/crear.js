@@ -4,7 +4,7 @@ import { acts, esc, toast } from '../lib/ui.js';
 import { cargar as cargarCatalogo, ejercicio, imagenDe, nombreDe } from '../data/catalog.js';
 import { ZONAS } from '../data/splits.js';
 import { metaDe } from '../data/reps.js';
-import { generarRutina, minutosDe } from '../engine/generator.js';
+import { generarRutina, minutosDe, duracionDe } from '../engine/generator.js';
 import { verEjercicio } from '../lib/ejercicio.js';
 import { METAS, DIAS, MINUTOS, LUGARES, lugarDe, opcionesHTML, zonasHTML, alternarZona } from '../lib/preguntas.js';
 import { t, tn } from '../lib/idioma.js';
@@ -108,7 +108,7 @@ function resultado(ctx, rutina, enUso) {
         <div class="card dia" style="margin:0">
           <div class="eyebrow">${t('Día {n}', { n: i + 1 })}</div>
           <h3>${esc(t(d.nombre))}</h3>
-          <p class="muted small">${tn(d.ejercicios.length, '{n} ejercicio', '{n} ejercicios')} · ${t('unos {n} minutos', { n: minutosDe(d) })}</p>
+          <p class="muted small">${tn(d.ejercicios.length, '{n} ejercicio', '{n} ejercicios')} · ${duracionDe(d)}</p>
           <div class="dia-fotos">
             ${d.ejercicios.map((e) => `
               <button data-act="verEj" data-id="${e.exId}" aria-label="${esc(nombreDe(e))}">
@@ -117,6 +117,7 @@ function resultado(ctx, rutina, enUso) {
           </div>
         </div>`).join('')}
     </div>
+    ${rutina.minutos - Math.max(...rutina.dias.map(minutosDe)) >= 25 ? `<p class="muted small center mt">${t('Con esto tienes suficiente, aunque te sobre tiempo.')}</p>` : ''}
     <p class="muted small center mt">${t('Toca una foto para ver el ejercicio.')}</p>
     <div class="fijo">
       <button class="btn primary block lg" data-act="usar">${enUso ? t('Siguiente') : t('Usar esta rutina')}</button>

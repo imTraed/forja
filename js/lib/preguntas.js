@@ -35,6 +35,8 @@ export const MINUTOS = [
   { valor: 30, texto: t('Hasta 30 minutos') },
   { valor: 45, texto: t('Hasta 45 minutos') },
   { valor: 60, texto: t('Hasta 1 hora') },
+  { valor: 90, texto: t('Hasta 1 hora y media') },
+  { valor: 120, texto: t('Hasta 2 horas') },
 ];
 
 export const LUGARES = [

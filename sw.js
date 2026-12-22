@@ -7,7 +7,7 @@
  * móvil sigue abriendo la versión que ya tenía guardada y los cambios no se
  * ven nunca.
  */
-const SHELL = 'forja-shell-v23';
+const SHELL = 'forja-shell-v24';
 /**
  * Los catálogos pesan 25 veces más que el resto y casi nunca cambian: van en
  * su propia caché para que una versión nueva no obligue a bajarlos otra vez.

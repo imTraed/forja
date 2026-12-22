@@ -2,11 +2,12 @@
  * Generador de rutinas: convierte una plantilla de patrones en ejercicios
  * concretos del catálogo, usando solo el material disponible.
  */
-import { PLANTILLAS, PATRONES, ZONAS, BASE, SEMANAS } from '../data/splits.js';
+import { PLANTILLAS, PATRONES, ZONAS, BASE, SEMANAS, FAMILIAS } from '../data/splits.js';
 import { porNombre, buscar, ejercicio, esDeFuerza, calidad } from '../data/catalog.js';
 import { equiposDisponibles } from '../data/i18n.js';
 import { rangoDe, metaDe } from '../data/reps.js';
 import { S, uid } from '../store.js';
+import { t } from '../lib/idioma.js';
 
 /** Resuelve un patrón: primera preferencia disponible, o el mejor del músculo. */
 export function resolverPatron(patron, equipos, usados = new Set()) {
@@ -67,11 +68,34 @@ const segundosDe = (ejercicios) => ejercicios.reduce((acc, e) => acc + e.series 
 export const minutosDe = (dia) => Math.max(5, Math.round(segundosDe(dia.ejercicios) / 300) * 5);
 
 /** Con poco tiempo se descansa algo menos: así caben más ejercicios. */
-const DESCANSO_MAX = { 30: 75, 45: 120, 60: 180 };
+const DESCANSO_MAX = { 30: 75, 45: 120, 60: 180, 90: 180, 120: 180 };
+/** En sesiones largas, al revés: se descansa bien en todo. */
+const DESCANSO_MIN = { 90: 75, 120: 90 };
+/** Tope de ejercicios por día. */
+const EJERCICIOS_MAX = { 90: 10, 120: 12 };
 /** Ejercicios de la zona elegida que caben en un día. */
-const HUECOS_ZONA = { 30: 2, 45: 3, 60: 4 };
+const HUECOS_ZONA = { 30: 2, 45: 3, 60: 4, 90: 5, 120: 6 };
 /** Series semanales de la zona: más no da más resultado, solo más cansancio. */
 const TOPE_SERIES = { novato: 15, resto: 20 };
+
+/** Lo que dura un día, escrito para leerlo. */
+export function duracionDe(dia) {
+  const n = minutosDe(dia);
+  if (n < 90) return t('unos {n} minutos', { n });
+  const [h, m] = [Math.floor(n / 60), n % 60];
+  return m ? t('{h} h {m} min', { h, m }) : t('unas {h} horas', { h });
+}
+
+/**
+ * Más ejercicios para sesiones largas: de los mismos músculos que ya toca ese
+ * día, uno de cada por turnos, para que el día siga siendo lo que dice.
+ */
+function extrasDe(claves) {
+  const suyas = FAMILIAS.filter((f) => f.some((c) => claves.includes(c)));
+  const out = [];
+  for (let i = 0; i < 5; i++) for (const f of suyas) if (f[i]) out.push(f[i]);
+  return out.filter((c) => !claves.includes(c));
+}
 
 const esCore = (clave) => clave.startsWith('core');
 
@@ -95,7 +119,7 @@ function planSemanal(dias, zonas, minutos, novato) {
       const lista = ZONAS[z].patrones;
       const diasZona = tipos.filter((x) => cabe(z, x)).length;
       const tope = Math.floor((novato ? TOPE_SERIES.novato : TOPE_SERIES.resto) / (diasZona * (novato ? 2.5 : 3)));
-      const huecos = Math.max(1, Math.min(lista.length, tope, Math.ceil(HUECOS_ZONA[minutos] / suyas.length)));
+      const huecos = Math.max(1, Math.min(lista.length, tope, Math.ceil(HUECOS_ZONA[novato ? Math.min(minutos, 60) : minutos] / suyas.length)));
       for (let k = 0; k < huecos; k++) propios.push({ clave: lista[turno[z]++ % lista.length], zona: z, orden: k, pocos: diasZona <= 2 });
     }
     const todos = new Set(suyas.flatMap((z) => ZONAS[z].patrones));
@@ -127,7 +151,7 @@ const limpiarZonas = (zonas) => Object.keys(ZONAS).filter((z) => (zonas || []).i
  * @param {number} o.dias          días de entreno a la semana (2-6)
  * @param {string[]} o.categorias  categorías de material elegidas
  * @param {string[]} o.enfoque     hasta dos zonas de ZONAS; vacío es todo por igual
- * @param {number} o.minutos       30, 45 o 60
+ * @param {number} o.minutos       30, 45, 60, 90 o 120
  * @param {string} o.experiencia   'novato' lleva menos series
  * @param {string} o.meta          fuerza, volumen, definir o mantener
  */
@@ -137,6 +161,8 @@ export function generarRutina({ dias = 3, categorias = [], enfoque = [], minutos
   const zonas = limpiarZonas(enfoque);
   const novato = experiencia === 'novato';
   const tiempo = DESCANSO_MAX[minutos] ? minutos : 60;
+  const larga = tiempo > 60;
+  const maximo = novato ? 7 : EJERCICIOS_MAX[tiempo] || 8;
 
   const plan = planSemanal(dias, zonas, tiempo, novato).map((d) => {
     const usados = new Set(vetados);
@@ -150,8 +176,9 @@ export function generarRutina({ dias = 3, categorias = [], enfoque = [], minutos
       // Levantar pesado pide descansar: ahí no se recorta por debajo de 2 minutos.
       const pesado = meta === 'fuerza' && cfg.repMax <= 8;
       cfg.descanso = Math.min(cfg.descanso, pesado ? Math.max(120, DESCANSO_MAX[tiempo]) : DESCANSO_MAX[tiempo]);
+      cfg.descanso = Math.max(cfg.descanso, DESCANSO_MIN[tiempo] || 0);
       const dura = segundosDe([...elegidos.map((e) => e.cfg), cfg]);
-      if (elegidos.length >= (novato ? 7 : 8)) return true;
+      if (elegidos.length >= maximo) return true;
       if (elegidos.length >= 3 && dura > (tiempo + 3) * 60) return true;
       usados.add(ex.id);
       elegidos.push({ clave, cfg, zona });
@@ -168,12 +195,16 @@ export function generarRutina({ dias = 3, categorias = [], enfoque = [], minutos
     }
     d.resto.forEach((c) => meter(c));
     (d.relleno || []).forEach((c) => { if (elegidos.length < 4) meter(c); });
+    if (larga && !novato) extrasDe([...d.propios.map((p) => p.clave), ...d.resto]).forEach((c) => {
+      // Con tres de abdomen al día sobra.
+      if (!esCore(c) || elegidos.filter((e) => esCore(e.clave)).length < 3) meter(c);
+    });
     // Si sobra tiempo, una serie más en los ejercicios que más cunden. Quien
     // empieza no la necesita: termina antes y ya está.
     if (!novato || elegidos.length < 5) {
       for (const { cfg, zona } of elegidos) {
-        if (zona && !zona.pocos) continue;
-        if (cfg.tipo === 'accesorio' && elegidos.length >= 5) continue;
+        if (zona && !zona.pocos && !larga) continue;
+        if (cfg.tipo === 'accesorio' && elegidos.length >= 5 && !larga) continue;
         if (cfg.series < 4 && segundosDe(elegidos.map((e) => e.cfg)) + 40 + cfg.descanso <= tiempo * 60) cfg.series++;
       }
     }

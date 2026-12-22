@@ -195,6 +195,23 @@ export const ZONAS = {
   brazos: { nombre: 'Brazos', mitad: 'arriba', patrones: ['biceps', 'triceps', 'bicepsMartillo', 'tricepsCabeza', 'bicepsInclinado', 'tricepsFondos'] },
 };
 
+/**
+ * Músculos sueltos, para alargar un día sin que deje de ser lo que dice: el de
+ * pecho y tríceps crece con pecho y tríceps, no con bíceps.
+ */
+export const FAMILIAS = [
+  ['empujeHorizontal', 'empujeInclinado', 'aperturaPecho', 'pechoExtra'],
+  ['traccionVertical', 'traccionHorizontal', 'espaldaBrazosRectos', 'remoUnBrazo'],
+  ['empujeVertical', 'lateral', 'hombroFrontal'],
+  ['biceps', 'bicepsMartillo', 'bicepsInclinado'],
+  ['triceps', 'tricepsCabeza', 'tricepsFondos'],
+  ['deltoidePosterior', 'trapecio'],
+  ['sentadilla', 'extensionRodilla', 'zancada', 'unaPierna', 'subidaBanco'],
+  ['bisagra', 'curlFemoral', 'puenteGluteo', 'patadaGluteo', 'sumo'],
+  ['gemelo', 'abduccion'],
+  ['core', 'coreBajo', 'coreGiro'],
+];
+
 /** Lo que completa cada día para no descuidar el resto. Se alterna. */
 export const BASE = {
   abajo: [

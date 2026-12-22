@@ -4,7 +4,7 @@ import {
 } from '../store.js';
 import { acts, esc, toast, hoyISO, isoDe } from '../lib/ui.js';
 import { consejosDelDia, informeCalibracionDisponible, generarInformeCalibracion } from '../engine/coach.js';
-import { minutosDe } from '../engine/generator.js';
+import { duracionDe } from '../engine/generator.js';
 import { cargar as cargarCatalogo, ejercicio, imagenDe, gifDe, nombreDe } from '../data/catalog.js';
 import { t, tn, locale } from '../lib/idioma.js';
 import { ofrecerInstalar, instalar } from '../lib/instalar.js';
@@ -137,7 +137,7 @@ function tarjetaSesion(rutina, dia) {
       <div class="heroe-txt">
         <div class="eyebrow">${hecho ? t('Hoy ya has entrenado. El próximo:') : t('Tu entreno de hoy')}</div>
         <h3>${esc(t(dia.nombre))}</h3>
-        <p>${tn(dia.ejercicios.length, '{n} ejercicio', '{n} ejercicios')} · ${t('unos {n} minutos', { n: minutosDe(dia) })}</p>
+        <p>${tn(dia.ejercicios.length, '{n} ejercicio', '{n} ejercicios')} · ${duracionDe(dia)}</p>
         <button class="btn ${hecho ? 'ghost' : 'primary'} block lg" data-act="entrenar">${t('Empezar')}</button>
       </div>
     </div>`;
