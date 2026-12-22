@@ -38,7 +38,7 @@ Open **[itraed.com/forja](https://itraed.com/forja/)** on your phone, then:
 
 > On iPhone it's worth installing it: Safari can clear a website's data if you don't open it for a few weeks, but it doesn't do that to apps added to the home screen.
 
-To have the exercise animations available at the gym without mobile data, go to **Settings → Use offline → Save images**.
+To have the exercise animations available at the gym without mobile data, go to **Settings → Use without internet → Save images**.
 
 ## Your data stays on your phone
 
