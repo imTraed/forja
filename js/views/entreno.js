@@ -630,10 +630,10 @@ function fichaEjercicio(ej, ex, s) {
           </button>
         </div>
         <div class="row" style="gap:6px;margin-top:6px">
-          <button class="btn sm quiet grow" data-act="nota">${t('Nota')}</button>
-          ${esCorporal(ej) ? '' : `<button class="btn sm quiet grow" data-act="discos">${/barbell/.test(ej.equipment || '') ? t('Calentar y discos') : t('Calentar')}</button>`}
+          <button class="btn sm quiet grow" data-act="nota">${t('Recordatorio')}</button>
+          ${esCorporal(ej) ? '' : `<button class="btn sm quiet grow" data-act="discos">${t('Calentar')}</button>`}
         </div>
-        ${S.notas[ej.exId] ? `<p class="nota-ej">${esc(S.notas[ej.exId])}</p>` : ''}
+        ${S.notas[ej.exId] ? `<p class="nota-ej"><small>${t('Tu recordatorio')}</small>${esc(S.notas[ej.exId])}</p>` : ''}
       </div>
     </div>`;
 }
@@ -692,11 +692,19 @@ function cambiarEjercicioSheet() {
 function hojaNota() {
   const ej = S.sesionActiva.ejercicios[S.sesionActiva.idx];
   const hoja = sheet({
-    title: t('Nota'),
+    title: t('Recordatorio'),
     body: `
-      <p class="muted small">${t('La verás cada vez que hagas este ejercicio.')}</p>
-      <textarea class="input" id="nota" rows="3" maxlength="300" placeholder="${t('Por ejemplo: asiento en el 4')}" style="padding:12px;resize:none">${esc(S.notas[ej.exId] || '')}</textarea>
+      <p class="muted small">${t('Escribe algo que quieras recordar de este ejercicio. Lo verás aquí la próxima vez que lo hagas.')}</p>
+      <textarea class="input" id="nota" rows="3" maxlength="300" placeholder="${t('Escribe aquí')}" style="padding:12px;resize:none">${esc(S.notas[ej.exId] || '')}</textarea>
+      <p class="tiny faint" style="margin:12px 0 6px">${t('Ejemplos. Toca uno para usarlo:')}</p>
+      <div class="chips">${[t('Asiento en el número 4'), t('Agarrar más abierto'), t('Ir despacio al bajar')].map((x) => `<button class="chip" data-ejemplo>${x}</button>`).join('')}</div>
       <button class="btn primary block mt" id="nota-ok">${t('Guardar')}</button>`,
+  });
+  hoja.el.querySelectorAll('[data-ejemplo]').forEach((b) => {
+    b.onclick = () => {
+      const campo = hoja.el.querySelector('#nota');
+      campo.value = campo.value.trim() ? `${campo.value.trim()}\n${b.textContent}` : b.textContent;
+    };
   });
   hoja.el.querySelector('#nota-ok').onclick = () => {
     const texto = hoja.el.querySelector('#nota').value.trim();

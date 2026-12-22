@@ -51,9 +51,9 @@ No hay registro: la abres y la usas. Todo se guarda en el propio dispositivo y n
 ## Qué más tiene
 
 - **Kilos o libras.** Al empezar eliges tu país y si usas kg y cm, o libras, pies y pulgadas. Se cambia en Ajustes y todo el historial se convierte solo.
-- **Calentamiento y discos.** Las series para calentar y qué discos poner a cada lado de la barra.
+- **Calentar.** Qué series hacer antes con menos peso y qué discos poner a cada lado de la barra.
 - **Más de 1.300 ejercicios, y los tuyos.** Si falta uno, lo creas con su nombre, el músculo y el material.
-- **Notas por ejercicio.** Por ejemplo, la altura del asiento: sale cada vez que lo haces.
+- **Recordatorios.** Escribes, por ejemplo, en qué número va el asiento, y sale cada vez que haces ese ejercicio.
 - **Progreso.** Calendario de entrenos, semanas seguidas, peso, medidas del cuerpo y tu máximo aproximado en cada ejercicio.
 - **Compartir.** Tu entreno en una imagen, hecha en el propio móvil.
 - **Agua.** Un toque por vaso.

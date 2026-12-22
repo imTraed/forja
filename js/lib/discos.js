@@ -39,30 +39,32 @@ export function abrirDiscos(ej, kilos) {
   let barra = barraElegida[u + ej.equipment] || deSerie;
 
   const hoja = sheet({
-    title: conBarra ? t('Calentamiento y discos') : t('Calentamiento'),
+    title: t('Calienta antes de empezar'),
     body: `
+      <p class="muted">${t('Haz estas series con poco peso antes de las de verdad. Así tu cuerpo llega preparado.')}</p>
       <p class="muted small">${esc(nombreDe(ej))}</p>
-      <div class="field"><label for="d-peso">${t('Peso de hoy ({u})', { u })}</label>
+      <div class="field"><label for="d-peso">${t('¿Con cuánto peso vas a entrenar? ({u})', { u })}</label>
         <input class="input num" id="d-peso" type="number" inputmode="decimal" min="0" step="any" value="${kilos ? aPeso(kilos) : ''}" style="min-height:56px;font-size:1.4rem;text-align:center"></div>
-      ${conBarra ? `<div class="field"><label>${t('Tu barra pesa')}</label><div class="chips">
+      ${conBarra ? `<div class="field"><label>${t('¿Cuánto pesa la barra? La normal es la primera')}</label><div class="chips">
         ${BARRAS[u].map((b) => `<button class="chip ${b === barra ? 'on' : ''}" data-barra="${b}">${b} ${u}</button>`).join('')}</div></div>` : ''}
       <div id="d-res"></div>`,
   });
   const campo = hoja.el.querySelector('#d-peso');
 
-  const dibujo = (peso) => {
+  /** «Pon a cada lado: 10 + 1,25 kg», con los discos dibujados. */
+  const discos = (peso) => {
     if (!conBarra) return '';
     const { lista, falta, menosQueBarra } = discosPorLado(peso, barra, DISCOS[u]);
-    if (menosQueBarra) return `<small class="faint">${t('Pesa menos que la barra')}</small>`;
-    if (!lista.length) return `<small class="faint">${t('Solo la barra')}</small>`;
-    return `<span class="discos" aria-label="${t('En cada lado: {x}', { x: lista.map((d) => num(d, 2)).join(', ') })}">
-      ${lista.map((d) => `<i style="--a:${0.45 + 0.55 * Math.sqrt(d / DISCOS[u][0])}">${num(d, 2)}</i>`).join('')}</span>
-      ${falta ? `<small class="faint">${t('faltan {n}', { n: `${num(falta, 2)} ${u}` })}</small>` : ''}`;
+    if (menosQueBarra) return `<p>${t('Pesa menos que la barra. Usa una barra más ligera o mancuernas.')}</p>`;
+    if (!lista.length) return `<p>${t('Usa la barra sola, sin discos.')}</p>`;
+    return `<p>${t('Pon a cada lado de la barra: {x}', { x: `<b>${lista.map((d) => num(d, 2)).join(' + ')} ${u}</b>` })}</p>
+      <span class="discos" aria-hidden="true">${lista.map((d) => `<i style="--a:${0.45 + 0.55 * Math.sqrt(d / DISCOS[u][0])}">${num(d, 2)}</i>`).join('')}</span>
+      ${falta ? `<p class="tiny faint">${t('Con estos discos te quedas a {n} de tu peso.', { n: `${num(falta, 2)} ${u}` })}</p>` : ''}`;
   };
-  const fila = (nombre, peso, reps, fuerte) => `
-    <div class="fila-disco ${fuerte ? 'fuerte' : ''}">
-      <div><small class="faint">${nombre}</small><b class="mono">${num(peso, 2)} ${u}${reps ? ` × ${reps}` : ''}</b></div>
-      <div class="fila-disco-lado">${dibujo(peso)}</div>
+  const fila = (n, texto, peso, fuerte) => `
+    <div class="paso-calentar ${fuerte ? 'fuerte' : ''}">
+      <span class="tag ${fuerte ? 'accent' : ''}">${n}</span>
+      <div><b>${texto}</b>${discos(peso)}</div>
     </div>`;
 
   const refrescar = () => {
@@ -70,9 +72,8 @@ export function abrirDiscos(ej, kilos) {
     const series = peso ? calentamiento(peso, paso, conBarra ? barra : 0) : [];
     hoja.el.querySelector('#d-res').innerHTML = !peso
       ? `<p class="muted small">${t('Escribe el peso que vas a usar.')}</p>`
-      : `${conBarra ? `<p class="tiny faint">${t('Los discos son los de cada lado.')}</p>` : ''}
-         ${series.map((s, i) => fila(t('Calentamiento {n}', { n: i + 1 }), s.peso, s.reps)).join('')}
-         ${fila(t('Tu serie'), peso, 0, true)}`;
+      : `${series.map((s, i) => fila(i + 1, t('Haz {r} repeticiones con {p}', { r: s.reps, p: `${num(s.peso, 2)} ${u}` }), s.peso)).join('')}
+         ${fila('✓', t('Ya puedes empezar con {p}', { p: `${num(peso, 2)} ${u}` }), peso, true)}`;
   };
 
   campo.addEventListener('input', refrescar);

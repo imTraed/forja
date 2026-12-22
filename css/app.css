@@ -1056,10 +1056,14 @@ img[src*=".gif"], .foto-ej {
 }
 .cal-dia.hoy { border-color: var(--line-hi); }
 .cal-dia.on { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
-.fila-disco { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; border-top: 1px solid var(--line); }
-.fila-disco b { display: block; }
-.fila-disco.fuerte b { color: var(--accent); }
-.fila-disco-lado { text-align: right; }
+.paso-calentar { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+.paso-calentar .tag { flex: none; align-self: flex-start; min-width: 30px; text-align: center; }
+.paso-calentar b { font-size: 1.08rem; }
+.paso-calentar p { margin: 4px 0 0; color: var(--muted); }
+.paso-calentar p b { font-size: inherit; color: var(--text); }
+.paso-calentar .discos { margin-top: 6px; }
+.paso-calentar.fuerte > div > b { color: var(--accent); }
+.nota-ej small { display: block; color: var(--faint); }
 .discos { display: inline-flex; align-items: center; gap: 3px; height: 54px; }
 .discos i {
   display: grid; place-items: center; min-width: 25px; height: calc(var(--a) * 100%); padding: 0 3px;

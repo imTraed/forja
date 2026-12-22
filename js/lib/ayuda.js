@@ -15,13 +15,12 @@ function pantallas() {
   const u = unidad();
   const lb = enLibras();
   const peso = lb ? 135 : 60;
-  const disco = lb ? 45 : 20;
   const mas = lb ? '+5' : '+2,5';
 
   const cambiar = [boton(t('Cambiar'), 'quiet'), t('¿La máquina está ocupada?'), t('Toca Cambiar y elige otro ejercicio que trabaja lo mismo.')];
-  const nota = [boton(t('Nota'), 'quiet'), t('Apunta lo que no quieras olvidar'), t('Ejemplo: «asiento en el 4». Saldrá cada vez que hagas ese ejercicio.')];
-  const calentar = [boton(t('Calentar y discos'), 'quiet'), t('Calienta y prepara la barra'),
-    t('Ejemplo: para {p} {u} con una barra de {d} {u}, pon un disco de {d} {u} a cada lado.', { p: peso, d: disco, u })];
+  const nota = [boton(t('Recordatorio'), 'quiet'), t('Escríbete algo para la próxima vez'), t('Ejemplo: en una máquina pones el asiento en el 4. Apúntalo y te saldrá cada vez que hagas ese ejercicio.')];
+  const calentar = [boton(t('Calentar'), 'quiet'), t('Calienta con menos peso'),
+    t('Ejemplo: vas a levantar {p} {u}. Te dice que hagas antes unas pocas con {m} {u}, y qué discos poner en la barra.', { p: peso, m: lb ? 70 : 30, u })];
 
   return {
     hoy: {

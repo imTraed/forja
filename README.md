@@ -52,9 +52,9 @@ There's no sign-up: you open it and use it. Everything is saved on the device it
 ## What else it does
 
 - **Kilograms or pounds.** When you start, you choose your country and whether you use kg and cm, or pounds, feet and inches. You can switch in Settings and your whole history converts.
-- **Warm-up and plates.** Warm-up sets, and which plates to put on each side of the bar.
+- **Warm-up.** Which lighter sets to do first, and which plates to put on each side of the bar.
 - **Over 1,300 exercises, plus your own.** If one is missing, you create it with a name, muscle and equipment.
-- **Notes per exercise.** Seat height, for example: it shows every time you do it.
+- **Reminders.** Write down your seat setting, for example, and it shows every time you do that exercise.
 - **Progress.** Workout calendar, weeks in a row, weight, body measurements and your approximate max on each exercise.
 - **Sharing.** Your workout as an image, made on the phone itself.
 - **Water.** One tap per glass.
