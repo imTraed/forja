@@ -75,6 +75,7 @@ export function sheet({ title = '', body = '', onClose } = {}) {
   back.innerHTML = `
     <div class="sheet">
       <div class="sheet-grip"></div>
+      <button class="sheet-x" data-x aria-label="${t('Cerrar')}">×</button>
       ${title ? `<h3>${esc(title)}</h3>` : ''}
       <div class="sheet-body">${body}</div>
     </div>`;
@@ -83,7 +84,7 @@ export function sheet({ title = '', body = '', onClose } = {}) {
     onClose?.();
   };
   back.addEventListener('click', (e) => {
-    if (e.target === back) close();
+    if (e.target === back || e.target.closest('[data-x]')) close();
   });
   $('#sheet-root').appendChild(back);
   return { el: back, body: $('.sheet-body', back), close };
@@ -132,9 +133,8 @@ export function num(n, dec = 1) {
   return idioma() === 'en' ? String(r) : String(r).replace('.', ',');
 }
 
-export function kg(n) {
-  return n == null ? '—' : `${num(n)} kg`;
-}
+/** Los pesos salen en kilos o en libras, según lo elegido. */
+export { kg } from './unidades.js';
 
 export function mmss(seg) {
   const s = Math.max(0, Math.round(seg));

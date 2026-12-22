@@ -42,6 +42,8 @@ function inicial() {
     perfil: null,
     ajustes: {
       incrementos: { barbell: 2.5, dumbbell: 2, machine: 5, cable: 2.5, band: 0, bodyweight: 0, otro: 2.5 },
+      incrementosLb: { barbell: 5, dumbbell: 5, machine: 10, cable: 5, band: 0, bodyweight: 0, otro: 5 },
+      unidades: null,   // 'kg' o 'lb'; null = las habituales del país
       descanso: { fuerza: 180, hipertrofia: 90, accesorio: 60 },
       sonido: true,
       vibrar: true,
@@ -54,9 +56,12 @@ function inicial() {
     sesionActiva: null,
     chequeos: [],
     peso: [],
+    medidas: [],   // cintura, brazo… en centímetros
+    misEjercicios: [],   // creados por el usuario
+    notas: {},     // apuntes por ejercicio
     // `diario` es lo que has comido de verdad (escaneado o buscado); `hecho`
     // son las comidas del plan que has marcado. Se suman las dos cosas.
-    comida: { plan: null, hecho: {}, ajustes: [], diario: {}, misProductos: [] },
+    comida: { plan: null, hecho: {}, ajustes: [], diario: {}, misProductos: [], agua: {} },
     coach: { inicio: null, informes: [], deloadSemana: null, descartes: {} },
   };
 }
@@ -72,12 +77,17 @@ function migrar(guardado) {
   const s = { ...base, ...guardado, v: VERSION };
   s.ajustes = { ...base.ajustes, ...guardado.ajustes };
   s.ajustes.incrementos = { ...base.ajustes.incrementos, ...guardado.ajustes?.incrementos };
+  s.ajustes.incrementosLb = { ...base.ajustes.incrementosLb, ...guardado.ajustes?.incrementosLb };
+  // Quien ya usaba la app lo hacía en kilos: no se le cambia sin preguntar.
+  if (guardado.perfil && !s.ajustes.unidades) s.ajustes.unidades = 'kg';
   s.ajustes.descanso = { ...base.ajustes.descanso, ...guardado.ajustes?.descanso };
   s.comida = { ...base.comida, ...guardado.comida };
   if (!s.comida.diario || Array.isArray(s.comida.diario)) s.comida.diario = {};
   if (!Array.isArray(s.comida.misProductos)) s.comida.misProductos = [];
   s.coach = { ...base.coach, ...guardado.coach };
   if (!Array.isArray(s.chequeos)) s.chequeos = [];
+  if (!Array.isArray(s.medidas)) s.medidas = [];
+  if (!Array.isArray(s.misEjercicios)) s.misEjercicios = [];
 
   // El modo pasó de elegirse en cada sesión a ser de la app entera. Quien ya
   // tenía perfil arranca en pro salvo que se declarase novato.

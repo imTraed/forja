@@ -1,6 +1,6 @@
 /* Comida: objetivos calculados, plan con cantidades y checklist del día. */
-import { S } from '../store.js';
-import { acts, esc, toast, sheet, num, hoyISO, isoDe, fechaCorta } from '../lib/ui.js';
+import { S, guardar } from '../store.js';
+import { acts, esc, toast, sheet, num, kg, hoyISO, isoDe, fechaCorta } from '../lib/ui.js';
 import {
   cargarAlimentos, alimento, alimentos, objetivos, generarPlan, guardarPlan,
   marcarComida, comidasHechas, ingeridoHoy, revisarAjuste, aplicarAjuste, macrosDe,
@@ -44,6 +44,7 @@ function pintar() {
 
     ${tarjetaMacros(obj, comido)}
     ${tarjetaDiario()}
+    ${tarjetaAgua()}
 
     ${!esHoy ? '' : plan ? planDelDia(plan, hecho) : `
       <div class="card accent">
@@ -59,7 +60,7 @@ function pintar() {
         <div class="row small" style="justify-content:space-between"><span class="muted">${t('Lo que gastas en reposo')}</span><span class="mono">${obj.basal} kcal</span></div>
         <div class="row small" style="justify-content:space-between"><span class="muted">${t('Lo que gastas en un día')}</span><span class="mono">${obj.gasto} kcal</span></div>
         <div class="row small" style="justify-content:space-between"><span class="muted">${t('Objetivo')} ${esc((OBJETIVOS[S.perfil.objetivo] ?? OBJETIVOS.mantener).nombre.toLowerCase())}</span><span class="mono">${obj.objetivo.ajuste > 0 ? '+' : ''}${Math.round(obj.objetivo.ajuste * 100)} %</span></div>
-        <div class="row small" style="justify-content:space-between"><span class="muted">${t('Peso usado')}</span><span class="mono">${num(obj.peso)} kg</span></div>
+        <div class="row small" style="justify-content:space-between"><span class="muted">${t('Peso usado')}</span><span class="mono">${kg(obj.peso)}</span></div>
       </div>
       <button class="btn ghost block mt" data-act="revisar">${t('¿Debo comer más o menos?')}</button>
     </div>
@@ -84,6 +85,13 @@ function pintar() {
     buscar: (n) => { momento = n.dataset.momento || null; abrirBuscador(); },
     repetir: (n) => { repetirComida(ayerDe(fecha), fecha, n.dataset.momento); pintar(); toast(t('Anotado'), 'ok'); },
     editar: (n) => editarEntrada(n.dataset.id),
+    agua: (n) => {
+      const i = Number(n.dataset.i);
+      const llevas = S.comida.agua[fecha] || 0;
+      S.comida.agua[fecha] = i < llevas ? i : i + 1;
+      guardar();
+      pintar();
+    },
     dia: (n) => { fecha = moverDia(fecha, Number(n.dataset.d)); if (fecha > hoyISO()) fecha = hoyISO(); pintar(); },
   });
 }
@@ -232,6 +240,22 @@ function tarjetaDiario() {
     </div>`;
 }
 
+const VASOS = 8;
+
+/** Un toque por vaso; tocar uno lleno lo vacía. */
+function tarjetaAgua() {
+  const n = S.comida.agua[fecha] || 0;
+  return `
+    <div class="card">
+      <div class="card-head"><h3>${t('Agua')}</h3><span class="tag">${t('{a} de {b} vasos', { a: n, b: VASOS })}</span></div>
+      <div class="casillas agua" style="--n:${VASOS}">
+        ${Array.from({ length: VASOS }, (_, i) => `
+          <button class="casilla ${i < n ? 'on' : ''}" data-act="agua" data-i="${i}" aria-label="${t('Vaso {n}', { n: i + 1 })}">
+            <svg viewBox="0 0 24 24"><path d="M6 4h12l-1.6 16H7.6z"/></svg></button>`).join('')}
+      </div>
+    </div>`;
+}
+
 /** Tocar algo ya apuntado: cambiar la cantidad o quitarlo. */
 function editarEntrada(id) {
   const e = diarioDe(fecha).find((x) => x.id === id);
@@ -295,7 +319,7 @@ async function abrirEscaner() {
     // Si cerraste la hoja mientras la cámara arrancaba, hay que apagarla ya:
     // si no, se queda encendida en segundo plano.
     if (cerrada) return sesion.parar();
-    estado.textContent = t('Encuadra el código de barras (o el QR del envase) dentro del recuadro.');
+    estado.textContent = t('Pon el código de barras o el QR dentro del cuadrado.');
     if (sesion.linterna) hoja.el.querySelector('[data-luz]').hidden = false;
   } catch (err) {
     if (cerrada) return;

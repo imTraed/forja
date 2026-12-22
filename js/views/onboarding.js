@@ -3,6 +3,8 @@ import { S, guardar, registrarPeso, guardarRutina } from '../store.js';
 import { acts, esc, toast } from '../lib/ui.js';
 import { cargar as cargarCatalogo } from '../data/catalog.js';
 import { METAS, DIAS, MINUTOS, LUGARES, lugarDe, opcionesHTML, zonasHTML, alternarZona } from '../lib/preguntas.js';
+import { opcionesPais } from '../lib/pais.js';
+import { unidad, aPeso, dePeso, alturaHTML, leerAltura } from '../lib/unidades.js';
 import { generarRutina } from '../engine/generator.js';
 import { t, tn, locale, IDIOMAS, idioma, cambiarIdioma } from '../lib/idioma.js';
 
@@ -28,8 +30,17 @@ const datos = {
 
 const PREGUNTAS = [
   {
+    campo: 'unidades',
+    titulo: t('¿De dónde eres?'),
+    ayuda: t('Para enseñarte las comidas de tu país.'),
+    opciones: [
+      { valor: 'kg', texto: t('En kilos (Y la altura en centímetros)') },
+      { valor: 'lb', texto: t('En libras (Y la altura en pies y pulgadas)') },
+    ],
+  },
+  {
     campo: 'sexo',
-    titulo: t('Empecemos. ¿Eres…?'),
+    titulo: t('¿Eres…?'),
     ayuda: t('Sirve para calcular cuánto te conviene comer. No sale de tu móvil.'),
     opciones: [{ valor: 'mujer', texto: t('Mujer') }, { valor: 'hombre', texto: t('Hombre') }],
   },
@@ -105,6 +116,10 @@ export async function render(ctx) {
       ${paso < PREGUNTAS.length ? renderPregunta(paso) : renderFinal()}
     </div>`;
 
+  // Al cambiar de país, las unidades marcadas son las de allí hasta que se elija.
+  const elPais = ctx.view.querySelector('#pais');
+  if (elPais) elPais.onchange = () => { S.ajustes.pais = elPais.value; S.ajustes.unidades = null; guardar(); render(ctx); };
+
   acts(ctx.view, {
     idioma: (n) => cambiarIdioma(n.dataset.id),
     siguiente: () => {
@@ -124,7 +139,11 @@ export async function render(ctx) {
     responder: (n) => {
       const { campo, valor } = n.dataset;
       
-      if (campo === 'categorias') datos.categorias = LUGARES.find((l) => l.valor === valor).categorias;
+      if (campo === 'unidades') {
+        S.ajustes.pais = ctx.view.querySelector('#pais').value;
+        S.ajustes.unidades = valor;
+        guardar();
+      } else if (campo === 'categorias') datos.categorias = LUGARES.find((l) => l.valor === valor).categorias;
       else datos[campo] = campo === 'dias' || campo === 'minutos' ? Number(valor) : valor;
 
       // Auto-avance con pequeño delay para mostrar selección
@@ -173,6 +192,10 @@ export async function render(ctx) {
 }
 
 function leerCampos(root) {
+  const altura = leerAltura(root);
+  if (altura) datos.altura = altura;
+  const peso = root.querySelector('#peso')?.value;
+  if (peso) datos.peso = dePeso(peso);
   root.querySelectorAll('[data-campo]').forEach((el) => {
     if (el.value.trim() === '') return;
     const v = el.type === 'number' ? Number(el.value) : el.value;
@@ -188,9 +211,12 @@ function renderPregunta(idx) {
     <h2 class="page-title" style="margin-bottom: ${p.ayuda ? '10' : '24'}px; font-size: 2rem;">${p.titulo}</h2>
     ${p.ayuda ? `<p class="muted small" style="margin-bottom:20px">${esc(p.ayuda)}</p>` : ''}
 
+    ${p.campo === 'unidades' ? `
+      <div class="field"><label for="pais">${t('País')}</label><select class="input" id="pais">${opcionesPais()}</select></div>
+      <h3 style="margin:26px 0 14px">${t('¿Cómo mides tu peso?')}</h3>` : ''}
     ${p.campo === 'enfoque'
     ? zonasHTML(datos.enfoque, datos.sexo)
-    : opcionesHTML(p.campo, p.opciones, p.campo === 'categorias' ? lugarDe(datos.categorias) : datos[p.campo])}
+    : opcionesHTML(p.campo, p.opciones, p.campo === 'unidades' ? unidad() : p.campo === 'categorias' ? lugarDe(datos.categorias) : datos[p.campo])}
 
     <div class="row mt-lg" style="justify-content: center;">
       ${idx > 0 ? `<button class="btn quiet" data-act="atras">${t('Atrás')}</button>` : ''}
@@ -213,14 +239,11 @@ function renderFinal() {
         <label>${t('Edad')}</label>
         <input class="input num" type="number" inputmode="numeric" data-campo="edad" value="${datos.edad}" placeholder="25" onfocus="this.dataset.ph=this.placeholder; this.placeholder=''" onblur="this.placeholder=this.dataset.ph">
       </div>
-      <div class="field grow">
-        <label>${t('Altura (cm)')}</label>
-        <input class="input num" type="number" inputmode="numeric" data-campo="altura" value="${datos.altura}" placeholder="170" onfocus="this.dataset.ph=this.placeholder; this.placeholder=''" onblur="this.placeholder=this.dataset.ph">
-      </div>
+      ${alturaHTML(datos.altura)}
     </div>
     <div class="field">
-      <label>${t('Peso actual (kg)')}</label>
-      <input class="input num" type="number" inputmode="decimal" step="0.1" data-campo="peso" value="${datos.peso}" placeholder="70" onfocus="this.dataset.ph=this.placeholder; this.placeholder=''" onblur="this.placeholder=this.dataset.ph">
+      <label>${t('Peso actual ({u})', { u: unidad() })}</label>
+      <input class="input num" type="number" inputmode="decimal" step="any" id="peso" value="${aPeso(datos.peso)}" placeholder="${unidad() === 'lb' ? 155 : 70}" onfocus="this.dataset.ph=this.placeholder; this.placeholder=''" onblur="this.placeholder=this.dataset.ph">
     </div>
     <div class="row mt-lg">
       <button class="btn quiet" data-act="atras">${t('Atrás')}</button>

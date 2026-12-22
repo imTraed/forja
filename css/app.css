@@ -110,6 +110,7 @@ p { margin: 0 0 0.6em; }
 b, strong { font-weight: 700; }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
+button, a { touch-action: manipulation; }
 button { background: none; border: 0; cursor: pointer; text-align: inherit; }
 ul { margin: 0; padding: 0; list-style: none; }
 svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
@@ -120,9 +121,9 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square;
   top: 0;
   z-index: 40;
   padding-top: var(--safe-t);
-  background: rgba(17, 16, 14, 0.92);
+  /* Sin desenfoque: obliga a redibujar la barra en cada paso del desplazamiento. */
+  background: var(--bg);
   border-bottom: 1px solid var(--line);
-  backdrop-filter: blur(10px);
 }
 .topbar-in {
   display: flex;
@@ -753,24 +754,31 @@ img[src*=".gif"], .foto-ej {
 .visor {
   position: relative;
   overflow: hidden;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 3 / 4;
+  max-height: 62dvh;
+  width: 100%;
   background: #000;
   border-radius: var(--r);
 }
 .visor video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .visor-marco {
   position: absolute;
-  inset: 26% 9%;
+  /* Cuadrado y centrado: sirve igual para un código de barras que para un QR. */
+  top: 50%;
+  left: 50%;
+  width: min(80%, 50dvh);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
   box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.45);
   background:
-    linear-gradient(var(--accent), var(--accent)) top left / 22px 3px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) top left / 3px 22px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) top right / 22px 3px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) top right / 3px 22px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) bottom left / 22px 3px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) bottom left / 3px 22px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) bottom right / 22px 3px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) bottom right / 3px 22px no-repeat;
+    linear-gradient(var(--accent), var(--accent)) top left / 40px 4px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) top left / 4px 40px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) top right / 40px 4px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) top right / 4px 40px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) bottom left / 40px 4px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) bottom left / 4px 40px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) bottom right / 40px 4px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) bottom right / 4px 40px no-repeat;
 }
 /* Línea de lectura que barre el recuadro, para que se vea que está buscando. */
 .visor-marco i {
@@ -822,7 +830,10 @@ img[src*=".gif"], .foto-ej {
   flex: none;
 }
 .sheet h3 { font-size: 1.6rem; margin-bottom: 12px; }
-.sheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.sheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.sheet { position: relative; }
+.sheet > h3 { padding-right: 44px; }
+.sheet-x { position: absolute; top: 12px; right: 8px; z-index: 1; width: 44px; height: 44px; color: var(--muted); font-size: 1.7rem; line-height: 1; text-align: center; }
 
 /* ---------- Toast ---------- */
 .toast-root {
@@ -1032,3 +1043,49 @@ img[src*=".gif"], .foto-ej {
 .grupo-prod { margin-top: 6px; }
 .grupo-mas > summary { min-height: 48px; font-size: 0.94rem; }
 .grupo-mas { margin: 0; }
+
+/* ---------- Agua, calendario, discos y notas ---------- */
+.agua .casilla { display: grid; place-items: center; padding: 0; }
+.agua .casilla svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+.agua .casilla.on { background: #2f6f8f; border-color: #2f6f8f; color: #fff; }
+.calendario { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.cal-letra { font-size: 0.75rem; color: var(--faint); text-transform: uppercase; }
+.cal-dia {
+  display: grid; place-items: center; min-height: 40px; padding: 0; border: 1px solid transparent;
+  border-radius: var(--r-sm); background: none; color: var(--muted); font-family: var(--font-mono); font-size: 0.85rem;
+}
+.cal-dia.hoy { border-color: var(--line-hi); }
+.cal-dia.on { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.fila-disco { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; border-top: 1px solid var(--line); }
+.fila-disco b { display: block; }
+.fila-disco.fuerte b { color: var(--accent); }
+.fila-disco-lado { text-align: right; }
+.discos { display: inline-flex; align-items: center; gap: 3px; height: 54px; }
+.discos i {
+  display: grid; place-items: center; min-width: 25px; height: calc(var(--a) * 100%); padding: 0 3px;
+  background: var(--surface-hi); border: 1px solid var(--line-hi); border-radius: 3px;
+  font: 700 0.68rem var(--font-mono); font-style: normal;
+}
+.nota-ej { margin: 12px 0 0; padding-left: 10px; border-left: 2px solid var(--accent); font-size: 0.9rem; white-space: pre-line; }
+
+/* ---------- Ejercicios propios, sin foto ---------- */
+.sin-foto { display: grid; place-items: center; color: var(--faint); }
+.sin-foto svg { width: 26px; height: 26px; }
+.ficha-media .sin-foto, .rejilla-img .sin-foto { width: 100%; height: 100%; }
+.ficha-media .sin-foto svg { width: 72px; height: 72px; }
+
+/* ---------- Ayuda de cada pantalla ---------- */
+#pista { max-width: 560px; margin: 0 auto; padding: 0 var(--pad); }
+.pista { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--accent-line); border-radius: var(--r); background: var(--accent-soft); }
+.pista p { margin: 0 0 12px; }
+.ay { padding: 16px 0; border-top: 1px solid var(--line); }
+.ay-dibujo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 40px; margin-bottom: 10px; }
+.ay-dibujo > * { pointer-events: none; }
+.ay-dibujo .mono { font-size: 1.25rem; color: var(--accent); }
+.ay-dibujo .casilla { display: grid; place-items: center; min-width: 40px; height: 40px; }
+.ay-dibujo .cal-dia { height: 40px; }
+.ay > b { display: block; font-size: 1.08rem; }
+.ay > p { margin: 3px 0 0; color: var(--muted); }
+.duda { border-top: 1px solid var(--line); }
+.duda summary { min-height: 48px; padding: 12px 0; font-weight: 600; cursor: pointer; }
+.duda p { color: var(--muted); }

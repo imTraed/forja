@@ -46,7 +46,18 @@ No hay registro: la abres y la usas. Todo se guarda en el propio dispositivo y n
 - **Dos copias a la vez.** Cada cambio se guarda en `localStorage` y también en IndexedDB. Si el navegador borra una, al abrir la app se recupera sola de la otra.
 - **Fotos diarias.** Guarda cómo estaba todo al final de cada uno de los últimos 7 días. Si borras algo sin querer, **Ajustes → Volver a un día anterior**.
 - **Almacenamiento protegido.** La app le pide al navegador que no borre sus datos por su cuenta (`navigator.storage.persist`). En Ajustes ves si está protegida.
-- **Cambiar de móvil.** **Ajustes → Exportar respaldo** descarga un `.json` con todo, e **Importar respaldo** lo devuelve en el móvil nuevo.
+- **Cambiar de móvil.** **Ajustes → Guardar una copia** descarga un `.json` con todo, y **Abrir una copia** lo devuelve en el móvil nuevo.
+
+## Qué más tiene
+
+- **Kilos o libras.** Al empezar eliges tu país y si usas kg y cm, o libras, pies y pulgadas. Se cambia en Ajustes y todo el historial se convierte solo.
+- **Calentamiento y discos.** Las series para calentar y qué discos poner a cada lado de la barra.
+- **Más de 1.300 ejercicios, y los tuyos.** Si falta uno, lo creas con su nombre, el músculo y el material.
+- **Notas por ejercicio.** Por ejemplo, la altura del asiento: sale cada vez que lo haces.
+- **Progreso.** Calendario de entrenos, semanas seguidas, peso, medidas del cuerpo y tu máximo aproximado en cada ejercicio.
+- **Compartir.** Tu entreno en una imagen, hecha en el propio móvil.
+- **Agua.** Un toque por vaso.
+- **Ayuda con ejemplos** en cada pantalla.
 
 ## Idioma
 
@@ -126,7 +137,7 @@ css/app.css           sistema visual (hierro oscuro, rojo vivo, Barlow Condensed
 assets/               iconos y fuentes locales, para que se vea igual sin conexión
 js/app.js             enrutado por hash, arranque y recuperación desde la copia
 js/store.js           estado, guardado y consultas al historial
-js/lib/               ui · idioma (ES/EN) · respaldo (IndexedDB) · instalar · escaner · modo
+js/lib/               ui · idioma (ES/EN) · unidades (kg/lb) · ayuda · discos · cuerpo · propio · compartir · respaldo (IndexedDB) · instalar · escaner · modo
 js/engine/            progression · coach · nutrition · timer · generator · chequeo
 js/views/             una vista por pestaña
 js/data/              catálogo, nombres claros (nombres.js), traducciones (en.js), alimentos, splits

@@ -6,6 +6,7 @@
  * enviar nada, y se puede cambiar en Ajustes.
  */
 import { S } from '../store.js';
+import { t } from './idioma.js';
 
 /** id: [nombre, cómo lo llama Open Food Facts, grupo de platos propio]. */
 export const PAISES = {
@@ -55,6 +56,14 @@ const ZONAS = {
   UY: 'Montevideo',
   VE: 'Caracas',
 };
+
+/** Opciones del desplegable de país, con el actual marcado. */
+export function opcionesPais() {
+  const actual = pais();
+  const lista = Object.entries(PAISES).map(([id, [n]]) => [id, t(n)]).sort((a, b) => a[1].localeCompare(b[1]));
+  return [['otro', t('Otro')], ...lista]
+    .map(([id, n]) => `<option value="${id}" ${(actual || 'otro') === id ? 'selected' : ''}>${n}</option>`).join('');
+}
 
 export function paisDeZona(zona) {
   const partes = String(zona || '').split('/').slice(1);

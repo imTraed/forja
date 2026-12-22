@@ -10,11 +10,15 @@ import {
   acts, esc, toast, sheet, confirmar, num, kg, mmss, duracion, hoyISO, diasEntre, $,
 } from '../lib/ui.js';
 import { sugerencia, avisoEstancamiento, incrementoDe, marcas } from '../engine/progression.js';
-import { cargar as cargarCatalogo, ejercicio, gifDe, imagenDe, alternativas, buscar } from '../data/catalog.js';
+import { cargar as cargarCatalogo, ejercicio, gifDe, imagenDe, miniatura, SIN_FOTO, alternativas, buscar } from '../data/catalog.js';
 import { nombreDe } from '../data/catalog.js';
 import { tTarget, tEquipo, equiposDisponibles } from '../data/i18n.js';
 import { cambiarEjercicio } from '../engine/generator.js';
 import { verEjercicio } from '../lib/ejercicio.js';
+import { aPeso, dePeso, unidad } from '../lib/unidades.js';
+import { hojaEjercicio } from '../lib/propio.js';
+import { compartirSesion } from '../lib/compartir.js';
+import { abrirDiscos } from '../lib/discos.js';
 import * as timer from '../engine/timer.js';
 import { t, tn, locale } from '../lib/idioma.js';
 
@@ -140,12 +144,12 @@ function hojaPeso() {
       <p class="muted small">${t('Mejor por la mañana, antes de desayunar.')}</p>
       <div class="row mt">
         <input class="input num grow" id="peso-rapido" type="number" inputmode="decimal" step="0.1"
-               value="${actual ?? ''}" placeholder="${actual ?? 75}" style="min-height:56px;font-size:1.3rem;text-align:center">
+               value="${aPeso(actual) ?? ''}" placeholder="${aPeso(actual ?? 75)}" style="min-height:56px;font-size:1.3rem;text-align:center">
         <button class="btn primary" id="peso-ok">${t('Guardar')}</button>
       </div>`,
   });
   h.el.querySelector('#peso-ok').onclick = () => {
-    const v = Number(h.el.querySelector('#peso-rapido').value);
+    const v = dePeso(h.el.querySelector('#peso-rapido').value);
     if (!v || v < 25 || v > 300) return toast(t('Ese peso no cuadra'), 'bad');
     registrarPeso(v);
     h.close();
@@ -180,11 +184,18 @@ function empezarSesion(rutina, dia) {
   guardar();
   timer.prepararAudio();
   render(ctx);
+  dispatchEvent(new Event('forja:pantalla'));
 }
 
 /* ==========================================================================
    Modo Simple (Perezoso)
    ========================================================================== */
+
+/** Al repintar, la misma animación sigue donde iba en vez de cargarse otra vez. */
+function conservarAnimacion(antes) {
+  const ahora = ctx.view.querySelector('.ficha-media img');
+  if (antes?.complete && ahora && antes.src === ahora.src) ahora.replaceWith(antes);
+}
 
 function pintarSesionSimple() {
   const s = S.sesionActiva;
@@ -195,6 +206,7 @@ function pintarSesionSimple() {
   const hechasSimple = ej.hechas || 0;
   const completo = hechasSimple >= ej.series;
 
+  const animacion = ctx.view.querySelector('.ficha-media img');
   ctx.view.innerHTML = `
     <div class="row" style="justify-content:space-between;align-items:center">
       <div>
@@ -237,6 +249,7 @@ function pintarSesionSimple() {
 
     <div id="timer-slot"></div>`;
 
+  conservarAnimacion(animacion);
   acts(ctx.view, MANEJADORES);
   actualizarTemporizador(timer.restante());
   
@@ -297,6 +310,7 @@ function pintarSesionDetallada() {
   const hechas = s.ejercicios.reduce((acc, e) => acc + e.sets.filter((x) => x.reps > 0).length, 0);
   const total = s.ejercicios.reduce((acc, e) => acc + Math.max(e.series, e.sets.length), 0);
 
+  const animacion = ctx.view.querySelector('.ficha-media img');
   ctx.view.innerHTML = `
     <div class="row" style="justify-content:space-between;align-items:center">
       <div>
@@ -313,7 +327,7 @@ function pintarSesionDetallada() {
       <div class="eyebrow">${t('Consejo para hoy')}</div>
       <p class="small mb0">${esc(ej.sug.motivoT ? t(...ej.sug.motivoT) : ej.sug.motivo)}</p>
       ${aviso ? `<p class="small" style="color:var(--bad);margin-top:8px">${esc(aviso.texto)}</p>` : ''}
-      ${hist.length ? `<p class="tiny faint mono" style="margin-top:8px">${t('La última vez:')} ${hist.at(-1).sets.map((x) => `${num(x.peso)}×${x.reps}`).join(' · ')}</p>` : ''}
+      ${hist.length ? `<p class="tiny faint mono" style="margin-top:8px">${t('La última vez:')} ${hist.at(-1).sets.map((x) => `${num(aPeso(x.peso))}×${x.reps}`).join(' · ')}</p>` : ''}
     </div>
 
     ${filasDeSeries(ej)}
@@ -329,6 +343,7 @@ function pintarSesionDetallada() {
 
     <div id="timer-slot"></div>`;
 
+  conservarAnimacion(animacion);
   acts(ctx.view, MANEJADORES);
   actualizarTemporizador(timer.restante());
 }
@@ -348,7 +363,7 @@ function filasDeSeries(ej) {
         <button class="list-item" data-act="editarSerie" data-i="${i}" style="padding:10px 12px">
           <span class="tag accent" style="flex:none">${i + 1}</span>
           <div class="body">
-            <b class="mono">${hecha.peso ? `${num(hecha.peso)} kg × ${hecha.reps}` : `${hecha.reps} reps`}</b>
+            <b class="mono">${hecha.peso ? `${kg(hecha.peso)} × ${hecha.reps}` : `${hecha.reps} reps`}</b>
             <small>${hecha.rir != null ? t('podías {n} más', { n: hecha.rir }) : t('hecha')}</small>
           </div>
           <span class="tiny faint">${t('editar')}</span>
@@ -364,7 +379,7 @@ function filasDeSeries(ej) {
     filas.push(`
       <div class="list-item" style="padding:10px 12px;opacity:.4">
         <span class="tag" style="flex:none">${i + 1}</span>
-        <div class="body"><b class="mono">${previsto ? `${num(previsto)} kg × ${ej.sug.reps}` : previsto === 0 ? `${ej.sug.reps} reps` : `— × ${ej.sug.reps}`}</b></div>
+        <div class="body"><b class="mono">${previsto ? `${kg(previsto)} × ${ej.sug.reps}` : previsto === 0 ? `${ej.sug.reps} reps` : `— × ${ej.sug.reps}`}</b></div>
       </div>`);
   }
   const tope = ej.sets.length >= MAX_SERIES
@@ -379,7 +394,8 @@ function filaActiva(ej, i, inc) {
   const peso = previa?.peso ?? ej.sug.peso ?? (corporal ? 0 : '');
   const reps = previa?.reps ?? ej.sug.reps ?? ej.repMin;
   const rir = 2;
-  const paso = inc || (corporal ? 2.5 : 1);
+  // El botón suma en tus unidades: 2,5 kg o 5 lb.
+  const paso = Math.round(aPeso(inc) * 100) / 100 || (corporal ? 2.5 : 1);
   return `
     <div class="card accent glow serie-activa">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
@@ -387,11 +403,11 @@ function filaActiva(ej, i, inc) {
         <span class="tiny faint">${t('{a} a {b} repeticiones', { a: ej.repMin, b: ej.repMax })}</span>
       </div>
 
-      <label class="tiny faint">${corporal ? t('Peso añadido (kg) · 0 si no llevas') : t('Peso (kg)')}</label>
+      <label class="tiny faint">${corporal ? t('Peso añadido ({u}) · 0 si no llevas', { u: unidad() }) : t('Peso ({u})', { u: unidad() })}</label>
       <div class="stepper">
         <button class="icon-btn" data-act="pesoMenos" data-inc="${paso}">−${num(paso)}</button>
-        <input class="input num" id="in-peso" type="number" inputmode="decimal" step="0.5"
-               value="${peso}" placeholder="—">
+        <input class="input num" id="in-peso" type="number" inputmode="decimal" step="any"
+               value="${aPeso(peso)}" placeholder="—">
         <button class="icon-btn" data-act="pesoMas" data-inc="${paso}">+${num(paso)}</button>
       </div>
 
@@ -436,7 +452,7 @@ const MANEJADORES = {
     if (ej.sets.length >= MAX_SERIES) {
       return toast(t('Máximo {n} series por ejercicio', { n: MAX_SERIES }), 'bad');
     }
-    const peso = Number($('#in-peso').value);
+    const peso = dePeso($('#in-peso').value);
     const reps = Number($('#in-reps').value);
     if (!reps || reps < 1) return toast(t('¿Cuántas reps has hecho?'), 'bad');
     if (Number.isNaN(peso)) return toast(t('Falta el peso'), 'bad');
@@ -479,6 +495,12 @@ const MANEJADORES = {
 
   comoSeHace: () => verEjercicio(S.sesionActiva.ejercicios[S.sesionActiva.idx].exId),
   cambiar: () => cambiarEjercicioSheet(),
+  nota: () => hojaNota(),
+  discos: () => {
+    const ej = S.sesionActiva.ejercicios[S.sesionActiva.idx];
+    const escrito = $('#in-peso')?.value;
+    abrirDiscos(ej, escrito ? dePeso(escrito) : ej.sug.peso);
+  },
 
   saltarDescanso: () => { timer.parar(); pintarSesion(); },
   cerrarAviso: () => { const slot = ctx.view.querySelector('#timer-slot'); if (slot) slot.innerHTML = ''; },
@@ -536,8 +558,8 @@ function editarSerie(i) {
     title: t('Serie {n}', { n: i + 1 }),
     body: `
       <div class="row">
-        <div class="field grow"><label>${t('Peso')}</label>
-          <input class="input num" id="ed-peso" type="number" inputmode="decimal" step="0.5" value="${set.peso}"></div>
+        <div class="field grow"><label>${t('Peso ({u})', { u: unidad() })}</label>
+          <input class="input num" id="ed-peso" type="number" inputmode="decimal" step="any" value="${aPeso(set.peso)}"></div>
         <div class="field grow"><label>${t('Reps')}</label>
           <input class="input num" id="ed-reps" type="number" inputmode="numeric" value="${set.reps}"></div>
       </div>
@@ -558,7 +580,9 @@ function editarSerie(i) {
     s.el.querySelectorAll('#ed-rir .chip').forEach((c) => c.classList.toggle('on', c === b));
   });
   s.el.querySelector('#ed-ok').onclick = () => {
-    const peso = Number(s.el.querySelector('#ed-peso').value);
+    const campoPeso = s.el.querySelector('#ed-peso').value;
+    // Sin tocarlo se queda el guardado, que es más exacto que el redondeado.
+    const peso = Number(campoPeso) === aPeso(set.peso) ? set.peso : dePeso(campoPeso);
     const reps = Number(s.el.querySelector('#ed-reps').value);
     if (!reps || reps < 1) return toast(t('¿Cuántas reps has hecho?'), 'bad');
     if (peso <= 0 && !esCorporal(ej)) return toast(t('Pon el peso que has movido'), 'bad');
@@ -586,7 +610,7 @@ function fichaEjercicio(ej, ex, s) {
   return `
     <div class="card ficha">
       <div class="ficha-media" data-act="comoSeHace">
-        ${ex ? `<img src="${gifDe(ex)}" alt="" onerror="this.src='${imagenDe(ex)}';this.onerror=null">` : ''}
+        ${ex?.gif ? `<img src="${gifDe(ex)}" alt="" onerror="this.src='${imagenDe(ex)}';this.onerror=null">` : SIN_FOTO}
         <span class="ficha-num mono">${String(s.idx + 1).padStart(2, '0')}<i>/${String(s.ejercicios.length).padStart(2, '0')}</i></span>
       </div>
       <div class="ficha-body">
@@ -605,6 +629,11 @@ function fichaEjercicio(ej, ex, s) {
             ${t('Cambiar')}
           </button>
         </div>
+        <div class="row" style="gap:6px;margin-top:6px">
+          <button class="btn sm quiet grow" data-act="nota">${t('Nota')}</button>
+          ${esCorporal(ej) ? '' : `<button class="btn sm quiet grow" data-act="discos">${/barbell/.test(ej.equipment || '') ? t('Calentar y discos') : t('Calentar')}</button>`}
+        </div>
+        ${S.notas[ej.exId] ? `<p class="nota-ej">${esc(S.notas[ej.exId])}</p>` : ''}
       </div>
     </div>`;
 }
@@ -618,7 +647,7 @@ function cambiarEjercicioSheet() {
 
   const item = (o) => `
     <button class="list-item" data-id="${o.id}">
-      <img class="thumb" src="${gifDe(o)}" alt="" loading="lazy" onerror="this.className='thumb ph'">
+      ${miniatura(o)}
       <div class="body">
         <b class="truncate">${esc(o.name)}</b>
         <small>${esc(tTarget(o.target))} · ${esc(tEquipo(o.equipment))}</small>
@@ -630,7 +659,8 @@ function cambiarEjercicioSheet() {
     body: `
       <p class="muted small">${t('Todos trabajan lo mismo: {m}.', { m: esc(tTarget(ex.target)) })}</p>
       <input class="input" id="bus" placeholder="${t('O busca otro ejercicio…')}" style="margin-bottom:12px">
-      <div id="lista" class="stack" style="gap:8px">${alts.map(item).join('')}</div>`,
+      <div id="lista" class="stack" style="gap:8px">${alts.map(item).join('')}</div>
+      <button class="btn ghost block mt" id="crear-ej">${t('¿No está? Crear ejercicio')}</button>`,
   });
 
   hoja.el.querySelector('#bus').addEventListener('input', (e) => {
@@ -641,14 +671,44 @@ function cambiarEjercicioSheet() {
 
   hoja.el.querySelector('#lista').addEventListener('click', (e) => {
     const b = e.target.closest('[data-id]');
-    if (!b) return;
-    const nuevoConfig = cambiarEjercicio(ej, b.dataset.id);
+    if (b) elegir(b.dataset.id);
+  });
+  hoja.el.querySelector('#crear-ej').onclick = () => hojaEjercicio({
+    nombre: hoja.el.querySelector('#bus').value.trim(),
+    alGuardar: (nuevo) => nuevo && elegir(nuevo.id),
+  });
+
+  function elegir(id) {
+    const nuevoConfig = cambiarEjercicio(ej, id);
     Object.assign(ej, nuevoConfig, { sug: sugerencia(nuevoConfig, historial(nuevoConfig.exId)), sets: ej.sets });
     guardar();
     hoja.close();
     pintarSesion();
     toast(t('Ejercicio cambiado'));
+  }
+}
+
+/** Un apunte por ejercicio (altura del asiento, agarre…) que sale siempre que toque. */
+function hojaNota() {
+  const ej = S.sesionActiva.ejercicios[S.sesionActiva.idx];
+  const hoja = sheet({
+    title: t('Nota'),
+    body: `
+      <p class="muted small">${t('La verás cada vez que hagas este ejercicio.')}</p>
+      <textarea class="input" id="nota" rows="3" maxlength="300" placeholder="${t('Por ejemplo: asiento en el 4')}" style="padding:12px;resize:none">${esc(S.notas[ej.exId] || '')}</textarea>
+      <button class="btn primary block mt" id="nota-ok">${t('Guardar')}</button>`,
   });
+  hoja.el.querySelector('#nota-ok').onclick = () => {
+    const texto = hoja.el.querySelector('#nota').value.trim();
+    if (texto) S.notas[ej.exId] = texto; else delete S.notas[ej.exId];
+    // Lo que hubiera escrito en la serie sin guardar no se puede perder.
+    const peso = $('#in-peso')?.value;
+    const reps = $('#in-reps')?.value;
+    guardar();
+    hoja.close();
+    pintarSesion();
+    if ($('#in-peso')) { $('#in-peso').value = peso; $('#in-reps').value = reps; }
+  };
 }
 
 /* ---------- Temporizador ---------- */
@@ -773,7 +833,7 @@ async function terminarSesion({ pedirConfirmacion = true } = {}) {
   const hechos = sesion.ejercicios.length;
   const aproximado = sesion.ejercicios.some((e) => e.sets.some((x) => x.estimado));
 
-  sheet({
+  const hoja = sheet({
     title: t('¡Entreno hecho!'),
     body: `
       <div class="stat-grid">
@@ -782,7 +842,7 @@ async function terminarSesion({ pedirConfirmacion = true } = {}) {
         <div class="stat"><b>${duracion(sesion.duracion)}</b><span>${t('duración')}</span></div>
       </div>
       ${tonelaje > 0
-    ? `<p class="tiny faint center" style="margin-top:10px">${aproximado ? '≈ ' : ''}${Math.round(tonelaje).toLocaleString(locale())} ${t('kg movidos')}${aproximado ? t(', por lo que anotaste a ojo') : ''}</p>`
+    ? `<p class="tiny faint center" style="margin-top:10px">${aproximado ? '≈ ' : ''}${Math.round(aPeso(tonelaje)).toLocaleString(locale())} ${t('{u} movidos', { u: unidad() })}${aproximado ? t(', por lo que anotaste a ojo') : ''}</p>`
     : ''}
       ${records.length ? `
         <div class="card accent mt">
@@ -791,7 +851,9 @@ async function terminarSesion({ pedirConfirmacion = true } = {}) {
         </div>` : ''}
       <p class="muted small mt">${enCalibracion()
     ? t('Descansa y vuelve cuando toque.')
-    : t('La próxima vez ya tendrás puesto el peso que te toca.')}</p>`,
+    : t('La próxima vez ya tendrás puesto el peso que te toca.')}</p>
+      <button class="btn ghost block" data-compartir>${t('Compartir como imagen')}</button>`,
   });
+  hoja.el.querySelector('[data-compartir]').onclick = () => compartirSesion(sesion);
   ctx.ir('/hoy');
 }

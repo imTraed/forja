@@ -1,9 +1,11 @@
 /* Rutinas: generador automático y constructor manual sobre el catálogo. */
 import { S, guardar, uid, guardarRutina, borrarRutina, rutinaActiva, MAX_SERIES } from '../store.js';
 import { acts, on, esc, toast, sheet, confirmar } from '../lib/ui.js';
-import { cargar as cargarCatalogo, buscar, gifDe, ejercicio } from '../data/catalog.js';
+import { cargar as cargarCatalogo, buscar, miniatura, ejercicio } from '../data/catalog.js';
 import { nombreDe } from '../data/catalog.js';
 import { tTarget, tEquipo, equiposDisponibles, grupoDe } from '../data/i18n.js';
+import { hojaEjercicio } from '../lib/propio.js';
+import { verEjercicio } from '../lib/ejercicio.js';
 import { rutinaVacia, configDeEjercicio } from '../engine/generator.js';
 import { t, tn, locale } from '../lib/idioma.js';
 
@@ -50,6 +52,7 @@ function listado() {
       <button class="btn primary block lg" data-act="generar">${t('Hazme una rutina')}</button>
       <button class="btn ghost block" data-act="copiar">${t('Copiar la que ya hago')}</button>
       <button class="btn quiet block" data-act="vacia">${t('Hacerla yo')}</button>
+      <button class="btn quiet block" data-act="explorar">${t('Ver todos los ejercicios')}</button>
     </div>`;
 
   acts(ctx.view, {
@@ -63,6 +66,9 @@ function listado() {
     },
     generar: () => ctx.ir('/crear'),
     copiar: () => ctx.ir('/wizard'),
+    explorar: () => {
+      const refrescar = buscadorEjercicios((ex) => verEjercicio(ex.id, () => refrescar()), { titulo: t('Ejercicios'), seguir: true });
+    },
     vacia: () => {
       const r = rutinaVacia();
       guardarRutina(r);
@@ -148,7 +154,7 @@ function editorDia(rid, did) {
     return `
         <div class="card" style="margin:0;padding:12px">
           <div class="row" style="gap:11px;align-items:flex-start">
-            <img class="thumb" src="${gifDe(ex)}" alt="" loading="lazy" onerror="this.className='thumb ph'">
+            ${miniatura(ex)}
             <div class="body" style="min-width:0;flex:1">
               <b class="truncate" style="display:block">${esc(nombreDe(e))}</b>
               <small class="faint">${esc(tTarget(e.target))} · ${esc(tEquipo(e.equipment))}</small>
@@ -225,7 +231,7 @@ function editorDia(rid, did) {
 
 /* ---------- Buscador del catálogo ---------- */
 
-export function buscadorEjercicios(alElegir) {
+export function buscadorEjercicios(alElegir, { titulo = t('Añadir ejercicio'), seguir = false } = {}) {
   const equipos = equiposDisponibles(S.perfil?.categorias || []);
   let soloMio = true;
   let grupo = null;
@@ -238,7 +244,7 @@ export function buscadorEjercicios(alElegir) {
 
   const item = (o) => `
     <button class="list-item" data-id="${o.id}">
-      <img class="thumb" src="${gifDe(o)}" alt="" loading="lazy" onerror="this.className='thumb ph'">
+      ${miniatura(o)}
       <div class="body">
         <b class="truncate" style="display:block">${esc(o.name)}</b>
         <small>${esc(tTarget(o.target))} · ${esc(tEquipo(o.equipment))}</small>
@@ -246,7 +252,7 @@ export function buscadorEjercicios(alElegir) {
     </button>`;
 
   const hoja = sheet({
-    title: t('Añadir ejercicio'),
+    title: titulo,
     body: `
       <input class="input" id="q" placeholder="${t('Buscar entre 1.324 ejercicios…')}" autocomplete="off">
       <div class="chips" style="margin:12px 0" id="grupos">
@@ -257,7 +263,8 @@ export function buscadorEjercicios(alElegir) {
         <span class="small">${t('Solo con mi material')}</span>
         <span class="switch-track on" id="filtro-mat"></span>
       </label>
-      <div id="res" class="stack" style="gap:8px;margin-top:10px"></div>`,
+      <div id="res" class="stack" style="gap:8px;margin-top:10px"></div>
+      <button class="btn ghost block mt" id="crear-ej">${t('¿No está? Crear ejercicio')}</button>`,
   });
 
   const q = hoja.el.querySelector('#q');
@@ -289,8 +296,21 @@ export function buscadorEjercicios(alElegir) {
     const b = e.target.closest('[data-id]');
     if (!b) return;
     const ex = ejercicio(b.dataset.id);
-    if (ex) { hoja.close(); alElegir(ex); }
+    if (!ex) return;
+    if (!seguir) hoja.close();
+    alElegir(ex);
+  });
+
+  hoja.el.querySelector('#crear-ej').onclick = () => hojaEjercicio({
+    nombre: q.value.trim(),
+    alGuardar: (ex) => {
+      if (!ex) return;
+      if (seguir) { q.value = ex.name; return refrescar(); }
+      hoja.close();
+      alElegir(ex);
+    },
   });
 
   refrescar();
+  return refrescar;
 }

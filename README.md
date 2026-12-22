@@ -47,7 +47,18 @@ There's no sign-up: you open it and use it. Everything is saved on the device it
 - **Two copies at once.** Every change is saved in `localStorage` and also in IndexedDB. If the browser wipes one of them, the app restores itself from the other when it opens.
 - **Daily snapshots.** It keeps how everything looked at the end of each of the last 7 days. If you delete something by mistake, **Settings → Go back to an earlier day**.
 - **Protected storage.** The app asks the browser not to delete its data on its own (`navigator.storage.persist`). Settings shows whether it's protected.
-- **Moving to a new phone.** **Settings → Export backup** downloads a `.json` file with everything; **Import backup** on the new phone brings it back.
+- **Moving to a new phone.** **Settings → Save a copy** downloads a `.json` file with everything; **Open a copy** on the new phone brings it back.
+
+## What else it does
+
+- **Kilograms or pounds.** When you start, you choose your country and whether you use kg and cm, or pounds, feet and inches. You can switch in Settings and your whole history converts.
+- **Warm-up and plates.** Warm-up sets, and which plates to put on each side of the bar.
+- **Over 1,300 exercises, plus your own.** If one is missing, you create it with a name, muscle and equipment.
+- **Notes per exercise.** Seat height, for example: it shows every time you do it.
+- **Progress.** Workout calendar, weeks in a row, weight, body measurements and your approximate max on each exercise.
+- **Sharing.** Your workout as an image, made on the phone itself.
+- **Water.** One tap per glass.
+- **Help with examples** on every screen.
 
 ## Language
 

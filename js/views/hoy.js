@@ -5,7 +5,7 @@ import {
 import { acts, esc, toast, hoyISO, isoDe } from '../lib/ui.js';
 import { consejosDelDia, informeCalibracionDisponible, generarInformeCalibracion } from '../engine/coach.js';
 import { duracionDe } from '../engine/generator.js';
-import { cargar as cargarCatalogo, ejercicio, imagenDe, gifDe, nombreDe } from '../data/catalog.js';
+import { cargar as cargarCatalogo, ejercicio, imagenDe, gifDe, nombreDe, SIN_FOTO } from '../data/catalog.js';
 import { t, tn, locale } from '../lib/idioma.js';
 import { ofrecerInstalar, instalar } from '../lib/instalar.js';
 import { verEjercicio } from '../lib/ejercicio.js';
@@ -189,7 +189,7 @@ async function ponerImagenes(ctx, primero, lista = []) {
   } catch { return; }
   const ex = ejercicio(primero.exId);
   const heroe = ctx.view.querySelector('[data-heroe]');
-  if (heroe && ex) {
+  if (heroe && ex?.image) {
     // Primero la foto, que pesa poco; la animación la sustituye cuando llega.
     heroe.innerHTML = `<img class="foto-ej" src="${imagenDe(ex)}" alt="" onerror="this.remove()">`;
     const gif = new Image();
@@ -200,7 +200,7 @@ async function ponerImagenes(ctx, primero, lista = []) {
   ctx.view.querySelectorAll('.rejilla button').forEach((b, i) => {
     const e = ejercicio(lista[i]?.exId);
     if (!e) return;
-    b.querySelector('.rejilla-img').innerHTML = `<img class="foto-ej" src="${imagenDe(e)}" alt="" loading="lazy" onerror="this.remove()">`;
+    b.querySelector('.rejilla-img').innerHTML = e.image ? `<img class="foto-ej" src="${imagenDe(e)}" alt="" loading="lazy" onerror="this.remove()">` : SIN_FOTO;
     b.querySelector('b').textContent = nombreDe(lista[i]);
   });
 }

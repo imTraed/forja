@@ -14,11 +14,14 @@ import { t } from '../lib/idioma.js';
 import { nombreDe } from '../data/catalog.js';
 import { familiaEquipo } from '../data/i18n.js';
 import { alPaso, num, kg } from '../lib/ui.js';
+import { enLibras, dePeso } from '../lib/unidades.js';
 
 /** Incremento real de peso para ese material, según los ajustes del usuario. */
 export function incrementoDe(equipment) {
   const familia = familiaEquipo(equipment);
-  return S.ajustes.incrementos[familia] ?? S.ajustes.incrementos.otro ?? 2.5;
+  // En libras los discos son otros: se sube de 5 en 5 lb, no de 2,5 en 2,5 kg.
+  const tabla = enLibras() ? S.ajustes.incrementosLb : S.ajustes.incrementos;
+  return dePeso(tabla[familia] ?? tabla.otro ?? 2.5);
 }
 
 /** Peso principal de una sesión: el que más series concentra. */

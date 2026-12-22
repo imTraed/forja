@@ -1,8 +1,9 @@
 /* Chequeo semanal del modo lite: cuatro números y sigues teniendo progresión. */
 import { guardarChequeo, rutinaActiva, ultimoChequeo } from '../store.js';
+import { aPeso, dePeso, unidad } from '../lib/unidades.js';
 import { acts, esc, toast, sheet, num, kg, fechaCorta, diasEntre, hoyISO } from '../lib/ui.js';
 import { preguntas, aZonas, comparar } from '../engine/chequeo.js';
-import { cargar as cargarCatalogo, ejercicio, gifDe } from '../data/catalog.js';
+import { cargar as cargarCatalogo, ejercicio, miniatura } from '../data/catalog.js';
 import { nombreDe } from '../data/catalog.js';
 import { tEquipo } from '../data/i18n.js';
 import { t, tn, locale } from '../lib/idioma.js';
@@ -45,7 +46,7 @@ function pintar() {
     return `
         <div class="card" style="margin:0">
           <div class="row" style="gap:12px;align-items:center">
-            <img class="thumb" src="${gifDe(ex)}" alt="" loading="lazy" onerror="this.className='thumb ph'">
+            ${miniatura(ex)}
             <div style="min-width:0;flex:1">
               <div class="eyebrow mb0">${esc(t(p.nombre))}</div>
               <b class="small truncate" style="display:block">${esc(nombreDe(p.ej))}</b>
@@ -54,9 +55,9 @@ function pintar() {
           </div>
           <div class="row" style="gap:8px;margin-top:12px;align-items:center">
             <input class="input num grow respuesta" data-zona="${p.zona}" type="number" inputmode="decimal" step="0.5"
-                   value="${p.ultimo ?? ''}" placeholder="—"
+                   value="${aPeso(p.ultimo) ?? ''}" placeholder="—"
                    style="min-height:54px;font-size:1.25rem;text-align:center">
-            <span class="muted small" style="flex:none">kg</span>
+            <span class="muted small" style="flex:none">${unidad()}</span>
           </div>
           ${p.ultimo != null
       ? `<p class="tiny faint mb0" style="margin-top:6px">${t('La última vez:')} ${kg(p.ultimo)}${p.fechaUltimo ? ` (${fechaCorta(p.fechaUltimo)})` : ''}</p>`
@@ -75,7 +76,7 @@ function pintar() {
     guardar: () => {
       const valores = {};
       ctx.view.querySelectorAll('.respuesta').forEach((el) => {
-        if (el.value.trim() !== '') valores[el.dataset.zona] = el.value;
+        if (el.value.trim() !== '') valores[el.dataset.zona] = dePeso(el.value);
       });
       const zonas = aZonas(lista, valores);
       if (!zonas.some((z) => z.peso > 0)) return toast(t('Apunta al menos un peso'), 'bad');
@@ -100,7 +101,7 @@ function mostrarResultado(cambios) {
             <div class="row small" style="justify-content:space-between">
               <span class="truncate">${esc(nombreDe(c))}</span>
               <span class="mono" style="color:${c.delta > 0 ? 'var(--ok)' : c.delta < 0 ? 'var(--bad)' : 'var(--faint)'}">
-                ${num(c.antes)} → ${num(c.ahora)} kg${c.delta ? ` (${c.delta > 0 ? '+' : ''}${num(c.delta)})` : ''}
+                ${num(aPeso(c.antes))} → ${kg(c.ahora)}${c.delta ? ` (${c.delta > 0 ? '+' : ''}${num(aPeso(c.delta))})` : ''}
               </span>
             </div>`).join('')}
         </div>

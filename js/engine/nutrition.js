@@ -7,7 +7,7 @@
  * tendencia se ajustan las calorías solas.
  */
 import { S, guardar, pesoActual, tendenciaPeso } from '../store.js';
-import { hoyISO, num } from '../lib/ui.js';
+import { hoyISO, num, kg } from '../lib/ui.js';
 import { t, tn, locale, idioma } from '../lib/idioma.js';
 import { pais } from '../lib/pais.js';
 
@@ -379,26 +379,28 @@ export function revisarAjuste() {
     return { estado: 'reciente', texto: t('Ajusté las calorías hace menos de dos semanas. Dale tiempo antes de tocarlas otra vez.') };
   }
 
-  const t = tendenciaPeso();
-  if (!t) return null;
+  const tendencia = tendenciaPeso();
+  if (!tendencia) return null;
   const [minR, maxR] = OBJETIVOS[perfil.objetivo]?.ritmo ?? [-0.15, 0.15];
-  const ritmo = t.porSemana;
+  const ritmo = tendencia.porSemana;
+  const signo = (n) => `${n > 0 ? '+' : ''}${kg(n)}`;
+  const datos = { x: signo(ritmo), a: signo(minR), b: signo(maxR) };
 
   if (ritmo < minR) {
     return {
       estado: 'subir',
       delta: 120,
-      texto: `Estás perdiendo ${num(Math.abs(ritmo))} kg por semana, más rápido de lo aconsejable (${num(Math.abs(maxR))} kg). Te subo 120 kcal para no perder músculo por el camino.`,
+      texto: t('Tu peso cambia {x} por semana y te conviene entre {a} y {b}. Come 120 calorías más al día.', datos),
     };
   }
   if (ritmo > maxR) {
     return {
       estado: 'bajar',
       delta: -120,
-      texto: `Estás ganando ${num(ritmo)} kg por semana, por encima del objetivo. Te bajo 120 kcal: por encima de ese ritmo lo que se gana es grasa.`,
+      texto: t('Tu peso cambia {x} por semana y te conviene entre {a} y {b}. Come 120 calorías menos al día.', datos),
     };
   }
-  return { estado: 'ok', texto: `Vas a ${num(ritmo)} kg por semana, justo en el ritmo del objetivo. No toco nada.` };
+  return { estado: 'ok', texto: t('Tu peso cambia {x} por semana, justo lo que te conviene. Sigue igual.', datos) };
 }
 
 export function aplicarAjuste(delta, motivo) {

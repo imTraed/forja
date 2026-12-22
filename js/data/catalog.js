@@ -5,6 +5,7 @@
  */
 import { tEquipo, tTarget, familiaEquipo } from './i18n.js';
 import { enIngles, t } from '../lib/idioma.js';
+import { S } from '../store.js';
 import { nombreClaro, nombreIngles } from './nombres.js';
 
 const RAW = 'https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/';
@@ -51,11 +52,27 @@ export function cargar() {
   return cargando;
 }
 
-export const ejercicio = (id) => porId.get(id) || null;
+/** Los creados por el usuario, con la misma forma que los del catálogo. */
+const comoCatalogo = (e) => ({ ...e, nameEs: e.name, bodyPart: '', secondary: [], steps: [], gif: '', image: '', propio: true });
+const propio = (id) => {
+  const e = S.misEjercicios.find((x) => x.id === id);
+  return e ? comoCatalogo(e) : null;
+};
+
+export const ejercicio = (id) => porId.get(id) || propio(id);
 
 export const media = (ruta) => (ruta ? RAW + ruta : '');
 export const gifDe = (ex) => media(ex?.gif);
 export const imagenDe = (ex) => media(ex?.image);
+
+/**
+ * Foto pequeña para las listas. Es la fija: pesa 14 veces menos que la
+ * animación, y cuarenta animaciones a la vez dejan sin fuelle a cualquier móvil.
+ */
+export const miniatura = (ex) => (ex?.image
+  ? `<img class="thumb foto-ej" src="${imagenDe(ex)}" alt="" loading="lazy" decoding="async" onerror="this.className='thumb ph'">`
+  : SIN_FOTO);
+export const SIN_FOTO = '<span class="thumb sin-foto"><svg viewBox="0 0 24 24"><path d="M6.5 8v8M17.5 8v8M3.5 10v4M20.5 10v4M6.5 12h11"/></svg></span>';
 
 const sinAcentos = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/gu, '').toLowerCase();
 
@@ -92,22 +109,36 @@ export const esDeFuerza = (ex) => !!ex && !NO_ES_FUERZA.test(ex.nameEs || ex.nam
  * @param {string} o.target       músculo objetivo exacto
  * @param {string} o.bodyPart
  * @param {number} o.limite
+ * @param {boolean} o.propios      incluir los creados por el usuario (siempre salen, tenga el material que tenga)
  */
-export function buscar({ q = '', equipos = null, target = null, bodyPart = null, limite = 60 } = {}) {
+const textos = new Map();   // el texto en el que se busca, ya sin acentos
+function textoDe(ex) {
+  if (ex.propio) return sinAcentos(`${ex.name} ${tTarget(ex.target)} ${tEquipo(ex.equipment)}`);
+  let s = textos.get(ex.id);
+  if (!s) {
+    s = sinAcentos(`${ex.name} ${ex.nameEs || ''} ${ex.target} ${ex.equipment} ${ex.bodyPart} ${tTarget(ex.target)} ${tEquipo(ex.equipment)}`);
+    textos.set(ex.id, s);
+  }
+  return s;
+}
+
+export function buscar({ q = '', equipos = null, target = null, bodyPart = null, limite = 60, propios = true } = {}) {
   if (!cache) return [];
   const términos = sinAcentos(q).split(/\s+/).filter(Boolean);
   const res = [];
-  for (const ex of cache) {
+  const mios = propios ? S.misEjercicios.filter((e) => !e.borrado).map(comoCatalogo) : [];
+  for (const ex of [...mios, ...cache]) {
     if (target && ex.target !== target) continue;
     if (bodyPart && ex.bodyPart !== bodyPart) continue;
-    if (equipos && equipos.size && !equipos.has(ex.equipment)) continue;
+    if (!ex.propio && equipos && equipos.size && !equipos.has(ex.equipment)) continue;
     if (términos.length) {
-      const heno = sinAcentos(`${ex.name} ${ex.nameEs || ''} ${ex.target} ${ex.equipment} ${ex.bodyPart} ${tTarget(ex.target)} ${tEquipo(ex.equipment)}`);
+      const heno = textoDe(ex);
       if (!términos.every((t) => heno.includes(t))) continue;
     }
     res.push(ex);
   }
   res.sort((a, b) => {
+    if (a.propio !== b.propio) return a.propio ? -1 : 1;
     if (términos.length) {
       const ea = sinAcentos(a.name).startsWith(términos[0]) ? 1 : 0;
       const eb = sinAcentos(b.name).startsWith(términos[0]) ? 1 : 0;
@@ -130,11 +161,11 @@ export function porNombre(nombre) {
  */
 export function alternativas(ex, equipos = null, limite = 8) {
   if (!cache || !ex) return [];
-  return cache
+  const mios = S.misEjercicios.filter((e) => !e.borrado && e.id !== ex.id && e.target === ex.target).map(comoCatalogo);
+  return [...mios, ...cache
     .filter((o) => o.id !== ex.id && o.target === ex.target && o.equipment !== ex.equipment
       && esDeFuerza(o) && (!equipos || !equipos.size || equipos.has(o.equipment)))
-    .sort((a, b) => calidad(b) - calidad(a))
-    .slice(0, limite);
+    .sort((a, b) => calidad(b) - calidad(a))].slice(0, limite);
 }
 
 /**

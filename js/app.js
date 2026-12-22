@@ -68,6 +68,7 @@ async function pintar() {
     view.scrollTop = 0;
     window.scrollTo(0, 0);
     await vista.render({ view, ir, params: partes.slice(1) });
+    if (mio === turno) ponerPista();
   } catch (e) {
     console.error(e);
     view.innerHTML = `<div class="card"><h3>${t('Algo ha fallado')}</h3><p class="muted small">${e.message}</p></div>`;
@@ -110,7 +111,17 @@ async function recuperarSiHaceFalta() {
   }
 }
 
-$('#ayuda').addEventListener('click', () => import('./lib/guia.js').then((g) => g.abrirGuia()));
+/** De qué pantalla es la ayuda: entrenando no es la misma que antes de empezar. */
+function claveAyuda() {
+  const nombre = partesDeRuta()[0] || 'hoy';
+  if (nombre === 'entreno' && S.sesionActiva) return S.sesionActiva.modo === 'simple' ? 'sesionFacil' : 'sesion';
+  return VISTAS[nombre] ? nombre : 'hoy';
+}
+const conAyuda = () => import('./lib/ayuda.js');
+const ponerPista = () => conAyuda().then((a) => S.perfil && a.ponerPista(claveAyuda())).catch(() => null);
+
+$('#ayuda').addEventListener('click', () => conAyuda().then((a) => a.abrirAyuda(claveAyuda())));
+window.addEventListener('forja:pantalla', ponerPista);
 
 /** Las pestañas vienen en el HTML en español; se traducen una vez al arrancar. */
 function traducirPestanas() {
@@ -132,7 +143,10 @@ async function arrancar() {
   setTimeout(() => boot.remove(), 200);
 
   // Con la primera pantalla ya puesta, se traen las demás.
-  setTimeout(() => Object.values(VISTAS).forEach((traer) => traer().catch(() => null)), 600);
+  setTimeout(() => {
+    Object.values(VISTAS).forEach((traer) => traer().catch(() => null));
+    import('./lib/buscarComida.js').then((b) => b.cargarComidas()).catch(() => null);
+  }, 600);
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     try {

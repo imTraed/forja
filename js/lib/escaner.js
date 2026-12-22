@@ -114,7 +114,7 @@ export async function escanear(video, alLeer, alFallar, alAvisar) {
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+      video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
       audio: false,
     });
   } catch (e) {
@@ -178,10 +178,33 @@ export async function escanear(video, alLeer, alFallar, alAvisar) {
 
   try {
     const ZXing = await cargarZxing();
-    lector = new ZXing.BrowserMultiFormatReader();
-    lector.decodeFromVideoElement(video, (resultado) => {
-      if (resultado) acertar(resultado.getText());
-    });
+    // El código puede venir girado: TRY_HARDER también lo busca en vertical.
+    const F = ZXing.BarcodeFormat;
+    const pistas = new Map([
+      [ZXing.DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.QR_CODE]],
+      [ZXing.DecodeHintType.TRY_HARDER, true],
+    ]);
+    lector = new ZXing.MultiFormatReader();
+    lector.setHints(pistas);
+
+    // Se lee solo el cuadrado central, que es lo que se encuadra: menos
+    // píxeles que mirar y nada de lo que haya alrededor.
+    const lienzo = document.createElement('canvas');
+    const pincel = lienzo.getContext('2d', { willReadFrequently: true });
+    const mirar = () => {
+      if (!vivo) return;
+      const lado = Math.min(video.videoWidth, video.videoHeight);
+      if (lado) {
+        lienzo.width = lienzo.height = Math.min(lado, 900);
+        pincel.drawImage(video, (video.videoWidth - lado) / 2, (video.videoHeight - lado) / 2, lado, lado, 0, 0, lienzo.width, lienzo.height);
+        try {
+          const luz = new ZXing.HTMLCanvasElementLuminanceSource(lienzo);
+          acertar(lector.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(luz))).getText());
+        } catch { /* nada legible en este fotograma: se mira el siguiente */ }
+      }
+      if (vivo) setTimeout(mirar, 120);
+    };
+    mirar();
   } catch (e) {
     parar();
     alFallar?.(e);

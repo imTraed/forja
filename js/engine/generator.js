@@ -21,7 +21,7 @@ export function resolverPatron(patron, equipos, usados = new Set()) {
   // Respaldo: el mejor del músculo con tu material. Si lo único que hay son
   // variantes raras o cosas que no son fuerza, mejor saltarse el patrón que
   // meter en la rutina un ejercicio que no tiene sentido.
-  const candidatos = buscar({ target: patron.target, equipos, limite: 80 })
+  const candidatos = buscar({ target: patron.target, equipos, limite: 80, propios: false })
     .filter((ex) => esDeFuerza(ex) && calidad(ex) > -5
       // Sin material, lo de espalda y bíceps son dominadas y muscle-ups: ni
       // todo el mundo puede ni en casa hay barra. Las buenas ya van en `pref`.

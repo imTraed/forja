@@ -9,6 +9,9 @@ import {
   volumenSemanal, tonelajeSemanal, informeSemanal, informeCalibracionDisponible,
   generarInformeCalibracion, gruposFlojos,
 } from '../engine/coach.js';
+import { aPeso, dePeso, unidad, enLibras, alturaTexto, alturaHTML, leerAltura } from '../lib/unidades.js';
+import { bloqueCalendario, moverMes, bloqueMedidas, hojaMedidas, verMedida } from '../lib/cuerpo.js';
+import { compartirSesion } from '../lib/compartir.js';
 import { marcas, diagnostico } from '../engine/progression.js';
 import { VOLUMEN_OBJETIVO } from '../data/i18n.js';
 import { cargar as cargarCatalogo, ejercicio } from '../data/catalog.js';
@@ -35,6 +38,7 @@ export async function render(c) {
       </div>
       <div class="mt"></div>
       ${bloquePeso()}
+      ${bloqueMedidas()}
     ` : `
       ${informeCalibracionDisponible() ? `
         <button class="card accent glow" data-act="generarInforme" style="width:100%;text-align:left">
@@ -44,7 +48,9 @@ export async function render(c) {
         </button>` : ''}
 
       ${bloqueResumen(sem)}
+      ${bloqueCalendario()}
       ${bloquePeso()}
+      ${bloqueMedidas()}
       ${bloqueEjercicios(ejercicios)}
       ${bloqueHistorial()}
       ${bloqueInformes()}
@@ -62,9 +68,15 @@ export async function render(c) {
     verInforme: (n) => verInforme(n.dataset.id),
     verSesion: (n) => detalleSesion(n.dataset.id),
     ajustes: () => ctx.ir('/ajustes'),
+    mes: (n) => {
+      moverMes(Number(n.dataset.d));
+      n.closest('.card').outerHTML = bloqueCalendario();
+    },
+    medirme: () => hojaMedidas(() => render(ctx)),
+    verMedida: (n) => verMedida(n.dataset.id, grafica),
     editarPerfil: () => editarPerfil(),
     guardarPeso: () => {
-      const v = Number(ctx.view.querySelector('#peso-hoy').value);
+      const v = dePeso(ctx.view.querySelector('#peso-hoy').value);
       if (!v || v < 25 || v > 300) return toast(t('Ese peso no cuadra'), 'bad');
       registrarPeso(v);
       toast(t('Peso guardado'), 'ok');
@@ -85,7 +97,7 @@ function bloquePerfil() {
       </div>
       <div class="stat-grid" style="grid-template-columns: 1fr 1fr">
         <div class="stat"><b>${p.edad || '—'}</b><span>${t('años')}</span></div>
-        <div class="stat"><b>${p.altura || '—'}</b><span>cm</span></div>
+        <div class="stat"><b>${alturaTexto(p.altura)}</b><span>${t('altura')}</span></div>
         <div class="stat" style="grid-column: 1 / -1">
           <b class="texto">${esc(METAS.find((m) => m.valor === metaDe(p))?.texto || '')}</b>
           <span>${t('objetivo')}</span>
@@ -103,12 +115,12 @@ function bloquePeso() {
   let formPeso = hoy
     ? `<p class="muted small mb0">${t('Ya te has pesado hoy:')} <b>${kg(hoy.kg)}</b>${t('. Si te vuelves a pesar, se sustituye.')}</p>
        <div class="row mt">
-         <input class="input num grow" id="peso-hoy" type="number" inputmode="decimal" step="0.1" value="${hoy.kg}">
+         <input class="input num grow" id="peso-hoy" type="number" inputmode="decimal" step="0.1" value="${aPeso(hoy.kg)}">
          <button class="btn ghost" data-act="guardarPeso">${t('Actualizar')}</button>
        </div>`
     : `<p class="muted small">${t('Mejor por la mañana, antes de desayunar.')}</p>
        <div class="row">
-         <input class="input num grow" id="peso-hoy" type="number" inputmode="decimal" step="0.1" placeholder="${actual ?? 75}">
+         <input class="input num grow" id="peso-hoy" type="number" inputmode="decimal" step="0.1" placeholder="${aPeso(actual ?? 75)}">
          <button class="btn primary" data-act="guardarPeso">${t('Guardar')}</button>
        </div>`;
 
@@ -118,9 +130,9 @@ function bloquePeso() {
       <div style="margin-top:16px; border-top: 1px solid var(--border); padding-top: 16px;">
         <div class="row" style="justify-content:space-between; margin-bottom:8px">
           <span class="eyebrow mb0">${t('Evolución')}</span>
-          ${tend ? `<span class="tag ${tend.porSemana > 0 ? 'ok' : 'warn'}">${tend.porSemana > 0 ? '+' : ''}${t('{n} kg por semana', { n: num(tend.porSemana) })}</span>` : ''}
+          ${tend ? `<span class="tag ${tend.porSemana > 0 ? 'ok' : 'warn'}">${tend.porSemana > 0 ? '+' : ''}${t('{x} por semana', { x: kg(tend.porSemana) })}</span>` : ''}
         </div>
-        ${grafica(puntos.map((p) => ({ x: p.fecha, y: p.kg })), 'kg')}
+        ${grafica(puntos.map((p) => ({ x: p.fecha, y: aPeso(p.kg) })), unidad())}
       </div>`;
   }
 
@@ -143,7 +155,7 @@ function bloqueResumen(sem) {
     <div class="stat-grid">
       <div class="stat hi"><b>${estaSemana.length}</b><span>${t('entrenos esta semana')}</span></div>
       <div class="stat"><b>${totalSeries}</b><span>${t('series')}</span></div>
-      ${ton > 0 ? `<div class="stat"><b>${ton >= 1000 ? `${num(ton / 1000)}t` : Math.round(ton)}</b><span>${t('kg movidos')}</span></div>` : ''}
+      ${ton > 0 ? `<div class="stat"><b>${aPeso(ton) >= 1000 ? `${num(aPeso(ton) / 1000)}${enLibras() ? 'k' : 't'}` : Math.round(aPeso(ton))}</b><span>${t('{u} movidos', { u: unidad() })}</span></div>` : ''}
     </div>`;
 }
 
@@ -294,10 +306,7 @@ function editarPerfil() {
         <label>${t('Edad (años)')}</label>
         <input class="input num" id="ed-edad" type="number" inputmode="numeric" value="${p.edad || ''}">
       </div>
-      <div class="field mt">
-        <label>${t('Altura (cm)')}</label>
-        <input class="input num" id="ed-altura" type="number" inputmode="numeric" value="${p.altura || ''}">
-      </div>
+      ${alturaHTML(p.altura)}
       <div class="field mt">
         <label>${t('Objetivo')}</label>
         <select class="input" id="ed-obj">
@@ -309,7 +318,7 @@ function editarPerfil() {
 
   s.el.querySelector('#ed-ok').onclick = () => {
     S.perfil.edad = Number(s.el.querySelector('#ed-edad').value) || 0;
-    S.perfil.altura = Number(s.el.querySelector('#ed-altura').value) || 0;
+    S.perfil.altura = leerAltura(s.el) || 0;
     ponerMeta(s.el.querySelector('#ed-obj').value);
     s.close();
     render(ctx);
@@ -328,19 +337,19 @@ async function detalleEjercicio(exId) {
     title: ex?.name || t('Ejercicio'),
     body: `
       <div class="stat-grid" style="margin-bottom:14px">
-        <div class="stat hi"><b>${num(m.e1rm)}</b><span>${t('máximo aprox.')}</span></div>
-        <div class="stat"><b>${num(m.pesoMax)}</b><span>${t('peso máx.')}</span></div>
+        <div class="stat hi"><b>${num(aPeso(m.e1rm))}</b><span>${t('máximo aprox.')}</span></div>
+        <div class="stat"><b>${num(aPeso(m.pesoMax))}</b><span>${t('peso máx.')}</span></div>
         <div class="stat"><b>${m.progresoPct > 0 ? '+' : ''}${num(m.progresoPct)}%</b><span>${t('desde el inicio')}</span></div>
       </div>
       ${d.estancado ? `<p class="small" style="color:var(--bad)">${t('Llevas tres entrenos igual en este ejercicio. Prueba a cambiarlo por otro parecido.')}</p>` : ''}
-      ${grafica(h.map((se) => ({ x: se.fecha, y: se.e1rm })), 'kg')}
+      ${grafica(h.map((se) => ({ x: se.fecha, y: aPeso(se.e1rm) })), unidad())}
       <div class="divider"></div>
       <div class="eyebrow">${t('Cada entreno')}</div>
       <div class="stack" style="gap:7px">
         ${h.slice().reverse().slice(0, 12).map((se) => `
           <div class="row small" style="justify-content:space-between">
             <span class="faint">${fechaCorta(se.fecha)}</span>
-            <span class="mono">${se.sets.map((x) => `${num(x.peso)}×${x.reps}`).join(' · ')}</span>
+            <span class="mono">${se.sets.map((x) => `${num(aPeso(x.peso))}×${x.reps}`).join(' · ')}</span>
           </div>`).join('')}
       </div>`,
   });
@@ -361,7 +370,7 @@ function verInforme(id) {
         ${i.ejercicios.slice(0, 12).map((e) => `
           <div class="row small" style="justify-content:space-between">
             <span class="truncate">${esc(nombreDe(e))}</span>
-            <span class="mono" style="color:var(--accent)">${num(e.e1rm)} kg</span>
+            <span class="mono" style="color:var(--accent)">${kg(e.e1rm)}</span>
           </div>`).join('')}
       </div>
       <div class="eyebrow">${t('Series por semana')}</div>
@@ -377,7 +386,7 @@ function verInforme(id) {
 function detalleSesion(id) {
   const s = S.sesiones.find((x) => x.id === id);
   if (!s) return;
-  sheet({
+  const hoja = sheet({
     title: t(s.nombre),
     body: `
       <p class="muted small">${fechaCorta(s.fecha)}${s.duracion ? ` · ${duracion(s.duracion)}` : ''}</p>
@@ -389,10 +398,12 @@ function detalleSesion(id) {
               ${e.sets.map((x, i) => `
                 <div class="row tiny" style="justify-content:space-between">
                   <span class="faint">${t('Serie {n}', { n: i + 1 })}</span>
-                  <span class="mono">${x.peso == null ? t('sin peso anotado') : `${num(x.peso)} kg`} × ${x.reps}${x.estimado ? ` · ${t('aprox.')}` : ''}${x.rir != null ? ` · (${t('podías {n} más', { n: x.rir })})` : ''}</span>
+                  <span class="mono">${x.peso == null ? t('sin peso anotado') : kg(x.peso)} × ${x.reps}${x.estimado ? ` · ${t('aprox.')}` : ''}${x.rir != null ? ` · (${t('podías {n} más', { n: x.rir })})` : ''}</span>
                 </div>`).join('')}
             </div>
           </div>`).join('')}
-      </div>`,
+      </div>
+      <button class="btn ghost block mt" data-compartir>${t('Compartir como imagen')}</button>`,
   });
+  hoja.el.querySelector('[data-compartir]').onclick = () => compartirSesion(s);
 }

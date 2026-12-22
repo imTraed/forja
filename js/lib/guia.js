@@ -6,6 +6,7 @@ import { S, guardar, rutinaActiva, siguienteDia, esLite } from '../store.js';
 import { cargar, ejercicio, gifDe } from '../data/catalog.js';
 import { esc } from './ui.js';
 import { t } from './idioma.js';
+import { unidad, enLibras } from './unidades.js';
 
 const ICONOS = {
   hoy: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/>',
@@ -27,7 +28,7 @@ function pantallas() {
     </div>`;
   const pesos = `
     <div class="stepper" style="margin-bottom:12px">
-      <span class="icon-btn">−</span><span class="input num guia-num">40 kg</span><span class="icon-btn">+</span>
+      <span class="icon-btn">−</span><span class="input num guia-num">${enLibras() ? 90 : 40} ${unidad()}</span><span class="icon-btn">+</span>
     </div>`;
   return [
     {
@@ -58,7 +59,7 @@ function pantallas() {
         + fila('comida', t('Comida'), t('Cuánto y qué comer'))
         + fila('yo', t('Progreso'), t('Ver cómo mejoras')),
       titulo: t('Lo demás está abajo'),
-      texto: t('¿Dudas? Toca Ayuda, arriba a la derecha.'),
+      texto: t('¿Dudas? Toca Ayuda, arriba, en cualquier pantalla.'),
     },
   ];
 }

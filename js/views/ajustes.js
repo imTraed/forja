@@ -7,7 +7,8 @@ import { metasHTML } from '../lib/preguntas.js';
 import { metaDe } from '../data/reps.js';
 import { FACTOR_ACTIVIDAD } from '../engine/nutrition.js';
 import { cargar as cargarCatalogo, ejercicio, gifDe, imagenDe } from '../data/catalog.js';
-import { PAISES, pais } from '../lib/pais.js';
+import { opcionesPais } from '../lib/pais.js';
+import { unidad, enLibras, alturaHTML, leerAltura } from '../lib/unidades.js';
 import { t, tn, locale, IDIOMAS, idioma, cambiarIdioma } from '../lib/idioma.js';
 import { abrirSelectorModo } from '../lib/modo.js';
 import { ofrecerInstalar, instalar } from '../lib/instalar.js';
@@ -36,10 +37,13 @@ function pintar() {
       </div>
       <div class="field" style="margin:14px 0 0"><label for="pais">${t('País, para los alimentos')}</label>
         <select class="input" id="pais">
-          <option value="otro">${t('Otro')}</option>
-          ${Object.entries(PAISES).map(([id, [n]]) => [id, t(n)]).sort((x, y) => x[1].localeCompare(y[1]))
-    .map(([id, n]) => `<option value="${id}" ${pais() === id ? 'selected' : ''}>${n}</option>`).join('')}
+          ${opcionesPais()}
         </select></div>
+      <div class="field" style="margin:14px 0 0"><label>${t('Peso y altura')}</label>
+        <div class="seg">
+          <button class="${unidad() === 'kg' ? 'on' : ''}" data-act="unidades" data-u="kg">${t('kg y cm')}</button>
+          <button class="${unidad() === 'lb' ? 'on' : ''}" data-act="unidades" data-u="lb">${t('lb y pies')}</button>
+        </div></div>
     </div>
 
     ${ofrecerInstalar() ? `
@@ -64,8 +68,7 @@ function pintar() {
       <div class="row">
         <div class="field grow"><label>${t('Edad')}</label>
           <input class="input num" type="number" inputmode="numeric" data-campo="edad" value="${p.edad}"></div>
-        <div class="field grow"><label>${t('Altura (cm)')}</label>
-          <input class="input num" type="number" inputmode="numeric" data-campo="altura" value="${p.altura}"></div>
+        ${alturaHTML(p.altura)}
       </div>
       <div class="field"><label>${t('Objetivo')}</label>
         <select class="input" data-campo="objetivo">
@@ -124,13 +127,13 @@ function pintar() {
     <details class="mas" ${masAbierto ? 'open' : ''}>
       <summary>${t('Más opciones')}</summary>
     <div class="card">
-      <div class="card-head"><h3>${t('Cuánto subir el peso cada vez')}</h3></div>
+      <div class="card-head"><h3>${t('Cuánto subir el peso cada vez')} (${unidad()})</h3></div>
       <p class="muted tiny">${t('Según los discos y mancuernas que haya en tu gimnasio.')}</p>
       ${[['barbell', t('Barra')], ['dumbbell', t('Mancuernas (por mancuerna)')], ['machine', t('Máquinas')], ['cable', t('Poleas')], ['otro', t('Otros')]].map(([k, n]) => `
         <div class="row" style="align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)">
           <span class="small">${n}</span>
           <input class="input num" style="width:100px;min-height:42px;text-align:center" type="number" inputmode="decimal" step="0.5"
-                 data-inc="${k}" value="${a.incrementos[k]}">
+                 data-inc="${k}" value="${(enLibras() ? a.incrementosLb : a.incrementos)[k]}">
         </div>`).join('')}
     </div>
 
@@ -151,7 +154,7 @@ function pintar() {
   ctx.view.querySelector('.mas').addEventListener('toggle', (e) => { masAbierto = e.target.open; });
   pintarProteccion();
   on(ctx.view, 'change', alCambiarCampo);
-  ctx.view.querySelector('#pais').onchange = (e) => { S.ajustes.pais = e.target.value; guardar(); toast(t('Guardado'), 'ok'); };
+  ctx.view.querySelector('#pais').onchange = (e) => { S.ajustes.pais = e.target.value; guardar(); pintar(); toast(t('Guardado'), 'ok'); };
   ctx.view.querySelector('#fichero').addEventListener('change', async (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
@@ -183,6 +186,7 @@ function pintar() {
     fotos: () => abrirFotos(),
     modo: () => abrirSelectorModo(),
     idioma: (b) => cambiarIdioma(b.dataset.id),
+    unidades: (b) => { S.ajustes.unidades = b.dataset.u; guardar(); pintar(); },
     instalar: () => instalar(),
     reiniciar: async () => {
       if (!await confirmar(t('Empezar de cero'), t('Se borra todo y no se puede recuperar. Si quieres conservarlo, guarda antes una copia.'), t('Borrar todo'))) return;
@@ -195,6 +199,11 @@ function pintar() {
 }
 
 function alCambiarCampo(e) {
+  if (e.target.closest('[data-altura]')) {
+    S.perfil.altura = leerAltura(ctx.view) || S.perfil.altura;
+    guardar();
+    return;
+  }
   const campo = e.target.closest('[data-campo]');
   if (campo) {
     if (campo.dataset.campo === 'objetivo') {
@@ -209,7 +218,7 @@ function alCambiarCampo(e) {
   }
   const inc = e.target.closest('[data-inc]');
   if (inc) {
-    S.ajustes.incrementos[inc.dataset.inc] = Math.max(0, Number(inc.value) || 0);
+    S.ajustes[enLibras() ? 'incrementosLb' : 'incrementos'][inc.dataset.inc] = Math.max(0, Number(inc.value) || 0);
     guardar();
     toast(t('Guardado'));
   }
