@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#11100e">
+<meta name="robots" content="noindex">
+<title>404 · FORJA</title>
+<!-- FORJA vive en la raíz en Vercel y en /forja/ en itraed.com. El 404 puede salir
+     en cualquier dirección, así que la base se calcula antes de pedir nada. -->
+<script>document.write('<base href="' + (/^\/forja(\/|$)/.test(location.pathname) ? '/forja/' : '/') + '">');</script>
+<link rel="icon" href="assets/icon.svg?v=2" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  .perdido { min-height: 100dvh; max-width: 480px; margin: 0 auto; padding: calc(24px + var(--safe-t)) 24px calc(24px + var(--safe-b)); display: flex; flex-direction: column; }
+  .perdido main { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .perdido .num { font-family: var(--font-display); font-weight: 800; font-size: clamp(9rem, 48vw, 15rem); line-height: 0.8; color: var(--accent); margin-bottom: 28px; }
+  .perdido h1 { font-size: 2.4rem; margin-bottom: 12px; }
+  .perdido p { color: var(--muted); margin-bottom: 28px; }
+</style>
+</head>
+<body>
+<div class="perdido">
+  <div class="brand">FORJA</div>
+  <main>
+    <div class="num" aria-hidden="true">404</div>
+    <h1 data-en="This page doesn't exist">Esta página no existe</h1>
+    <p data-en="Check the address or go back to the app. Your routines and progress are still saved on this device.">Revisa la dirección o vuelve a la app. Tus rutinas y tu progreso siguen guardados en este dispositivo.</p>
+    <a class="btn primary lg block" href="./" data-en="Open FORJA">Abrir FORJA</a>
+  </main>
+</div>
+<script>
+  // Mismo criterio que js/lib/idioma.js, sin cargar la app entera.
+  let idioma = null;
+  try { idioma = localStorage.getItem('forja.idioma'); } catch {}
+  if (idioma !== 'es' && idioma !== 'en') idioma = (navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en';
+  document.documentElement.lang = idioma;
+  if (idioma === 'en') document.querySelectorAll('[data-en]').forEach((el) => { el.textContent = el.dataset.en; });
+</script>
+</body>
+</html>

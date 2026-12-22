@@ -7,7 +7,7 @@
  * móvil sigue abriendo la versión que ya tenía guardada y los cambios no se
  * ven nunca.
  */
-const SHELL = 'forja-shell-v26';
+const SHELL = 'forja-shell-v27';
 /**
  * Los catálogos pesan 25 veces más que el resto y casi nunca cambian: van en
  * su propia caché para que una versión nueva no obligue a bajarlos otra vez.
@@ -21,6 +21,7 @@ const MEDIA_HOST = 'raw.githubusercontent.com';
 const ARCHIVOS = [
   './',
   'index.html',
+  '404.html',
   'manifest.webmanifest',
   'css/app.css',
   'assets/icon.svg',
@@ -128,6 +129,13 @@ self.addEventListener('fetch', (e) => {
   // Abrir la app no espera a la red: sale lo guardado, al instante. Las
   // versiones nuevas entran por `install`, enteras, y la página se recarga.
   if (request.mode === 'navigate') {
+    // La app solo vive en la raíz. Cualquier otra dirección va a la red, que
+    // contesta con su 404; sin conexión sale el que está guardado.
+    const raiz = new URL('./', self.registration.scope).pathname;
+    if (url.pathname !== raiz && url.pathname !== `${raiz}index.html`) {
+      e.respondWith(fetch(request).catch(() => caches.open(SHELL).then((c) => c.match('404.html')).then((hit) => hit || Response.error())));
+      return;
+    }
     e.respondWith(
       caches.open(SHELL)
         .then((c) => c.match('index.html'))
