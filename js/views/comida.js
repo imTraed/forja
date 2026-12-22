@@ -1,39 +1,50 @@
 /* Comida: objetivos calculados, plan con cantidades y checklist del día. */
 import { S } from '../store.js';
-import { acts, esc, toast, sheet, num, hoyISO } from '../lib/ui.js';
+import { acts, esc, toast, sheet, num, hoyISO, isoDe, fechaCorta } from '../lib/ui.js';
 import {
   cargarAlimentos, alimento, alimentos, objetivos, generarPlan, guardarPlan,
   marcarComida, comidasHechas, ingeridoHoy, revisarAjuste, aplicarAjuste, macrosDe,
   diarioDe, anotarEnDiario, borrarDelDiario, macrosDelDiario,
-  guardarProducto, productoGuardado, misProductos,
+  guardarProducto, productoGuardado, misProductos, borrarProducto,
+  MOMENTOS, momentoDe, momentoEntrada, anotarCalorias, repetirComida,
   OBJETIVOS,
 } from '../engine/nutrition.js';
-import { buscarCodigo, codigoValido, macrosDe as macrosProducto } from '../data/off.js';
+import { buscarCodigo, buscarNombre, codigoValido, macrosDe as macrosProducto } from '../data/off.js';
+import { cargarComidas, buscarEnLista, listaPorGrupos, filtrar } from '../lib/buscarComida.js';
 import { escanear, contextoSeguro, controlValido } from '../lib/escaner.js';
 import { t, tn, locale } from '../lib/idioma.js';
 
 let ctx = null;
+/** Día que se está viendo, y comida a la que va lo siguiente que apuntes. */
+let fecha = hoyISO();
+let momento = null;
 
 export async function render(c) {
   ctx = c;
-  await cargarAlimentos();
+  fecha = hoyISO();
+  await Promise.all([cargarAlimentos(), cargarComidas()]);
   pintar();
 }
 
 function pintar() {
   const obj = objetivos();
   const plan = S.comida.plan;
-  const hecho = comidasHechas();
-  const comido = ingeridoHoy();
+  const esHoy = fecha === hoyISO();
+  const hecho = comidasHechas(fecha);
+  const comido = ingeridoHoy(fecha);
 
   ctx.view.innerHTML = `
     <h2 class="page-title">${t('Comida')}</h2>
-    <p class="page-sub">${t('Para tu objetivo, come unas {n} calorías al día.', { n: obj.kcal })}</p>
+    <div class="dia-nav">
+      <button class="icon-btn" data-act="dia" data-d="-1" aria-label="${t('Día anterior')}">‹</button>
+      <b>${esc(nombreDia())}</b>
+      <button class="icon-btn" data-act="dia" data-d="1" aria-label="${t('Día siguiente')}" ${esHoy ? 'disabled' : ''}>›</button>
+    </div>
 
     ${tarjetaMacros(obj, comido)}
     ${tarjetaDiario()}
 
-    ${plan ? planDelDia(plan, hecho) : `
+    ${!esHoy ? '' : plan ? planDelDia(plan, hecho) : `
       <div class="card accent">
         <h3>${t('¿No sabes qué comer?')}</h3>
         <p class="muted small">${t('Te propongo las comidas del día con sus cantidades. Puedes cambiar lo que no te guste.')}</p>
@@ -68,11 +79,25 @@ function pintar() {
     revisar: () => revisarCalorias(),
     compra: () => listaCompra(),
     detalleComida: (n) => detalleComida(n.dataset.id),
-    escanear: () => abrirEscaner(),
-    despensa: () => abrirDespensa(),
-    crearProducto: () => hojaCrearProducto(),
-    borrarEntrada: (n) => { borrarDelDiario(n.dataset.id); pintar(); },
+    escanear: () => { momento = null; abrirEscaner(); },
+    buscar: (n) => { momento = n.dataset.momento || null; abrirBuscador(); },
+    repetir: (n) => { repetirComida(ayerDe(fecha), fecha, n.dataset.momento); pintar(); toast(t('Anotado'), 'ok'); },
+    editar: (n) => editarEntrada(n.dataset.id),
+    dia: (n) => { fecha = moverDia(fecha, Number(n.dataset.d)); if (fecha > hoyISO()) fecha = hoyISO(); pintar(); },
   });
+}
+
+function moverDia(iso, n) {
+  const d = new Date(`${iso}T12:00:00`);
+  d.setDate(d.getDate() + n);
+  return isoDe(d);
+}
+const ayerDe = (iso) => moverDia(iso, -1);
+
+function nombreDia() {
+  if (fecha === hoyISO()) return t('Hoy');
+  if (fecha === ayerDe(hoyISO())) return t('Ayer');
+  return fechaCorta(fecha);
 }
 
 /* ---------- Bloques ---------- */
@@ -92,8 +117,9 @@ function tarjetaMacros(obj, comido) {
   return `
     <div class="card accent">
       <div class="card-head">
-        <h3>${t('Hoy llevas')}</h3>
-        <span class="tag accent">${Math.round(comido.kcal)} kcal</span>
+        <h3>${comido.kcal <= obj.kcal
+    ? t('Te quedan {n} calorías', { n: Math.round(obj.kcal - comido.kcal) })
+    : t('Te has pasado {n} calorías', { n: Math.round(comido.kcal - obj.kcal) })}</h3>
       </div>
       <div class="stack" style="gap:11px">
         ${fila(t('Calorías'), comido.kcal, obj.kcal, 'kcal')}
@@ -158,40 +184,64 @@ function porcionTexto(a, gramos) {
    Diario: escanear el código de barras y anotar lo que has comido
    ========================================================================== */
 
+const cuantoTexto = (e) => {
+  if (e.gramos == null) return '';
+  if (!e.cuanto || e.cuanto.u === 'g') return `${num(e.gramos)} g`;
+  return `${num(e.cuanto.n)} × ${esc(t(e.cuanto.u))}`;
+};
+
 function tarjetaDiario() {
-  const entradas = diarioDe();
-  const total = macrosDelDiario();
+  const entradas = diarioDe(fecha);
+  const ayer = diarioDe(ayerDe(fecha));
 
   return `
     <div class="card">
-      <div class="card-head">
-        <h3>${t('Lo que he comido')}</h3>
-        ${entradas.length ? `<span class="tag accent">${Math.round(total.kcal)} kcal</span>` : ''}
-      </div>
-
+      <div class="card-head"><h3>${t('Lo que he comido')}</h3></div>
       <div class="row" style="gap:8px">
         <button class="btn primary grow" data-act="escanear">
           <svg viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M7 12h10"/></svg>
           ${t('Escanear')}
         </button>
-        <button class="btn quiet" data-act="despensa">${t('Mis productos')}</button>
+        <button class="btn quiet grow" data-act="buscar">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
+          ${t('Buscar')}
+        </button>
       </div>
 
-      ${entradas.length ? `
-        <div class="stack" style="gap:7px;margin-top:14px">
-          ${entradas.map((e) => `
-            <div class="row small" style="justify-content:space-between;align-items:center;gap:10px">
-              <div style="min-width:0;flex:1">
-                <b class="truncate" style="display:block">${esc(e.nombre)}</b>
-                <small class="faint">${e.gramos} g${e.marca ? ` · ${esc(e.marca)}` : ''} · ${Math.round(e.macros.kcal)} kcal · ${t('{n} g de proteína', { n: Math.round(e.macros.p) })}</small>
-              </div>
-              <button class="icon-btn" data-act="borrarEntrada" data-id="${e.id}" style="flex:none;width:34px;height:34px">×</button>
-            </div>`).join('')}
-        </div>`
-    : `<p class="tiny faint" style="margin:12px 0 0">
-         ${t('Enfoca el código de barras con la cámara y te digo las calorías.')}
-       </p>`}
+      ${MOMENTOS.map((m) => {
+    const suyas = entradas.filter((e) => momentoEntrada(e) === m.id);
+    const deAyer = ayer.filter((e) => momentoEntrada(e) === m.id);
+    const kcal = suyas.reduce((s, e) => s + e.macros.kcal, 0);
+    return `
+        <section class="momento">
+          <div class="momento-cab">
+            <b>${t(m.nombre)}</b>
+            ${suyas.length ? `<span class="mono faint">${Math.round(kcal)} kcal</span>` : ''}
+            <button class="icon-btn" data-act="buscar" data-momento="${m.id}" aria-label="${t('Añadir a {x}', { x: t(m.nombre) })}">+</button>
+          </div>
+          ${suyas.map((e) => `
+            <button class="apunte" data-act="editar" data-id="${esc(e.id)}">
+              <span><b class="truncate">${esc(e.nombre)}</b><small>${[cuantoTexto(e), t('{n} g de proteína', { n: Math.round(e.macros.p) })].filter(Boolean).join(' · ')}</small></span>
+              <span class="mono">${Math.round(e.macros.kcal)}</span>
+            </button>`).join('')}
+          ${!suyas.length && deAyer.length ? `
+            <button class="btn sm quiet" data-act="repetir" data-momento="${m.id}">${t('Repetir lo del día anterior')}</button>` : ''}
+        </section>`;
+  }).join('')}
     </div>`;
+}
+
+/** Tocar algo ya apuntado: cambiar la cantidad o quitarlo. */
+function editarEntrada(id) {
+  const e = diarioDe(fecha).find((x) => x.id === id);
+  if (!e) return;
+  if (e.por100) return hojaCantidad({ ...e, ...e.por100, imagen: '' }, { entrada: e });
+  const hoja = sheet({
+    title: e.nombre,
+    body: `<p class="muted">${Math.round(e.macros.kcal)} kcal</p>
+      <button class="btn danger block" data-quitar>${t('Quitar')}</button>`,
+  });
+  hoja.el.querySelector('[data-quitar]').onclick = () => { borrarDelDiario(id, fecha); hoja.close(); pintar(); };
 }
 
 /** Escáner con la cámara, con la opción de teclear el código si no hay forma. */
@@ -286,23 +336,44 @@ async function resolverCodigo(codigo) {
     body: `<p class="muted small center" style="padding:20px 0">${t('Buscando el código')} <b class="mono">${esc(codigo)}</b>.</p>`,
   });
 
+  let cerrada = false;
+  hoja.el.addEventListener('click', (e) => { if (e.target === hoja.el) cerrada = true; });
   const { estado, producto } = await buscarCodigo(codigo);
+  if (cerrada) return;
   hoja.close();
 
-  if (estado === 'ok') return hojaCantidad(producto, true);
+  if (estado === 'ok') return hojaCantidad(producto, { esNuevo: true });
 
   const motivo = {
-    'no-encontrado': t('No conozco este producto. Añádelo una vez y ya lo tendrás siempre.'),
-    'sin-datos': t('Conozco el producto, pero no sus calorías. Cópialas del envase una vez.'),
+    'no-encontrado': t('Este producto no está en la base de datos. Añádelo una vez y ya lo tendrás siempre.'),
+    'sin-datos': t('Conozco el producto, pero le faltan datos. Complétalos con el envase una vez.'),
     'sin-red': t('No he podido conectarme. Puedes meter los datos a mano ahora y seguir.'),
   }[estado];
 
-  hojaCrearProducto(codigo, motivo);
+  hojaCrearProducto(codigo, motivo, producto);
 }
 
-/** Cuánto te has comido. Se guarda el producto y la cantidad va al diario. */
-function hojaCantidad(producto, esNuevo = false) {
-  const sugerida = producto.racion || 100;
+const chipsMomento = (elegido) => `
+  <div class="field"><label>${t('¿En qué comida?')}</label>
+    <div class="chips">${MOMENTOS.map((m) => `<button class="chip ${m.id === elegido ? 'on' : ''}" data-m="${m.id}">${t(m.nombre)}</button>`).join('')}</div>
+  </div>`;
+
+/** Marca un chip de su grupo y devuelve el elegido. */
+function elegirChip(boton) {
+  boton.parentElement.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === boton));
+}
+
+/**
+ * Cuánto te has comido, en unidades de andar por casa (1 taza, 2 rebanadas) o
+ * en gramos. Sirve para apuntar algo nuevo y para cambiar lo apuntado.
+ */
+function hojaCantidad(producto, { esNuevo = false, entrada = null } = {}) {
+  const medidas = [...(producto.medidas?.length ? producto.medidas : producto.racion ? [['porción', producto.racion]] : []), ['g', 1]];
+  const previa = entrada && (entrada.cuanto || { n: entrada.gramos, u: 'g' });
+  let medida = medidas.find((m) => previa && m[0] === previa.u) || (previa ? medidas.at(-1) : medidas[0]);
+  let cuando = entrada ? momentoEntrada(entrada) : momento || momentoDe(new Date().getHours());
+  const inicial = previa ? (medida[0] === previa.u ? previa.n : entrada.gramos) : medida[0] === 'g' ? 100 : 1;
+
   const hoja = sheet({
     title: producto.nombre,
     body: `
@@ -310,135 +381,270 @@ function hojaCantidad(producto, esNuevo = false) {
         ${producto.imagen ? `<img src="${esc(producto.imagen)}" alt="" style="width:56px;height:56px;object-fit:contain;background:#fff;border-radius:var(--r-sm);flex:none">` : ''}
         <div style="min-width:0">
           ${producto.marca ? `<div class="tiny faint">${esc(producto.marca)}</div>` : ''}
-          <div class="tiny faint">${producto.kcal} kcal · ${t('{n} g de proteína', { n: num(producto.p) })} ${t('por 100 g')}</div>
+          <div class="tiny faint">${num(producto.kcal)} kcal · ${t('{n} g de proteína', { n: num(producto.p) })} ${t('por 100 g')}</div>
+          ${producto.aprox ? `<div class="tiny faint">${t('Valor aproximado: depende de cómo se prepare.')}</div>` : ''}
         </div>
       </div>
 
       <div class="field mt">
-        <label>${t('¿Cuántos gramos?')}</label>
-        <input class="input num" id="gramos" type="number" inputmode="decimal" value="${sugerida}"
-               style="min-height:58px;font-size:1.4rem;text-align:center">
+        <label>${t('¿Cuánto has comido?')}</label>
+        <div class="stepper">
+          <button class="icon-btn" data-paso="-1" aria-label="${t('Menos')}">−</button>
+          <input class="input num" id="cuanto" type="number" inputmode="decimal" min="0" step="any" value="${inicial}" aria-label="${t('Cantidad')}">
+          <button class="icon-btn" data-paso="1" aria-label="${t('Más')}">+</button>
+        </div>
       </div>
       <div class="chips" style="margin-bottom:14px">
-        ${[30, 50, 100, 150, 200, producto.racion].filter((v, i, a) => v && a.indexOf(v) === i)
-    .map((v) => `<button class="chip" data-g="${v}">${v} g</button>`).join('')}
+        ${medidas.map((m, i) => `<button class="chip ${m === medida ? 'on' : ''}" data-medida="${i}">${m[0] === 'g' ? t('gramos') : `${esc(t(m[0]))} (${num(m[1])} g)`}</button>`).join('')}
       </div>
 
-      <div id="previo" class="stat-grid" style="margin-bottom:14px"></div>
-      <button class="btn primary block lg" id="anadir">${t('Añadir a lo que he comido')}</button>
-      ${esNuevo ? `<p class="tiny faint center mt">${t('Queda guardado en Mis productos.')}</p>` : ''}`,
+      <div id="previo" class="stat-grid cuatro" style="margin-bottom:14px"></div>
+      ${chipsMomento(cuando)}
+      <button class="btn primary block lg" id="anadir">${entrada ? t('Guardar') : t('Añadir')}</button>
+      ${entrada ? `<button class="btn quiet block mt" id="quitar">${t('Quitar')}</button>` : ''}
+      ${!entrada && producto.codigo ? `<button class="btn quiet block mt" id="corregir">${t('¿No coincide con el envase? Corregir')}</button>` : ''}
+      ${esNuevo ? `<p class="tiny faint center mt">${t('Se guarda para la próxima vez.')}</p>` : ''}`,
   });
 
-  const campo = hoja.el.querySelector('#gramos');
-  const previo = hoja.el.querySelector('#previo');
+  const campo = hoja.el.querySelector('#cuanto');
+  const gramos = () => (Number(campo.value) || 0) * medida[1];
   const refrescar = () => {
-    const m = macrosProducto(producto, campo.value);
-    previo.innerHTML = `
+    const m = macrosProducto(producto, gramos());
+    hoja.el.querySelector('#previo').innerHTML = `
       <div class="stat hi"><b>${Math.round(m.kcal)}</b><span>${t('kcal')}</span></div>
       <div class="stat"><b>${Math.round(m.p)}</b><span>${t('proteína')}</span></div>
-      <div class="stat"><b>${Math.round(m.c)}</b><span>${t('carbos')}</span></div>`;
+      <div class="stat"><b>${Math.round(m.c)}</b><span>${t('carbos')}</span></div>
+      <div class="stat"><b>${Math.round(m.g)}</b><span>${t('grasas')}</span></div>`;
   };
 
   campo.addEventListener('input', refrescar);
+  campo.addEventListener('focus', () => campo.select());
   hoja.el.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-g]');
-    if (b) { campo.value = b.dataset.g; refrescar(); }
+    const paso = e.target.closest('[data-paso]');
+    if (paso) {
+      const salto = medida[0] === 'g' ? 10 : 0.5;
+      campo.value = Math.max(salto, Math.round(((Number(campo.value) || 0) + salto * Number(paso.dataset.paso)) * 10) / 10);
+      refrescar();
+    }
+    const nueva = e.target.closest('[data-medida]');
+    if (nueva) {
+      medida = medidas[Number(nueva.dataset.medida)];
+      campo.value = medida[0] === 'g' ? 100 : 1;
+      elegirChip(nueva);
+      refrescar();
+    }
+    const m = e.target.closest('[data-m]');
+    if (m) { cuando = m.dataset.m; elegirChip(m); }
   });
   hoja.el.querySelector('#anadir').onclick = () => {
-    const g = Number(campo.value);
-    if (!g || g <= 0) return toast(t('¿Cuántos gramos?'), 'bad');
-    guardarProducto(producto);
-    anotarEnDiario(producto, g);
+    const g = gramos();
+    if (!(g > 0)) return toast(t('¿Cuánto has comido?'), 'bad');
+    if (!entrada) {
+      const { texto, grupo, ...limpio } = producto;
+      guardarProducto(limpio);
+    }
+    anotarEnDiario(producto, g, { fecha, momento: cuando, cuanto: { n: Number(campo.value), u: medida[0] }, id: entrada?.id });
     hoja.close();
     pintar();
-    toast(t('Anotado'), 'ok');
+    toast(entrada ? t('Guardado') : t('Anotado'), 'ok');
   };
+  const corregir = hoja.el.querySelector('#corregir');
+  if (corregir) corregir.onclick = () => { hoja.close(); hojaCrearProducto(producto.codigo, t('Copia los datos del envase. Se quedan guardados para la próxima vez.'), producto); };
+  const quitar = hoja.el.querySelector('#quitar');
+  if (quitar) quitar.onclick = () => { borrarDelDiario(entrada.id, fecha); hoja.close(); pintar(); };
   refrescar();
 }
 
-/** Para lo que Open Food Facts no tiene, que en Ecuador es casi todo lo local. */
-function hojaCrearProducto(codigo = null, explicacion = null) {
+/**
+ * Para lo que la base no tiene, que en Ecuador es casi todo lo local. Muchos
+ * envases solo traen la tabla por porción, así que se puede copiar tal cual y
+ * la app hace la cuenta. `previo` trae lo que ya se sepa del producto.
+ */
+function hojaCrearProducto(codigo = null, explicacion = null, previo = null) {
+  let porPorcion = !previo || ['kcal', 'p', 'c', 'g'].every((k) => previo[k] == null);
+  const v = (x) => (x == null ? '' : esc(x));
+  const campo = (id, nombre, valor) => `
+    <div class="field grow"><label for="${id}">${nombre}</label>
+      <input class="input num" id="${id}" type="number" inputmode="decimal" min="0" step="any" value="${v(valor)}"></div>`;
+
   const hoja = sheet({
     title: t('Crear producto'),
     body: `
       ${explicacion ? `<p class="muted small">${esc(explicacion)}</p>` : ''}
-      <p class="tiny faint">${t('Copia los valores del envase, en la columna de')} <b>${t('por 100 g')}</b>.</p>
-      <div class="field"><label>${t('Nombre')}</label>
-        <input class="input" id="np" placeholder="${t('Atún en lata La Real')}"></div>
-      <div class="row">
-        <div class="field grow"><label>${t('Calorías')}</label>
-          <input class="input num" id="nk" type="number" inputmode="decimal" placeholder="120"></div>
-        <div class="field grow"><label>${t('Proteína (g)')}</label>
-          <input class="input num" id="npr" type="number" inputmode="decimal" placeholder="24"></div>
-      </div>
-      <div class="row">
-        <div class="field grow"><label>${t('Carbos (g)')}</label>
-          <input class="input num" id="nc" type="number" inputmode="decimal" placeholder="0"></div>
-        <div class="field grow"><label>${t('Grasas (g)')}</label>
-          <input class="input num" id="ng" type="number" inputmode="decimal" placeholder="1"></div>
-      </div>
+      <div class="field"><label for="np">${t('Nombre')}</label>
+        <input class="input" id="np" value="${v(previo?.nombre)}" placeholder="${t('Por ejemplo: galletas de avena')}"></div>
+      <div class="field"><label>${t('Los datos del envase son')}</label>
+        <div class="chips">
+          <button class="chip ${porPorcion ? 'on' : ''}" data-por="porcion">${t('Por porción')}</button>
+          <button class="chip ${porPorcion ? '' : 'on'}" data-por="100">${t('Por 100 g')}</button>
+        </div></div>
+      <div id="npor" ${porPorcion ? '' : 'hidden'}>${campo('ng1', t('Una porción pesa (g o ml)'), previo?.racion)}</div>
+      <div class="row">${campo('nk', t('Calorías (kcal)'), previo?.kcal)}${campo('npr', t('Proteína (g)'), previo?.p)}</div>
+      <div class="row">${campo('nc', t('Carbos (g)'), previo?.c)}${campo('ng', t('Grasas (g)'), previo?.g)}</div>
       <button class="btn primary block lg" id="ncrear">${t('Guardar producto')}</button>`,
   });
+  const el = (id) => hoja.el.querySelector(id);
+  let avisado = false;
 
-  hoja.el.querySelector('#ncrear').onclick = () => {
-    const val = (id) => Number(hoja.el.querySelector(id).value);
-    const nombre = hoja.el.querySelector('#np').value.trim();
+  hoja.el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-por]');
+    if (!b) return;
+    porPorcion = b.dataset.por === 'porcion';
+    el('#npor').hidden = !porPorcion;
+    elegirChip(b);
+  });
+
+  el('#ncrear').onclick = () => {
+    const val = (id) => Math.max(0, Number(el(id).value) || 0);
+    const nombre = el('#np').value.trim();
     if (!nombre) return toast(t('Ponle un nombre'), 'bad');
-    const kcal = val('#nk');
-    if (!kcal || kcal < 0) return toast(t('Faltan las calorías por 100 g'), 'bad');
+    if (el('#nk').value === '') return toast(t('Faltan las calorías'), 'bad');
+    const porcion = val('#ng1');
+    if (porPorcion && !porcion) return toast(t('¿Cuánto pesa una porción?'), 'bad');
 
+    const k = porPorcion ? 100 / porcion : 1;
+    const a100 = (id) => Math.round(val(id) * k * 10) / 10;
     const producto = {
       codigo,
       nombre,
-      marca: '',
-      imagen: '',
-      kcal,
-      p: val('#npr') || 0,
-      c: val('#nc') || 0,
-      g: val('#ng') || 0,
-      racion: null,
+      marca: previo?.marca || '',
+      imagen: previo?.imagen || '',
+      kcal: Math.round(val('#nk') * k),
+      p: a100('#npr'),
+      c: a100('#nc'),
+      g: a100('#ng'),
+      medidas: porPorcion ? [['porción', porcion]] : previo?.medidas || [],
       origen: 'propio',
     };
+    if (producto.kcal > 950 || producto.p + producto.c + producto.g > 105) {
+      return toast(t('Esos números no pueden ser. Revisa la porción y que sean kcal, no kJ.'), 'bad');
+    }
+    // Copiar los kJ en vez de las kcal es el error típico: se avisa una vez.
+    const cuenta = producto.p * 4 + producto.c * 4 + producto.g * 9;
+    if (!avisado && cuenta > 20 && producto.kcal > cuenta * 2) {
+      avisado = true;
+      return toast(t('Parecen muchas calorías. ¿Son kcal y no kJ? Si está bien, guarda otra vez.'), 'bad');
+    }
     guardarProducto(producto);
     hoja.close();
     hojaCantidad(producto);
   };
 }
 
-/** Tus productos: lo que más repites, arriba. */
-function abrirDespensa() {
-  const lista = misProductos();
+/** Apuntar solo las calorías: un plato en la calle, algo que ya sabes. */
+function hojaCalorias() {
+  let cuando = momento || momentoDe(new Date().getHours());
   const hoja = sheet({
-    title: t('Mis productos'),
+    title: t('Solo las calorías'),
     body: `
-      ${lista.length ? `
-        <input class="input" id="buscar" placeholder="${t('Buscar…')}" style="margin-bottom:12px">
-        <div id="lista-prod" class="stack" style="gap:8px"></div>`
-    : `<p class="muted small">${t('Aún no tienes ninguno. Escanea algo y se irá guardando solo.')}</p>`}
-      <button class="btn ghost block mt" id="nuevo">${t('Crear producto a mano')}</button>`,
+      <div class="field"><label for="qn">${t('¿Qué era? (opcional)')}</label><input class="input" id="qn"></div>
+      <div class="row">
+        <div class="field grow"><label for="qk">${t('Calorías (kcal)')}</label><input class="input num" id="qk" type="number" inputmode="numeric" min="0"></div>
+        <div class="field grow"><label for="qp">${t('Proteína (g)')}</label><input class="input num" id="qp" type="number" inputmode="decimal" min="0" step="any"></div>
+      </div>
+      ${chipsMomento(cuando)}
+      <button class="btn primary block lg" id="qok">${t('Añadir')}</button>`,
   });
+  hoja.el.addEventListener('click', (e) => {
+    const m = e.target.closest('[data-m]');
+    if (m) { cuando = m.dataset.m; elegirChip(m); }
+  });
+  hoja.el.querySelector('#qok').onclick = () => {
+    const kcal = Number(hoja.el.querySelector('#qk').value);
+    if (!(kcal > 0)) return toast(t('Faltan las calorías'), 'bad');
+    anotarCalorias(hoja.el.querySelector('#qn').value.trim() || t('Solo las calorías'), kcal, Math.max(0, Number(hoja.el.querySelector('#qp').value) || 0), cuando, fecha);
+    hoja.close();
+    pintar();
+    toast(t('Anotado'), 'ok');
+  };
+}
 
-  hoja.el.querySelector('#nuevo').onclick = () => { hoja.close(); hojaCrearProducto(); };
-  if (!lista.length) return;
-
+/**
+ * Buscar comida: primero lo tuyo, luego la lista de la app (sin conexión) y
+ * al final los productos de marca, que se piden a internet al dejar de escribir.
+ */
+function abrirBuscador() {
+  const mios = misProductos();
+  const hoja = sheet({
+    title: t('¿Qué has comido?'),
+    body: `
+      <input class="input" id="buscar" type="search" enterkeyhint="search" autocomplete="off" placeholder="${t('Arroz, pollo, yogur…')}">
+      <div class="chips" style="margin-top:10px">
+        <button class="chip" data-ir="escanear">${t('Escanear')}</button>
+        <button class="chip" data-ir="calorias">${t('Solo las calorías')}</button>
+        <button class="chip" data-ir="crear">${t('Agregar alimento')}</button>
+      </div>
+      <div id="lista-prod" class="stack" style="gap:8px;margin:12px 0"></div>`,
+  });
+  const campo = hoja.el.querySelector('#buscar');
   const cont = hoja.el.querySelector('#lista-prod');
-  const pintarLista = (q = '') => {
-    const filtrada = lista.filter((p) => p.nombre.toLowerCase().includes(q.toLowerCase()));
-    cont.innerHTML = filtrada.length ? filtrada.map((p) => `
-      <button class="list-item" data-codigo="${esc(p.codigo || p.nombre)}" style="margin:0">
-        <div class="body">
-          <b class="truncate" style="display:block">${esc(p.nombre)}</b>
-          <small>${p.kcal} kcal · ${t('{n} g de proteína', { n: num(p.p) })} ${t('por 100 g')}</small>
-        </div>
-      </button>`).join('') : `<p class="faint small center">${t('Nada con ese nombre.')}</p>`;
+  let visibles = [];
+  let espera = null;
+  let turno = 0;
+
+  const grupo = (titulo, items, quitar = false) => (items.length ? `
+    <div class="tiny faint grupo-prod">${titulo}</div>
+    ${items.map((p) => {
+    const m = p.medidas?.[0];
+    const kcal = m ? `${Math.round((p.kcal * m[1]) / 100)} kcal · ${esc(t(m[0]))} (${num(m[1])} g)` : `${num(p.kcal)} kcal ${t('por 100 g')}`;
+    return `<div class="row" style="gap:6px">
+        <button class="list-item grow" data-i="${visibles.push(p) - 1}" style="margin:0;min-width:0">
+          <div class="body"><b class="truncate">${esc(p.nombre)}</b><small>${p.marca ? `${esc(p.marca)} · ` : ''}${kcal}</small></div>
+        </button>
+        ${quitar ? `<button class="icon-btn" data-olvidar="${visibles.length - 1}" aria-label="${t('Quitar de la lista')}" style="flex:none">×</button>` : ''}
+      </div>`;
+  }).join('')}` : '');
+
+  const pintarLista = (marcas = null, aviso = '') => {
+    const q = campo.value.trim();
+    visibles = [];
+    if (!q) {
+      cont.innerHTML = grupo(t('Lo que más comes'), misProductos().slice(0, 6), true)
+        + listaPorGrupos().map(([nombre, items]) => grupo(t(nombre), items)).join('');
+      return;
+    }
+    const tuyos = filtrar(mios, q).slice(0, 5);
+    const nombres = new Set(tuyos.map((p) => p.nombre));
+    const codigos = new Set(tuyos.map((p) => p.codigo).filter(Boolean));
+    cont.innerHTML = grupo(t('Tuyos'), tuyos)
+      + grupo(t('Alimentos y platos'), buscarEnLista(q).filter((p) => !nombres.has(p.nombre)))
+      + grupo(t('Productos de marca'), (marcas || []).filter((p) => !codigos.has(p.codigo)));
+    const nota = aviso || (visibles.length ? '' : t('Nada con ese nombre.'));
+    cont.insertAdjacentHTML('beforeend', `
+      ${nota ? `<p class="faint small center">${nota}</p>` : ''}
+      <button class="btn ghost block" data-ir="crear">${t('¿No está? Agregar «{x}»', { x: esc(q) })}</button>`);
   };
 
-  hoja.el.querySelector('#buscar').addEventListener('input', (e) => pintarLista(e.target.value));
-  cont.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-codigo]');
-    if (!b) return;
-    const p = lista.find((x) => (x.codigo || x.nombre) === b.dataset.codigo);
-    if (p) { hoja.close(); hojaCantidad(p); }
+  campo.addEventListener('input', () => {
+    clearTimeout(espera);
+    const mio = ++turno;
+    const q = campo.value.trim();
+    if (q.length < 3) return pintarLista();
+    pintarLista(null, t('Buscando productos de marca…'));
+    espera = setTimeout(async () => {
+      let marcas = [];
+      let aviso = '';
+      try { marcas = await buscarNombre(q); } catch { aviso = t('Sin conexión no puedo buscar productos de marca.'); }
+      // Si has seguido escribiendo, esta respuesta ya no vale.
+      if (mio === turno) pintarLista(marcas, aviso);
+    }, 700);
+  });
+  hoja.el.addEventListener('click', (e) => {
+    const ir = e.target.closest('[data-ir]');
+    const olvidar = e.target.closest('[data-olvidar]');
+    const item = e.target.closest('[data-i]');
+    if (olvidar) {
+      const p = visibles[Number(olvidar.dataset.olvidar)];
+      borrarProducto(p.codigo || p.nombre);
+      return pintarLista();
+    }
+    if (!ir && !item) return;
+    clearTimeout(espera);
+    turno++;
+    const nombre = campo.value.trim();
+    hoja.close();
+    if (item) return hojaCantidad(visibles[Number(item.dataset.i)]);
+    ({ escanear: abrirEscaner, calorias: hojaCalorias, crear: () => hojaCrearProducto(null, null, nombre ? { nombre } : null) })[ir.dataset.ir]();
   });
   pintarLista();
 }

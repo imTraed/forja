@@ -11,9 +11,10 @@
  */
 
 const API = 'https://world.openfoodfacts.org/api/v2/product/';
+const BUSCADOR = 'https://search.openfoodfacts.org/search';
 const CAMPOS = [
   'code', 'product_name', 'product_name_es', 'generic_name_es', 'brands',
-  'quantity', 'serving_size', 'nutriments', 'image_front_small_url', 'nutriscore_grade',
+  'quantity', 'serving_size', 'serving_quantity', 'nutriments', 'image_front_small_url', 'nutriscore_grade',
 ].join(',');
 
 /** Un código de barras válido es solo dígitos: EAN-8/13 o UPC-A/E. */
@@ -26,66 +27,144 @@ const numero = (v) => {
   return Number.isFinite(n) && n >= 0 ? n : null;
 };
 
+const red1 = (n) => Math.round(n * 10) / 10;
+
 /**
- * Normaliza la respuesta al mismo formato que usa el resto de la app:
- * macros por 100 g. Devuelve null si al producto le faltan los datos que
- * de verdad importan, que es mejor que enseñar un alimento a cero.
+ * Lee las calorías y macros por 100 g de donde estén.
+ *
+ * Muchos productos, sobre todo los latinoamericanos, están a medias: solo
+ * traen los datos por porción, solo los del producto preparado, o les falta
+ * uno. Si el que falta se puede calcular con los demás, se calcula.
  */
-function normalizar(p) {
-  const n = p.nutriments || {};
-  const kcal = numero(n['energy-kcal_100g'])
-    ?? (numero(n['energy_100g']) != null ? numero(n['energy_100g']) / 4.184 : null);
-  const prot = numero(n.proteins_100g);
-  const carb = numero(n.carbohydrates_100g);
-  const gras = numero(n.fat_100g);
+export function leerValores(n, racion) {
+  const lee = (clave) => numero(n[`${clave}_100g`])
+    ?? (racion && numero(n[`${clave}_serving`]) != null ? (numero(n[`${clave}_serving`]) / racion) * 100 : null)
+    ?? numero(n[`${clave}_prepared_100g`]);
 
-  if (kcal == null || prot == null || carb == null || gras == null) return null;
+  const kj = lee('energy-kj') ?? lee('energy');
+  let kcal = lee('energy-kcal') ?? (kj != null ? kj / 4.184 : null);
+  // Nada pasa de 900 kcal por 100 g (aceite puro): eran kilojulios.
+  if (kcal > 950) kcal /= 4.184;
 
-  const nombre = (p.product_name_es || p.product_name || p.generic_name_es || '').trim();
-  if (!nombre) return null;
+  const v = { p: lee('proteins'), c: lee('carbohydrates'), g: lee('fat') };
+  const faltan = ['p', 'c', 'g'].filter((k) => v[k] == null);
+  const POR_G = { p: 4, c: 4, g: 9 };
+  const sumaDe = () => ['p', 'c', 'g'].reduce((s, k) => s + (v[k] || 0) * POR_G[k], 0);
 
-  // "30 g" o "30g" -> 30. Sirve para ofrecer la ración del envase.
-  const racion = numero(String(p.serving_size || '').replace(',', '.').match(/([\d.]+)\s*g/i)?.[1]);
+  if (kcal == null && !faltan.length) kcal = sumaDe();
+  // Si los demás ya suman más calorías de las que dice, hay algo mal copiado.
+  else if (kcal != null && faltan.length === 1 && sumaDe() <= kcal * 1.1) {
+    v[faltan[0]] = Math.max(0, (kcal - sumaDe()) / POR_G[faltan[0]]);
+    faltan.pop();
+  }
 
   return {
-    codigo: String(p.code),
-    nombre,
-    marca: (p.brands || '').split(',')[0].trim(),
-    imagen: p.image_front_small_url || '',
-    kcal: Math.round(kcal),
-    p: Math.round(prot * 10) / 10,
-    c: Math.round(carb * 10) / 10,
-    g: Math.round(gras * 10) / 10,
-    racion,
-    cantidad: p.quantity || '',
-    nutriscore: p.nutriscore_grade || '',
-    origen: 'off',
+    completo: kcal != null && !faltan.length,
+    kcal: kcal == null ? null : Math.round(kcal),
+    p: v.p == null ? null : red1(v.p),
+    c: v.c == null ? null : red1(v.c),
+    g: v.g == null ? null : red1(v.g),
   };
 }
 
+/** "30 g", "1 vaso (200 ml)" -> 30, 200. */
+const gramosDe = (texto) => numero(String(texto || '').replace(',', '.').match(/([\d.]+)\s*(?:g|gr|ml)\b/i)?.[1]) || null;
+
+/** Al formato del resto de la app: macros por 100 g. `completo` dice si se puede usar tal cual. */
+function normalizar(p) {
+  const racion = numero(p.serving_quantity) || gramosDe(p.serving_size);
+  const { completo, ...valores } = leerValores(p.nutriments || {}, racion);
+  // «Leche - Vita - Vita» -> «Leche - Vita»
+  const nombre = [...new Set((p.product_name_es || p.product_name || p.generic_name_es || '').split(' - ').map((x) => x.trim()))].join(' - ');
+  const marcas = Array.isArray(p.brands) ? p.brands.join(',') : (p.brands || '');
+  const envase = gramosDe(p.quantity);
+
+  return {
+    completo: completo && !!nombre,
+    producto: {
+      codigo: String(p.code),
+      nombre,
+      marca: marcas.replace(/\bxx:/g, '').split(',')[0].trim(),
+      imagen: p.image_front_small_url || '',
+      ...valores,
+      racion,
+      medidas: [racion && ['porción', racion], envase && envase <= 1500 && envase !== racion && ['envase entero', envase]].filter(Boolean),
+      origen: 'off',
+    },
+  };
+}
+
+/** Pide JSON sin quedarse esperando para siempre con mala cobertura. */
+async function pedir(url) {
+  const corte = new AbortController();
+  const reloj = setTimeout(() => corte.abort(), 12000);
+  try {
+    const r = await fetch(url, { signal: corte.signal });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(String(r.status));
+    return await r.json();
+  } finally {
+    clearTimeout(reloj);
+  }
+}
+
 /**
- * Busca un código de barras.
+ * Los envases pequeños llevan un código corto (UPC-E) que en la base está
+ * guardado en su forma larga.
+ */
+export function ampliarUpcE(codigo) {
+  const m = /^([01])(\d{5})(\d)(\d)$/.exec(codigo);
+  if (!m) return null;
+  const [, s, d, u, control] = m;
+  const cuerpo = u <= '2' ? `${d.slice(0, 2)}${u}0000${d.slice(2)}`
+    : u === '3' ? `${d.slice(0, 3)}00000${d.slice(3)}`
+      : u === '4' ? `${d.slice(0, 4)}00000${d[4]}`
+        : `${d}0000${u}`;
+  return `${s}${cuerpo}${control}`;
+}
+
+/**
+ * Busca un código de barras. Con `sin-datos` también devuelve el producto,
+ * para no tener que volver a escribir lo que sí se sabe.
  * @returns {Promise<{estado:'ok'|'sin-datos'|'no-encontrado'|'sin-red', producto?:object}>}
  */
 export async function buscarCodigo(codigo) {
   if (!codigoValido(codigo)) return { estado: 'no-encontrado' };
-
-  let datos;
   try {
-    const r = await fetch(`${API}${codigo}.json?fields=${CAMPOS}`);
-    if (r.status === 404) return { estado: 'no-encontrado' };
-    if (!r.ok) return { estado: 'sin-red' };
-    datos = await r.json();
+    for (const c of [codigo, ampliarUpcE(codigo)].filter(Boolean)) {
+      const datos = await pedir(`${API}${c}.json?fields=${CAMPOS}`);
+      if (!datos?.product || datos.status === 0) continue;
+      const { completo, producto } = normalizar(datos.product);
+      producto.codigo = codigo;
+      return { estado: completo ? 'ok' : 'sin-datos', producto };
+    }
+    return { estado: 'no-encontrado' };
   } catch {
     // Sin conexión en el súper es lo normal: no es un fallo de la app.
     return { estado: 'sin-red' };
   }
+}
 
-  if (datos.status !== 1 || !datos.product) return { estado: 'no-encontrado' };
+const yaBuscado = new Map();
 
-  const producto = normalizar(datos.product);
-  if (!producto) return { estado: 'sin-datos' };
-  return { estado: 'ok', producto };
+/** Productos de marca por su nombre. Lanza un error si no hay conexión. */
+export async function buscarNombre(texto) {
+  const q = texto.trim().toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
+  if (q.length < 3) return [];
+  if (yaBuscado.has(q)) return yaBuscado.get(q);
+  const datos = await pedir(`${BUSCADOR}?q=${encodeURIComponent(q)}&langs=es,en&page_size=40&fields=${CAMPOS}`);
+  if (!datos?.hits) throw new Error('sin resultados');
+  const vistos = new Set();
+  const lista = datos.hits.map(normalizar)
+    .filter((x) => x.completo)
+    .map((x) => x.producto)
+    .filter((x) => {
+      const clave = `${x.nombre}|${x.marca}|${x.kcal}`.toLowerCase();
+      return !vistos.has(clave) && vistos.add(clave);
+    })
+    .slice(0, 20);
+  yaBuscado.set(q, lista);
+  return lista;
 }
 
 /** Macros de una cantidad concreta de un producto guardado por 100 g. */

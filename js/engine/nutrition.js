@@ -243,24 +243,62 @@ const CERO = { kcal: 0, p: 0, c: 0, g: 0 };
 
 export const diarioDe = (fecha = hoyISO()) => S.comida.diario[fecha] || [];
 
-/** Añade un producto escaneado o buscado, con los gramos que te has comido. */
-export function anotarEnDiario(producto, gramos, fecha = hoyISO()) {
+/** Las comidas del día en las que se reparte lo que apuntas. */
+export const MOMENTOS = [
+  { id: 'desayuno', nombre: 'Desayuno', hasta: 11 },
+  { id: 'almuerzo', nombre: 'Almuerzo', hasta: 16 },
+  { id: 'snack', nombre: 'Entre horas', hasta: 18 },
+  { id: 'cena', nombre: 'Cena', hasta: 24 },
+];
+
+export const momentoDe = (hora) => (hora < 4 ? 'cena' : MOMENTOS.find((m) => hora < m.hasta).id);
+
+/** Lo anotado antes de que hubiera comidas se coloca por la hora. */
+export const momentoEntrada = (e) => e.momento || momentoDe(new Date(e.ts).getHours());
+
+const nuevoId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+/**
+ * Añade algo al diario, o cambia lo que ya estaba si llega `id`.
+ * `cuanto` recuerda cómo lo dijiste: { n: 2, u: 'rebanada', g: 28 }.
+ */
+export function anotarEnDiario(producto, gramos, { fecha = hoyISO(), momento, cuanto = null, id = null } = {}) {
   const g = Number(gramos) || 0;
   if (!g) return null;
   const k = g / 100;
   const entrada = {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: id || nuevoId(),
     codigo: producto.codigo || null,
     nombre: producto.nombre,
     marca: producto.marca || '',
     gramos: g,
+    cuanto,
+    medidas: producto.medidas || [],
+    momento: momento || momentoDe(new Date().getHours()),
     por100: { kcal: producto.kcal, p: producto.p, c: producto.c, g: producto.g },
     macros: { kcal: producto.kcal * k, p: producto.p * k, c: producto.c * k, g: producto.g * k },
     ts: Date.now(),
   };
-  S.comida.diario[fecha] = [...diarioDe(fecha), entrada];
+  const lista = diarioDe(fecha);
+  S.comida.diario[fecha] = id ? lista.map((e) => (e.id === id ? { ...entrada, ts: e.ts } : e)) : [...lista, entrada];
   guardar();
   return entrada;
+}
+
+/** Solo las calorías, para cuando no sabes el detalle. */
+export function anotarCalorias(nombre, kcal, p, momento, fecha = hoyISO()) {
+  S.comida.diario[fecha] = [...diarioDe(fecha), {
+    id: nuevoId(), codigo: null, nombre, marca: '', gramos: null, momento, macros: { kcal, p, c: 0, g: 0 }, ts: Date.now(),
+  }];
+  guardar();
+}
+
+/** Copia una comida entera de un día a otro. */
+export function repetirComida(desde, hasta, momento) {
+  const copia = diarioDe(desde).filter((e) => momentoEntrada(e) === momento)
+    .map((e) => ({ ...e, id: nuevoId(), momento, ts: Date.now() }));
+  S.comida.diario[hasta] = [...diarioDe(hasta), ...copia];
+  guardar();
 }
 
 export function borrarDelDiario(id, fecha = hoyISO()) {

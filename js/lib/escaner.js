@@ -10,6 +10,7 @@
  * no algo que podamos saltarnos. En el móvil hay que abrir la web desplegada.
  */
 import { t } from './idioma.js';
+import { ampliarUpcE } from '../data/off.js';
 
 const FORMATOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'qr_code'];
 
@@ -36,7 +37,12 @@ async function hayNativo() {
  * leyendo que buscar un producto que no es.
  */
 export function controlValido(codigo) {
-  const d = String(codigo);
+  // Un código corto (UPC-E) se comprueba con su forma larga, no con la suya.
+  const largo = ampliarUpcE(String(codigo));
+  return sumaValida(String(codigo)) || (!!largo && sumaValida(largo));
+}
+
+function sumaValida(d) {
   if (![8, 12, 13].includes(d.length)) return true;   // otros formatos no llevan esta suma
   const cifras = [...d].map(Number);
   const control = cifras.pop();

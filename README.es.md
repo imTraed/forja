@@ -71,17 +71,28 @@ El 1RM estimado sale de Epley contando el RIR como reps que quedaban: `peso × (
 
 **Comida.** Gasto por Mifflin-St Jeor × factor de actividad, ajustado por objetivo. Proteína 2 g/kg (2,2 en definición), grasa 0,8 g/kg, el resto carbohidrato. El plan reparte esos macros entre tus comidas con gramos concretos. Con el peso corporal de varias semanas, ajusta las calorías solo si la tendencia no va donde debería.
 
-## Comidas por código de barras
+## Comida
+
+Hay tres formas de apuntar lo que comes, y todo queda repartido en desayuno, almuerzo, entre horas y cena:
+
+- **Escanear** el código de barras del envase.
+- **Buscar** por nombre: 250 alimentos y platos vienen dentro de la app y funcionan sin conexión, con medidas de casa (1 taza, 1 rebanada, 1 plato). Con conexión busca además productos de marca en Open Food Facts.
+- **Solo las calorías**, cuando no sabes el detalle.
+
+Los valores de la lista salen de [USDA FoodData Central](https://fdc.nal.usda.gov) (dominio público). Los platos ecuatorianos, como el encebollado o el bolón, están calculados a partir de sus ingredientes y son aproximados.
+
+### Código de barras
 
 El código de barras no guarda calorías: solo un número (EAN-13 o UPC). Ese número es la llave para buscar en una base de datos.
 
 1. **Leer.** La cámara decodifica el código en el propio móvil con `BarcodeDetector`, que Chrome en Android trae de serie; en Safari e iOS se carga [ZXing](vendor/zxing-library.min.js) desde `vendor/`, así que también funciona sin conexión. Si la cámara falla, siempre puedes teclear el número.
 2. **Consultar.** Con ese número se pregunta a [Open Food Facts](https://world.openfoodfacts.org), que es gratis y no pide clave.
-3. **Escalar.** La base da los valores por 100 g; tú dices los gramos y se anota en el diario del día.
+3. **Completar.** Si al producto le falta un dato que se puede calcular con los demás, se calcula.
+4. **Escalar.** La base da los valores por 100 g; tú dices cuántas porciones o gramos y se anota en el diario del día.
 
 **QR de envase.** Algunos envases traen un QR con un enlace *GS1 Digital Link* que lleva dentro el mismo código del producto: la app lo lee igual que el código de barras. Un QR sin producto (una promoción, una web) se ignora con un aviso. Además se comprueba el dígito de control, así que una lectura borrosa no busca un producto equivocado. En móviles que lo permiten, el visor tiene linterna.
 
-**Los productos locales casi nunca están** en Open Food Facts. Cuando no aparece, lo creas una vez con los datos del envase y se guarda en *Mis productos*, así que el siguiente escaneo es instantáneo y sin conexión.
+**Muchos productos locales no están** en Open Food Facts (de Ecuador hay unos 2.400). Cuando no aparece, lo creas una vez copiando la tabla del envase, por porción o por 100 g, y el siguiente escaneo es instantáneo y sin conexión. La base la escriben voluntarios: si un dato no coincide con el envase, se corrige desde la propia ficha.
 
 > La cámara solo funciona con HTTPS. Desde el móvil hay que abrir la web publicada, no un archivo local.
 
@@ -128,7 +139,7 @@ El acento del tema es una sola variable: `--accent` en `css/app.css`.
 
 ## Datos y créditos
 
-Datos de ejercicios: [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset). Animaciones © [gymvisual.com](https://gymvisual.com/). Datos de alimentos: [Open Food Facts](https://world.openfoodfacts.org).
+Datos de ejercicios: [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset). Animaciones © [gymvisual.com](https://gymvisual.com/). Datos de alimentos: [Open Food Facts](https://world.openfoodfacts.org) (licencia ODbL) y [USDA FoodData Central](https://fdc.nal.usda.gov).
 
 ## Licencia
 

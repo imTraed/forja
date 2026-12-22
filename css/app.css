@@ -1012,3 +1012,21 @@ img[src*=".gif"], .foto-ej {
 
 /* Con el descanso en pantalla, que el panel no tape el final de la vista. */
 .view:has(.descanso) { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 130px); }
+
+/* ---------- Comida: días, comidas y lo apuntado ---------- */
+.dia-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.dia-nav .icon-btn:disabled { opacity: 0.25; }
+.momento { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 14px; }
+.momento-cab { display: flex; align-items: center; gap: 10px; }
+.momento-cab b { flex: 1; }
+.momento-cab .mono { font-size: 0.8rem; }
+.apunte {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; min-height: 48px; padding: 6px 0; text-align: left; color: inherit;
+  background: none; border: 0; font: inherit;
+}
+.apunte > span:first-child { min-width: 0; flex: 1; }
+.apunte b { display: block; font-weight: 600; font-size: 0.94rem; }
+.apunte small { color: var(--faint); font-size: 0.78rem; }
+.stat-grid.cuatro { grid-template-columns: repeat(4, 1fr); }
+.grupo-prod { margin-top: 6px; }
