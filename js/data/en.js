@@ -833,7 +833,18 @@ const EN = {
   "Dulces": "Sweets",
   "Platos y comida rápida": "Dishes and fast food",
   "Bebidas": "Drinks",
-  "Platos de Ecuador": "Ecuadorian dishes"
+  "Platos de {x}": "Dishes from {x}",
+  "Compáralo con el envase: estos datos no cuadran.": "Check it against the package: these numbers don't add up.",
+  "País, para los alimentos": "Country, for foods",
+  "Otro": "Other",
+  "España": "Spain",
+  "México": "Mexico",
+  "Perú": "Peru",
+  "Panamá": "Panama",
+  "Estados Unidos": "United States",
+  "República Dominicana": "Dominican Republic",
+  "Argentina, Chile y Uruguay": "Argentina, Chile and Uruguay",
+  "Venezuela, Centroamérica y Caribe": "Venezuela, Central America and the Caribbean"
 };
 
 export default EN;

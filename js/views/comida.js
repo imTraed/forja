@@ -6,12 +6,13 @@ import {
   marcarComida, comidasHechas, ingeridoHoy, revisarAjuste, aplicarAjuste, macrosDe,
   diarioDe, anotarEnDiario, borrarDelDiario, macrosDelDiario,
   guardarProducto, productoGuardado, misProductos, borrarProducto,
-  MOMENTOS, momentoDe, momentoEntrada, anotarCalorias, repetirComida,
+  MOMENTOS, nombreMomento, momentoDe, momentoEntrada, anotarCalorias, repetirComida,
   OBJETIVOS,
 } from '../engine/nutrition.js';
-import { buscarCodigo, buscarNombre, codigoValido, macrosDe as macrosProducto } from '../data/off.js';
+import { buscarCodigo, buscarNombre, codigoValido, dudoso, macrosDe as macrosProducto } from '../data/off.js';
 import { cargarComidas, buscarEnLista, listaPorGrupos, filtrar } from '../lib/buscarComida.js';
 import { escanear, contextoSeguro, controlValido } from '../lib/escaner.js';
+import { pais, PAISES } from '../lib/pais.js';
 import { t, tn, locale } from '../lib/idioma.js';
 
 let ctx = null;
@@ -215,9 +216,9 @@ function tarjetaDiario() {
     return `
         <section class="momento">
           <div class="momento-cab">
-            <b>${t(m.nombre)}</b>
+            <b>${nombreMomento(m.id)}</b>
             ${suyas.length ? `<span class="mono faint">${Math.round(kcal)} kcal</span>` : ''}
-            <button class="icon-btn" data-act="buscar" data-momento="${m.id}" aria-label="${t('Añadir a {x}', { x: t(m.nombre) })}">+</button>
+            <button class="icon-btn" data-act="buscar" data-momento="${m.id}" aria-label="${t('Añadir a {x}', { x: nombreMomento(m.id) })}">+</button>
           </div>
           ${suyas.map((e) => `
             <button class="apunte" data-act="editar" data-id="${esc(e.id)}">
@@ -355,7 +356,7 @@ async function resolverCodigo(codigo) {
 
 const chipsMomento = (elegido) => `
   <div class="field"><label>${t('¿En qué comida?')}</label>
-    <div class="chips">${MOMENTOS.map((m) => `<button class="chip ${m.id === elegido ? 'on' : ''}" data-m="${m.id}">${t(m.nombre)}</button>`).join('')}</div>
+    <div class="chips">${MOMENTOS.map((m) => `<button class="chip ${m.id === elegido ? 'on' : ''}" data-m="${m.id}">${nombreMomento(m.id)}</button>`).join('')}</div>
   </div>`;
 
 /** Marca un chip de su grupo y devuelve el elegido. */
@@ -369,8 +370,10 @@ function elegirChip(boton) {
  */
 function hojaCantidad(producto, { esNuevo = false, entrada = null } = {}) {
   const medidas = [...(producto.medidas?.length ? producto.medidas : producto.racion ? [['porción', producto.racion]] : []), ['g', 1]];
+  const gramo = medidas.at(-1);
+  if (pais() === 'US') medidas.push(['oz', 28.35]);
   const previa = entrada && (entrada.cuanto || { n: entrada.gramos, u: 'g' });
-  let medida = medidas.find((m) => previa && m[0] === previa.u) || (previa ? medidas.at(-1) : medidas[0]);
+  let medida = medidas.find((m) => previa && m[0] === previa.u) || (previa ? gramo : medidas[0]);
   let cuando = entrada ? momentoEntrada(entrada) : momento || momentoDe(new Date().getHours());
   const inicial = previa ? (medida[0] === previa.u ? previa.n : entrada.gramos) : medida[0] === 'g' ? 100 : 1;
 
@@ -382,6 +385,7 @@ function hojaCantidad(producto, { esNuevo = false, entrada = null } = {}) {
         <div style="min-width:0">
           ${producto.marca ? `<div class="tiny faint">${esc(producto.marca)}</div>` : ''}
           <div class="tiny faint">${num(producto.kcal)} kcal · ${t('{n} g de proteína', { n: num(producto.p) })} ${t('por 100 g')}</div>
+          ${dudoso(producto) ? `<div class="tiny" style="color:var(--warn)">${t('Compáralo con el envase: estos datos no cuadran.')}</div>` : ''}
           ${producto.aprox ? `<div class="tiny faint">${t('Valor aproximado: depende de cómo se prepare.')}</div>` : ''}
         </div>
       </div>
@@ -583,7 +587,7 @@ function abrirBuscador() {
   let turno = 0;
 
   const grupo = (titulo, items, quitar = false) => (items.length ? `
-    <div class="tiny faint grupo-prod">${titulo}</div>
+    ${titulo ? `<div class="tiny faint grupo-prod">${titulo}</div>` : ''}
     ${items.map((p) => {
     const m = p.medidas?.[0];
     const kcal = m ? `${Math.round((p.kcal * m[1]) / 100)} kcal · ${esc(t(m[0]))} (${num(m[1])} g)` : `${num(p.kcal)} kcal ${t('por 100 g')}`;
@@ -600,7 +604,12 @@ function abrirBuscador() {
     visibles = [];
     if (!q) {
       cont.innerHTML = grupo(t('Lo que más comes'), misProductos().slice(0, 6), true)
-        + listaPorGrupos().map(([nombre, items]) => grupo(t(nombre), items)).join('');
+        + listaPorGrupos().map((g) => {
+          const titulo = g.region ? t('Platos de {x}', { x: t(g.nombre) }) : t(g.nombre);
+          return g.plegado
+            ? `<details class="mas grupo-mas"><summary>${titulo}</summary><div class="stack" style="gap:8px">${grupo('', g.items)}</div></details>`
+            : grupo(titulo, g.items);
+        }).join('');
       return;
     }
     const tuyos = filtrar(mios, q).slice(0, 5);
@@ -624,7 +633,7 @@ function abrirBuscador() {
     espera = setTimeout(async () => {
       let marcas = [];
       let aviso = '';
-      try { marcas = await buscarNombre(q); } catch { aviso = t('Sin conexión no puedo buscar productos de marca.'); }
+      try { marcas = await buscarNombre(q, PAISES[pais()]?.[1]); } catch { aviso = t('Sin conexión no puedo buscar productos de marca.'); }
       // Si has seguido escribiendo, esta respuesta ya no vale.
       if (mio === turno) pintarLista(marcas, aviso);
     }, 700);

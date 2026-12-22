@@ -8,7 +8,8 @@
  */
 import { S, guardar, pesoActual, tendenciaPeso } from '../store.js';
 import { hoyISO, num } from '../lib/ui.js';
-import { t, tn, locale } from '../lib/idioma.js';
+import { t, tn, locale, idioma } from '../lib/idioma.js';
+import { pais } from '../lib/pais.js';
 
 let BD = null;
 
@@ -251,7 +252,19 @@ export const MOMENTOS = [
   { id: 'cena', nombre: 'Cena', hasta: 24 },
 ];
 
-export const momentoDe = (hora) => (hora < 4 ? 'cena' : MOMENTOS.find((m) => hora < m.hasta).id);
+/** En España y México lo de mediodía es la comida, y en España se come más tarde. */
+export function nombreMomento(id) {
+  if (idioma() === 'es') {
+    if (id === 'almuerzo' && ['ES', 'MX'].includes(pais())) return 'Comida';
+    if (id === 'snack' && pais() === 'ES') return 'Merienda';
+  }
+  return t(MOMENTOS.find((m) => m.id === id).nombre);
+}
+
+const HORAS_ES = { desayuno: 12, almuerzo: 17, snack: 20, cena: 24 };
+
+export const momentoDe = (hora) => (hora < 4 ? 'cena'
+  : MOMENTOS.find((m) => hora < (pais() === 'ES' ? HORAS_ES[m.id] : m.hasta)).id);
 
 /** Lo anotado antes de que hubiera comidas se coloca por la hora. */
 export const momentoEntrada = (e) => e.momento || momentoDe(new Date(e.ts).getHours());

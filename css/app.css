@@ -1030,3 +1030,5 @@ img[src*=".gif"], .foto-ej {
 .apunte small { color: var(--faint); font-size: 0.78rem; }
 .stat-grid.cuatro { grid-template-columns: repeat(4, 1fr); }
 .grupo-prod { margin-top: 6px; }
+.grupo-mas > summary { min-height: 48px; font-size: 0.94rem; }
+.grupo-mas { margin: 0; }

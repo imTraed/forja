@@ -76,10 +76,12 @@ El 1RM estimado sale de Epley contando el RIR como reps que quedaban: `peso × (
 Hay tres formas de apuntar lo que comes, y todo queda repartido en desayuno, almuerzo, entre horas y cena:
 
 - **Escanear** el código de barras del envase.
-- **Buscar** por nombre: 250 alimentos y platos vienen dentro de la app y funcionan sin conexión, con medidas de casa (1 taza, 1 rebanada, 1 plato). Con conexión busca además productos de marca en Open Food Facts.
+- **Buscar** por nombre: más de 330 alimentos y platos de España, Estados Unidos y Latinoamérica vienen dentro de la app y funcionan sin conexión, con medidas de casa (1 taza, 1 rebanada, 1 plato). Con conexión busca además productos de marca en Open Food Facts.
 - **Solo las calorías**, cuando no sabes el detalle.
 
-Los valores de la lista salen de [USDA FoodData Central](https://fdc.nal.usda.gov) (dominio público). Los platos ecuatorianos, como el encebollado o el bolón, están calculados a partir de sus ingredientes y son aproximados.
+Los valores de la lista salen de [USDA FoodData Central](https://fdc.nal.usda.gov) (dominio público). Los platos típicos, como la paella, el encebollado o la bandeja paisa, están calculados a partir de sus ingredientes y son aproximados.
+
+**País.** La app deduce el país por la zona horaria, sin pedir la ubicación, y se puede cambiar en Ajustes. Con eso usa los nombres de cada sitio (fresas o frutillas, aguacate o palta), enseña primero sus platos y busca antes las marcas que se venden allí. En Estados Unidos también se puede apuntar en onzas.
 
 ### Código de barras
 
@@ -92,7 +94,7 @@ El código de barras no guarda calorías: solo un número (EAN-13 o UPC). Ese n�
 
 **QR de envase.** Algunos envases traen un QR con un enlace *GS1 Digital Link* que lleva dentro el mismo código del producto: la app lo lee igual que el código de barras. Un QR sin producto (una promoción, una web) se ignora con un aviso. Además se comprueba el dígito de control, así que una lectura borrosa no busca un producto equivocado. En móviles que lo permiten, el visor tiene linterna.
 
-**Muchos productos locales no están** en Open Food Facts (de Ecuador hay unos 2.400). Cuando no aparece, lo creas una vez copiando la tabla del envase, por porción o por 100 g, y el siguiente escaneo es instantáneo y sin conexión. La base la escriben voluntarios: si un dato no coincide con el envase, se corrige desde la propia ficha.
+**Muchos productos locales no están** en Open Food Facts (hay más de un millón de Estados Unidos y 364.000 de España, pero unos 19.000 de México o 2.400 de Ecuador). Cuando no aparece, lo creas una vez copiando la tabla del envase, por porción o por 100 g, y el siguiente escaneo es instantáneo y sin conexión. La base la escriben voluntarios: si un dato no coincide con el envase, se corrige desde la propia ficha.
 
 > La cámara solo funciona con HTTPS. Desde el móvil hay que abrir la web publicada, no un archivo local.
 

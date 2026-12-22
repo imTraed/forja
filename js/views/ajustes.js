@@ -7,6 +7,7 @@ import { metasHTML } from '../lib/preguntas.js';
 import { metaDe } from '../data/reps.js';
 import { FACTOR_ACTIVIDAD } from '../engine/nutrition.js';
 import { cargar as cargarCatalogo, ejercicio, gifDe, imagenDe } from '../data/catalog.js';
+import { PAISES, pais } from '../lib/pais.js';
 import { t, tn, locale, IDIOMAS, idioma, cambiarIdioma } from '../lib/idioma.js';
 import { abrirSelectorModo } from '../lib/modo.js';
 import { ofrecerInstalar, instalar } from '../lib/instalar.js';
@@ -33,6 +34,12 @@ function pintar() {
       <div class="seg">
         ${Object.entries(IDIOMAS).map(([id, n]) => `<button class="${idioma() === id ? 'on' : ''}" data-act="idioma" data-id="${id}">${n}</button>`).join('')}
       </div>
+      <div class="field" style="margin:14px 0 0"><label for="pais">${t('País, para los alimentos')}</label>
+        <select class="input" id="pais">
+          <option value="otro">${t('Otro')}</option>
+          ${Object.entries(PAISES).map(([id, [n]]) => [id, t(n)]).sort((x, y) => x[1].localeCompare(y[1]))
+    .map(([id, n]) => `<option value="${id}" ${pais() === id ? 'selected' : ''}>${n}</option>`).join('')}
+        </select></div>
     </div>
 
     ${ofrecerInstalar() ? `
@@ -144,6 +151,7 @@ function pintar() {
   ctx.view.querySelector('.mas').addEventListener('toggle', (e) => { masAbierto = e.target.open; });
   pintarProteccion();
   on(ctx.view, 'change', alCambiarCampo);
+  ctx.view.querySelector('#pais').onchange = (e) => { S.ajustes.pais = e.target.value; guardar(); toast(t('Guardado'), 'ok'); };
   ctx.view.querySelector('#fichero').addEventListener('change', async (e) => {
     const f = e.target.files?.[0];
     if (!f) return;

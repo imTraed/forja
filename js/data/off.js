@@ -68,7 +68,33 @@ export function leerValores(n, racion) {
 }
 
 /** "30 g", "1 vaso (200 ml)" -> 30, 200. */
-const gramosDe = (texto) => numero(String(texto || '').replace(',', '.').match(/([\d.]+)\s*(?:g|gr|ml)\b/i)?.[1]) || null;
+const MEDIDAS_ENVASE = [
+  [/([\d.]+)\s*(?:g|gr|gramos|ml)\b/i, 1],
+  [/([\d.]+)\s*cl\b/i, 10],
+  [/([\d.]+)\s*(?:kg|kilos?|l|lt|litros?)\b/i, 1000],
+  // En Estados Unidos: onzas y libras.
+  [/([\d.]+)\s*fl\.?\s*oz\b/i, 29.57],
+  [/([\d.]+)\s*(?:oz|onzas?)\b/i, 28.35],
+  [/([\d.]+)\s*(?:lbs?|libras?)\b/i, 453.6],
+];
+export function gramosDe(texto) {
+  const limpio = String(texto || '').replace(/(\d),(\d)/g, '$1.$2');
+  for (const [patron, factor] of MEDIDAS_ENVASE) {
+    const n = numero(limpio.match(patron)?.[1]);
+    if (n) return Math.round(n * factor);
+  }
+  return null;
+}
+
+/** «general-mills» -> «General Mills». Los nombres normales no se tocan. */
+const marcaLimpia = (m) => (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(m)
+  ? m.split('-').map((x) => x[0].toUpperCase() + x.slice(1)).join(' ') : m);
+
+/** Las calorías no salen de los macros: seguramente alguien los copió mal. */
+export function dudoso(p) {
+  if (p.origen !== 'off' || !(p.kcal > 30)) return false;
+  return Math.abs(p.p * 4 + p.c * 4 + p.g * 9 - p.kcal) / p.kcal > 0.35;
+}
 
 /** Al formato del resto de la app: macros por 100 g. `completo` dice si se puede usar tal cual. */
 function normalizar(p) {
@@ -84,7 +110,7 @@ function normalizar(p) {
     producto: {
       codigo: String(p.code),
       nombre,
-      marca: marcas.replace(/\bxx:/g, '').split(',')[0].trim(),
+      marca: marcaLimpia(marcas.replace(/\bxx:/g, '').split(',')[0].trim()),
       imagen: p.image_front_small_url || '',
       ...valores,
       racion,
@@ -95,17 +121,20 @@ function normalizar(p) {
 }
 
 /** Pide JSON sin quedarse esperando para siempre con mala cobertura. */
-async function pedir(url) {
+async function pedir(url, intentos = 2) {
   const corte = new AbortController();
   const reloj = setTimeout(() => corte.abort(), 12000);
   try {
     const r = await fetch(url, { signal: corte.signal });
     if (r.status === 404) return null;
-    if (!r.ok) throw new Error(String(r.status));
-    return await r.json();
+    if (r.ok) return await r.json();
+    // La base está ocupada o frena las consultas seguidas: se espera y se repite.
+    if (intentos < 2 || (r.status !== 429 && r.status < 500)) throw new Error(String(r.status));
   } finally {
     clearTimeout(reloj);
   }
+  await new Promise((listo) => { setTimeout(listo, 2000); });
+  return pedir(url, intentos - 1);
 }
 
 /**
@@ -147,15 +176,24 @@ export async function buscarCodigo(codigo) {
 
 const yaBuscado = new Map();
 
-/** Productos de marca por su nombre. Lanza un error si no hay conexión. */
-export async function buscarNombre(texto) {
+/**
+ * Productos de marca por su nombre, primero los que se venden en tu país.
+ * Lanza un error si no hay conexión.
+ */
+export async function buscarNombre(texto, pais = null) {
   const q = texto.trim().toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
   if (q.length < 3) return [];
   if (yaBuscado.has(q)) return yaBuscado.get(q);
-  const datos = await pedir(`${BUSCADOR}?q=${encodeURIComponent(q)}&langs=es,en&page_size=40&fields=${CAMPOS}`);
-  if (!datos?.hits) throw new Error('sin resultados');
+  const consulta = async (c) => {
+    const datos = await pedir(`${BUSCADOR}?q=${encodeURIComponent(c)}&langs=es,en&page_size=40&fields=${CAMPOS}`);
+    if (!datos?.hits) throw new Error('sin resultados');
+    return datos.hits;
+  };
+  const hits = pais ? await consulta(`${q} countries:"en:${pais}"`) : [];
+  // Con pocos de tu país se completa con los del resto del mundo.
+  if (hits.length < 12) hits.push(...await consulta(q));
   const vistos = new Set();
-  const lista = datos.hits.map(normalizar)
+  const lista = hits.map(normalizar)
     .filter((x) => x.completo)
     .map((x) => x.producto)
     .filter((x) => {

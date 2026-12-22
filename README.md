@@ -77,10 +77,12 @@ The estimated 1RM uses Epley, counting RIR as reps left: `weight × (1 + (reps +
 There are three ways to log what you eat, and everything is split into breakfast, lunch, snacks and dinner:
 
 - **Scan** the barcode on the package.
-- **Search** by name: 250 foods and dishes ship with the app and work offline, with household measures (1 cup, 1 slice, 1 plate). When you're online it also searches brand products on Open Food Facts.
+- **Search** by name: over 330 foods and dishes from Spain, the United States and Latin America ship with the app and work offline, with household measures (1 cup, 1 slice, 1 plate). When you're online it also searches brand products on Open Food Facts.
 - **Just the calories**, when you don't know the details.
 
-The built-in values come from [USDA FoodData Central](https://fdc.nal.usda.gov) (public domain). Ecuadorian dishes such as encebollado or bolón are calculated from their ingredients and are approximate.
+The built-in values come from [USDA FoodData Central](https://fdc.nal.usda.gov) (public domain). Traditional dishes such as paella, encebollado or bandeja paisa are calculated from their ingredients and are approximate.
+
+**Country.** The app works out the country from the time zone, without asking for your location, and you can change it in Settings. It uses that to pick local food names, show local dishes first and search the brands sold there. In the United States you can also log in ounces.
 
 ### Barcodes
 
@@ -93,7 +95,7 @@ A barcode doesn't store calories, just a number (EAN-13 or UPC). That number is 
 
 **Package QR codes.** Some packages carry a QR code with a *GS1 Digital Link* that contains the same product code, and the app reads it just like the barcode. A QR code without a product (a promotion, a website) is skipped with a message. The check digit is also validated, so a blurry read never looks up the wrong product. On phones that support it, the viewfinder has a flashlight.
 
-**Many local products are missing** from Open Food Facts (it has about 2,400 from Ecuador). When a product isn't found, you create it once by copying the package label, per serving or per 100 g, and the next scan is instant and works offline. The database is written by volunteers: if a value doesn't match the package, you can fix it from the product itself.
+**Many local products are missing** from Open Food Facts (it has over a million from the United States and 364,000 from Spain, but about 19,000 from Mexico or 2,400 from Ecuador). When a product isn't found, you create it once by copying the package label, per serving or per 100 g, and the next scan is instant and works offline. The database is written by volunteers: if a value doesn't match the package, you can fix it from the product itself.
 
 > The camera only works over HTTPS. On your phone, open the published site, not a local file.
 
