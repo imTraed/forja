@@ -36,7 +36,7 @@ async function dibujar(sesion) {
 
   g.fillStyle = '#11100e';
   g.fillRect(0, 0, ANCHO, ALTO);
-  g.fillStyle = '#ff4b2b';
+  g.fillStyle = '#dd543c';
   g.fillRect(0, 0, ANCHO, 14);
   g.beginPath();
   g.moveTo(MARGEN + 18, 96); g.lineTo(MARGEN + 46, 96); g.lineTo(MARGEN + 28, 158); g.lineTo(MARGEN, 158);
@@ -54,7 +54,7 @@ async function dibujar(sesion) {
   ];
   datos.forEach(([valor, nombre], i) => {
     const x = MARGEN + (util / 3) * i;
-    texto(valor, x, 470, `800 88px ${TITULO}`, i ? '#f2ebdf' : '#ff4b2b', 'left', util / 3 - 20);
+    texto(valor, x, 470, `800 88px ${TITULO}`, i ? '#f2ebdf' : '#dd543c', 'left', util / 3 - 20);
     texto(nombre, x, 522, "400 36px 'Barlow'", '#a39b8e', 'left', util / 3 - 20);
   });
 
@@ -66,7 +66,7 @@ async function dibujar(sesion) {
     g.fillStyle = '#34302a';
     g.fillRect(MARGEN, y - 58, util, 2);
     const dato = `${e.sets.length} × ${s.peso ? `${kg(s.peso)}` : `${num(s.reps)} reps`}`;
-    texto(dato, ANCHO - MARGEN, y, "600 40px 'Barlow'", '#ff4b2b', 'right');
+    texto(dato, ANCHO - MARGEN, y, "600 40px 'Barlow'", '#dd543c', 'right');
     texto(nombreDe(e), MARGEN, y, "600 42px 'Barlow'", '#f2ebdf', 'left', util - g.measureText(dato).width - 70);
     y += 96;
   }

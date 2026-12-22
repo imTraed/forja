@@ -48,15 +48,15 @@
   --surface-hi: #23201c;
   --well: #0c0b0a;
 
-  --accent: #ff4b2b;
-  --accent-2: #e23a1c;
+  --accent: #dd543c;
+  --accent-2: #c24630;
   --accent-ink: #120d0b;
-  --accent-soft: rgba(255, 75, 43, 0.1);
-  --accent-line: rgba(255, 75, 43, 0.38);
+  --accent-soft: rgba(221, 84, 60, 0.1);
+  --accent-line: rgba(221, 84, 60, 0.38);
 
   --ok: #9bd46a;
   --warn: #f2b33d;
-  --bad: #ff6b55;
+  --bad: #e97868;
   --info: #7fb3d5;
 
   --text: #ece6dc;
@@ -323,7 +323,7 @@ button.card:active, .list-item:active { background: var(--surface-hi); }
 .btn.primary:active { transform: translateY(3px); box-shadow: none; }
 .btn.ghost { background: transparent; border-color: var(--accent-line); color: var(--accent); }
 .btn.quiet { background: transparent; border-color: var(--line-hi); color: var(--muted); }
-.btn.danger { background: transparent; border-color: rgba(255, 107, 85, 0.45); color: var(--bad); }
+.btn.danger { background: transparent; border-color: rgba(233, 120, 104, 0.45); color: var(--bad); }
 .btn.block { width: 100%; }
 .btn.lg { min-height: 56px; font-size: 1.25rem; }
 .btn.sm { min-height: 36px; padding: 6px 13px; font-size: 0.88rem; }
@@ -582,7 +582,7 @@ img[src*=".gif"], .foto-ej {
 }
 .tag.accent { border-color: var(--accent); color: var(--accent); }
 .tag.ok { border-color: rgba(155, 212, 106, 0.5); color: var(--ok); }
-.tag.bad { border-color: rgba(255, 107, 85, 0.5); color: var(--bad); }
+.tag.bad { border-color: rgba(233, 120, 104, 0.5); color: var(--bad); }
 .tag.warn { border-color: rgba(242, 179, 61, 0.5); color: var(--warn); }
 
 .empty {
