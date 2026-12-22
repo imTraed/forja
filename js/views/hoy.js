@@ -1,33 +1,28 @@
-/* Pantalla de inicio: qué toca hoy, qué dice el entrenador y los pendientes. */
+/* Pantalla de inicio: qué toca hoy, con imágenes y un solo botón grande. */
 import {
-  S, guardar, guardarRutina, rutinaActiva, siguienteDia, enDeload, historial,
-  chequeoPendiente, ultimoChequeo, modoApp,
+  S, guardar, guardarRutina, rutinaActiva, siguienteDia, enDeload, chequeoPendiente, ultimoChequeo,
 } from '../store.js';
-import { acts, esc, kg, toast, hoyISO, diasEntre } from '../lib/ui.js';
+import { acts, esc, toast, hoyISO, isoDe } from '../lib/ui.js';
 import { consejosDelDia, informeCalibracionDisponible, generarInformeCalibracion } from '../engine/coach.js';
-import { sugerencia } from '../engine/progression.js';
 import { generarRutina } from '../engine/generator.js';
-import { cargar as cargarCatalogo } from '../data/catalog.js';
-import { abrirSelectorModo } from '../lib/modo.js';
+import { cargar as cargarCatalogo, ejercicio, imagenDe, gifDe, nombreDe } from '../data/catalog.js';
 import { t, tn, locale } from '../lib/idioma.js';
 import { ofrecerInstalar, instalar } from '../lib/instalar.js';
-import { nombreDe } from '../data/catalog.js';
+import { verEjercicio } from '../lib/ejercicio.js';
+import { abrirGuia, guiaVista } from '../lib/guia.js';
 
 export async function render(ctx) {
   const rutina = rutinaActiva();
   const dia = siguienteDia(rutina);
-  const consejo = consejosDelDia()[0];
   const activa = S.sesionActiva;
-  // Lo primero que se ve es lo que hay que hacer. Lo demás, debajo.
+  // Solo se avisa cuando hay algo que decir de tu caso; nada de frases hechas.
+  const consejo = consejosDelDia().find((c) => !c.general);
   ctx.view.innerHTML = `
-    ${cabecera()}
+    ${cabecera(rutina)}
     ${activa ? tarjetaEnCurso(activa) : tarjetaSesion(rutina, dia)}
-    ${informeCalibracionDisponible() ? bannerInforme() : ''}
-    ${chequeoPendiente() ? bannerChequeo() : ''}
-    ${consejo ? tarjetaConsejo(consejo) : ''}
-    ${tarjetaInstalar()}
-    ${filaModo()}
-    <div style="height:24px"></div>`;
+    ${informeCalibracionDisponible() ? bannerInforme() : chequeoPendiente() ? bannerChequeo() : consejo ? tarjetaConsejo(consejo) : ''}
+    ${!activa && dia ? listaEjercicios(dia) : ''}
+    ${S.sesiones.length ? tarjetaInstalar() : ''}`;
 
   acts(ctx.view, {
     entrenar: () => ctx.ir('/entreno/hoy'),
@@ -48,41 +43,49 @@ export async function render(ctx) {
       }
     },
     chequeo: () => ctx.ir('/chequeo'),
-    cambiarVersion: () => abrirSelectorModo(),
+    verEj: (n) => verEjercicio(n.dataset.id).catch((e) => toast(e.message, 'bad')),
     instalar: () => instalar(),
     noInstalar: () => { localStorage.setItem('forja.sinInstalar', '1'); render(ctx); },
     verInforme: () => { generarInformeCalibracion(); ctx.ir('/yo'); },
   });
 
-  // El detalle de la sesión necesita el catálogo; se carga después
-  // de pintar para que la pantalla aparezca al instante.
-  pintarDetalleSesion(ctx, rutina, dia);
+  // Las imágenes necesitan el catálogo; se ponen después de pintar para que
+  // la pantalla aparezca al instante.
+  ponerImagenes(ctx, activa ? activa.ejercicios[activa.idx] : dia?.ejercicios[0], activa ? [] : dia?.ejercicios);
+  if (!guiaVista() && !activa) abrirGuia();
 }
 
 /* ---------- Bloques ---------- */
 
-function cabecera() {
+function cabecera(rutina) {
   const nombre = S.perfil?.nombre?.trim();
   return `
-    <div class="row" style="align-items:flex-start;justify-content:space-between;margin-bottom:16px">
-      <div>
-        <h2 class="page-title">${t('Hola')}${nombre ? `, ${esc(nombre)}` : ''}</h2>
-        <p class="muted small mb0 may">${new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-      </div>
+    <div class="row" style="align-items:center;justify-content:space-between;margin-bottom:14px">
+      <h2 class="page-title mb0">${t('Hola')}${nombre ? `, ${esc(nombre)}` : ''}</h2>
       ${enDeload() ? `<span class="tag warn">${t('Semana suave')}</span>` : ''}
-    </div>`;
+    </div>
+    ${rutina ? tiraSemana(rutina) : ''}`;
 }
 
-/** Desde aquí se cambia entre solo seguir los ejercicios o apuntar los pesos. */
-function filaModo() {
+/** La semana de lunes a domingo, con los días que has entrenado marcados. */
+function tiraSemana(rutina) {
+  const hoy = hoyISO();
+  const lunes = new Date(`${hoy}T12:00`);
+  lunes.setDate(lunes.getDate() - ((lunes.getDay() + 6) % 7));
+  const entrenados = new Set(S.sesiones.map((s) => s.fecha));
+  const dias = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(lunes);
+    d.setDate(lunes.getDate() + i);
+    return { iso: isoDe(d), letra: d.toLocaleDateString(locale(), { weekday: 'narrow' }) };
+  });
+  const hechos = dias.filter((d) => entrenados.has(d.iso)).length;
   return `
-    <button class="list-item" data-act="cambiarVersion" style="margin-top:12px">
-      <div class="body">
-        <b>${modoApp() === 'lite' ? t('Solo sigo los ejercicios') : t('Apunto mis pesos')}</b>
-        <small>${t('Cómo entrenas')}</small>
+    <div class="semana">
+      <div class="semana-dias" aria-hidden="true">
+        ${dias.map((d) => `<div class="${entrenados.has(d.iso) ? 'on' : ''} ${d.iso === hoy ? 'hoy' : ''}"><small>${d.letra}</small><i>${entrenados.has(d.iso) ? '✓' : ''}</i></div>`).join('')}
       </div>
-      <span class="tag">${t('Cambiar modo')}</span>
-    </button>`;
+      <p>${t('Esta semana has entrenado <b>{a} de {b}</b> días', { a: hechos, b: rutina.dias.length })}</p>
+    </div>`;
 }
 
 /** Instalada, la app abre a pantalla completa, va sin conexión y no pierde datos. */
@@ -141,27 +144,35 @@ function tarjetaSesion(rutina, dia) {
         <button class="btn quiet block mt" data-act="wizard">${t('Ya tengo la mía')}</button>
       </div>`;
   }
-  const ultima = S.sesiones.filter((s) => s.diaId === dia.id).at(-1);
-  const desde = ultima ? diasEntre(ultima.fecha, hoyISO()) : null;
+  const hecho = S.sesiones.some((s) => s.fecha === hoyISO());
   return `
-    <div class="card accent glow">
-      <div class="row" style="align-items:flex-start;justify-content:space-between">
-        <div class="eyebrow mb0">${t('Hoy toca')}</div>
-        <span class="tag">${tn(dia.ejercicios.length, '{n} ejercicio', '{n} ejercicios')}</span>
+    <div class="card heroe">
+      <div class="heroe-img" data-heroe></div>
+      <div class="heroe-txt">
+        <div class="eyebrow">${hecho ? t('Hoy ya has entrenado. El próximo:') : t('Tu entreno de hoy')}</div>
+        <h3>${esc(t(dia.nombre))}</h3>
+        <p>${tn(dia.ejercicios.length, '{n} ejercicio', '{n} ejercicios')} · ${t('unos {n} minutos', { n: minutosDe(dia) })}</p>
+        <button class="btn ${hecho ? 'ghost' : 'primary'} block lg" data-act="entrenar">${t('Empezar')}</button>
       </div>
-      <h3 style="font-size:2.3rem;margin-top:6px">${esc(t(dia.nombre))}</h3>
-      <p class="muted tiny" style="margin:6px 0 12px">
-        ${desde === 0 ? t('ya lo has hecho hoy') : desde != null ? tn(desde, 'última vez hace {n} día', 'última vez hace {n} días') : t('primera vez')}
-      </p>
-      <div id="detalle-sesion" class="stack" style="gap:7px;margin-bottom:14px">
-        ${dia.ejercicios.slice(0, 4).map((e) => `
-          <div class="row small" style="justify-content:space-between">
-            <span class="truncate">${esc(nombreDe(e))}</span>
-            <span class="faint" style="flex:none">${tn(e.series, '{n} serie', '{n} series')}</span>
-          </div>`).join('')}
-        ${dia.ejercicios.length > 4 ? `<span class="faint tiny">${t('y {n} más…', { n: dia.ejercicios.length - 4 })}</span>` : ''}
-      </div>
-      <button class="btn primary block lg" data-act="entrenar">${t('Empezar')}</button>
+    </div>`;
+}
+
+/** Cada serie, unos 40 segundos más su descanso. Redondeado a 5 minutos. */
+function minutosDe(dia) {
+  const seg = dia.ejercicios.reduce((acc, e) => acc + e.series * (40 + (e.descanso || 90)), 0);
+  return Math.max(5, Math.round(seg / 300) * 5);
+}
+
+function listaEjercicios(dia) {
+  return `
+    <h3 class="seccion">${t('Lo que vas a hacer')}</h3>
+    <p class="muted small">${t('Toca uno para ver cómo se hace.')}</p>
+    <div class="rejilla">
+      ${dia.ejercicios.map((e) => `
+        <button data-act="verEj" data-id="${e.exId}">
+          <span class="rejilla-img"></span>
+          <b>${esc(nombreDe(e))}</b>
+        </button>`).join('')}
     </div>`;
 }
 
@@ -176,32 +187,39 @@ function tarjetaEnCurso(sesion) {
     ? sesion.ejercicios.length
     : sesion.ejercicios.reduce((acc, e) => acc + e.series, 0);
   return `
-    <div class="card accent glow">
-      <div class="eyebrow">${t('Entreno a medias')}</div>
-      <h3>${esc(t(sesion.nombre))}</h3>
-      <p class="muted small">${t(esSimple ? '{a} de {b} ejercicios hechos' : '{a} de {b} series hechas', { a: hechas, b: total })}</p>
-      <div class="bar" style="margin-bottom:14px"><i style="width:${total ? (hechas / total) * 100 : 0}%"></i></div>
-      <button class="btn primary block lg" data-act="entrenar">${t('Seguir')}</button>
+    <div class="card heroe">
+      <div class="heroe-img" data-heroe></div>
+      <div class="heroe-txt">
+        <div class="eyebrow">${t('Entreno a medias')}</div>
+        <h3>${esc(t(sesion.nombre))}</h3>
+        <p>${t(esSimple ? '{a} de {b} ejercicios hechos' : '{a} de {b} series hechas', { a: hechas, b: total })}</p>
+        <div class="bar" style="margin-bottom:14px"><i style="width:${total ? (hechas / total) * 100 : 0}%"></i></div>
+        <button class="btn primary block lg" data-act="entrenar">${t('Seguir')}</button>
+      </div>
     </div>`;
 }
 
 /* ---------- Cargas diferidas ---------- */
 
-/** Sustituye la lista de la sesión por la de verdad, con el peso ya sugerido. */
-async function pintarDetalleSesion(ctx, rutina, dia) {
-  const cont = ctx.view.querySelector('#detalle-sesion');
-  if (!cont || !dia) return;
+async function ponerImagenes(ctx, primero, lista = []) {
+  if (!primero) return;
   try {
     await cargarCatalogo();
   } catch { return; }
-  cont.innerHTML = dia.ejercicios.map((e) => {
-    const s = sugerencia(e, historial(e.exId));
-    return `
-      <div class="row small" style="justify-content:space-between;gap:10px">
-        <span class="truncate">${esc(nombreDe(e))}</span>
-        <span style="flex:none;color:${s.peso ? 'var(--accent)' : 'var(--faint)'}">
-          ${s.peso ? kg(s.peso) : tn(e.series, '{n} serie', '{n} series')}
-        </span>
-      </div>`;
-  }).join('');
+  const ex = ejercicio(primero.exId);
+  const heroe = ctx.view.querySelector('[data-heroe]');
+  if (heroe && ex) {
+    // Primero la foto, que pesa poco; la animación la sustituye cuando llega.
+    heroe.innerHTML = `<img class="foto-ej" src="${imagenDe(ex)}" alt="" onerror="this.remove()">`;
+    const gif = new Image();
+    gif.onload = () => heroe.replaceChildren(gif);
+    gif.alt = '';
+    gif.src = gifDe(ex);
+  }
+  ctx.view.querySelectorAll('.rejilla button').forEach((b, i) => {
+    const e = ejercicio(lista[i]?.exId);
+    if (!e) return;
+    b.querySelector('.rejilla-img').innerHTML = `<img class="foto-ej" src="${imagenDe(e)}" alt="" loading="lazy" onerror="this.remove()">`;
+    b.querySelector('b').textContent = nombreDe(lista[i]);
+  });
 }

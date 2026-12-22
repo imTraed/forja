@@ -109,9 +109,11 @@ async function recuperarSiHaceFalta() {
   }
 }
 
+$('#ayuda').addEventListener('click', () => import('./lib/guia.js').then((g) => g.abrirGuia()));
+
 /** Las pestañas vienen en el HTML en español; se traducen una vez al arrancar. */
 function traducirPestanas() {
-  $$('#tabbar a span').forEach((el) => { el.textContent = t(el.textContent); });
+  $$('#tabbar a span, #ayuda span').forEach((el) => { el.textContent = t(el.textContent); });
 }
 
 async function arrancar() {

@@ -9,7 +9,7 @@ A personal gym coach that runs in your browser: routines, weight progression, ti
 The idea: stop asking a generic AI what weight to use. You log your sets and the app decides for you, always by the same rule, and tells you why.
 
 <p align="center">
-  <img src="docs/screenshots/en-today.jpg" width="200" alt="Today screen: coach tip and today's session">
+  <img src="docs/screenshots/en-today.jpg" width="200" alt="Today screen: your week and the workout that is next">
   <img src="docs/screenshots/en-workout.jpg" width="200" alt="Workout: exercise animation, muscles and the coach's suggestion">
   <img src="docs/screenshots/en-rest.jpg" width="200" alt="Logging a set, with the rest timer running">
   <img src="docs/screenshots/en-food.jpg" width="200" alt="Food: today's macros and meal plan">
@@ -23,7 +23,7 @@ Open **[itraed.com/forja](https://itraed.com/forja/)** on your phone, then:
 
 **Android (Chrome, Edge, Samsung Internet)**
 
-1. Tap the **Install** button that FORJA shows on the Today screen, or go to **Settings → Install FORJA**.
+1. Tap the **Install** button in **Settings → Install FORJA**.
 2. If that button doesn't appear, open the browser menu **⋮** (top right) and tap **Install app** or **Add to home screen**.
 3. Confirm with **Install**. FORJA appears on your home screen like any other app.
 
@@ -65,7 +65,7 @@ The estimated 1RM uses Epley, counting RIR as reps left: `weight × (1 + (reps +
 
 **Volume.** Each set counts fully for the target muscle and half for its two main secondary muscles, compared against a weekly range per group. That way a squat also counts for quads, not just glutes.
 
-**Two ways to train.** With **Just follow the exercises** you tick off sets and that's it. With **Log my weights** you log every set and the app tells you when to go up. You can switch any time from the Today screen.
+**Two ways to train.** With **Just follow the exercises** you tick off sets and that's it. With **Log my weights** you log every set and the app tells you when to go up. You can switch any time in **Settings**. A short visual guide opens the first time and stays under **Help**.
 
 **Food.** Energy expenditure from Mifflin-St Jeor × activity factor, adjusted for your goal. Protein 2 g/kg (2.2 when cutting), fat 0.8 g/kg, the rest carbs. The plan splits those macros across your meals with exact grams. With several weeks of body weight data, it adjusts calories on its own if the trend isn't going where it should.
 

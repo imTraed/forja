@@ -12,8 +12,9 @@ import {
 import { sugerencia, avisoEstancamiento, incrementoDe, marcas } from '../engine/progression.js';
 import { cargar as cargarCatalogo, ejercicio, gifDe, imagenDe, alternativas, buscar } from '../data/catalog.js';
 import { nombreDe } from '../data/catalog.js';
-import { tTarget, tEquipo, tMusculo, equiposDisponibles } from '../data/i18n.js';
+import { tTarget, tEquipo, equiposDisponibles } from '../data/i18n.js';
 import { cambiarEjercicio } from '../engine/generator.js';
+import { verEjercicio } from '../lib/ejercicio.js';
 import * as timer from '../engine/timer.js';
 import { t, tn, locale } from '../lib/idioma.js';
 
@@ -181,21 +182,6 @@ function empezarSesion(rutina, dia) {
   render(ctx);
 }
 
-/**
- * Explicación que aparece solo la primera vez que usas una pantalla. Los
- * botones dicen lo que hacen, pero la primera vez conviene contar el flujo
- * entero: qué se espera de ti y en qué orden.
- */
-function tarjetaPrimeraVez(clave, titulo, cuerpoHTML) {
-  if (S.ajustes.vistos?.[clave]) return '';
-  return `
-    <div class="card" style="border-left:3px solid var(--accent)">
-      <div class="eyebrow">${esc(titulo)}</div>
-      <div class="small muted">${cuerpoHTML}</div>
-      <button class="btn sm ghost mt" data-act="ocultarAviso" data-clave="${clave}">${t('Entendido')}</button>
-    </div>`;
-}
-
 /* ==========================================================================
    Modo Simple (Perezoso)
    ========================================================================== */
@@ -218,8 +204,6 @@ function pintarSesionSimple() {
       <button class="btn sm quiet" data-act="terminarSimple">${t('Terminar')}</button>
     </div>
     <div class="bar mt" style="margin-bottom:16px"><i style="width:${total ? (hechas / total) * 100 : 0}%"></i></div>
-
-    ${tarjetaPrimeraVez('lite', t('Cómo va esto'), t('AYUDA_LITE'))}
 
     ${fichaEjercicio(ej, ex, s)}
 
@@ -322,8 +306,6 @@ function pintarSesionDetallada() {
       <button class="btn sm quiet" data-act="terminar">${t('Terminar')}</button>
     </div>
     <div class="bar mt" style="margin-bottom:16px"><i style="width:${total ? (hechas / total) * 100 : 0}%"></i></div>
-
-    ${tarjetaPrimeraVez('pro', t('Cómo va esto'), t('AYUDA_PRO'))}
 
     ${fichaEjercicio(ej, ex, s)}
 
@@ -481,12 +463,6 @@ const MANEJADORES = {
     pintarSesion();
   },
 
-  ocultarAviso: (n) => {
-    S.ajustes.vistos = { ...(S.ajustes.vistos || {}), [n.dataset.clave]: true };
-    guardar();
-    pintarSesion();
-  },
-
   editarSerie: (n) => editarSerie(Number(n.dataset.i)),
 
   anadirSerie: () => {
@@ -501,7 +477,7 @@ const MANEJADORES = {
   anterior: () => { S.sesionActiva.idx--; guardar(); pintarSesion(); },
   siguiente: () => { S.sesionActiva.idx++; guardar(); pintarSesion(); },
 
-  comoSeHace: () => verInstrucciones(),
+  comoSeHace: () => verEjercicio(S.sesionActiva.ejercicios[S.sesionActiva.idx].exId),
   cambiar: () => cambiarEjercicioSheet(),
 
   saltarDescanso: () => { timer.parar(); pintarSesion(); },
@@ -600,33 +576,6 @@ function editarSerie(i) {
     s.close();
     pintarSesion();
   };
-}
-
-function verInstrucciones() {
-  const ej = S.sesionActiva.ejercicios[S.sesionActiva.idx];
-  const ex = ejercicio(ej.exId);
-  if (!ex) return;
-  sheet({
-    title: ex.name,
-    body: `
-      <div class="ficha-media grande">
-        <img src="${gifDe(ex)}" alt="" onerror="this.src='${imagenDe(ex)}';this.onerror=null">
-      </div>
-      <div class="musculos">
-        <span class="tag accent">${esc(tTarget(ex.target))}</span>
-        ${secundariosDe(ex, 3).map((m) => `<span class="tag">${esc(m)}</span>`).join('')}
-        <span class="tag">${esc(tEquipo(ex.equipment))}</span>
-      </div>
-      <ol class="pasos">
-        ${ex.steps.map((p) => `<li>${esc(p)}</li>`).join('')}
-      </ol>`,
-  });
-}
-
-/** Secundarios traducidos, sin repetir el principal ni entre ellos. */
-function secundariosDe(ex, max) {
-  const principal = tTarget(ex.target);
-  return [...new Set((ex.secondary || []).map(tMusculo))].filter((m) => m !== principal).slice(0, max);
 }
 
 /**

@@ -1,11 +1,12 @@
 /* Ajustes: perfil, incrementos, descansos, GIFs sin conexión y respaldo. */
-import { S, guardar, exportar, importar, rutinaActiva, reemplazarEstado } from '../store.js';
+import { S, guardar, exportar, importar, rutinaActiva, reemplazarEstado, modoApp } from '../store.js';
 import { estaProtegido, pedirPersistencia, fotos, leerFoto, borrarTodo } from '../lib/respaldo.js';
 import { acts, on, esc, toast, confirmar, sheet } from '../lib/ui.js';
 import { CATEGORIAS_EQUIPO } from '../data/i18n.js';
 import { FACTOR_ACTIVIDAD, OBJETIVOS } from '../engine/nutrition.js';
 import { cargar as cargarCatalogo, ejercicio, gifDe, imagenDe } from '../data/catalog.js';
 import { t, tn, locale, IDIOMAS, idioma, cambiarIdioma } from '../lib/idioma.js';
+import { abrirSelectorModo } from '../lib/modo.js';
 import { ofrecerInstalar, instalar } from '../lib/instalar.js';
 
 const CACHE_MEDIA = 'forja-media-v1';
@@ -38,6 +39,14 @@ function pintar() {
       <p class="muted small">${t('instalar.porque')}</p>
       <button class="btn primary block" data-act="instalar">${t('Instalar en este móvil')}</button>
     </div>` : ''}
+
+    <button class="list-item" data-act="modo" style="margin-bottom:12px">
+      <div class="body">
+        <b>${t('¿Cómo quieres entrenar?')}</b>
+        <small>${modoApp() === 'lite' ? t('Solo seguir los ejercicios') : t('Apuntar mis pesos')}</small>
+      </div>
+      <span class="tag">${t('Cambiar')}</span>
+    </button>
 
     <div class="card">
       <div class="card-head"><h3>${t('Perfil')}</h3></div>
@@ -162,6 +171,7 @@ function pintar() {
       pintarProteccion();
     },
     fotos: () => abrirFotos(),
+    modo: () => abrirSelectorModo(),
     idioma: (b) => cambiarIdioma(b.dataset.id),
     instalar: () => instalar(),
     reiniciar: async () => {

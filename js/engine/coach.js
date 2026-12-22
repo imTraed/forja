@@ -196,6 +196,7 @@ export function consejosDelDia() {
   if (!S.sesiones.length) {
     return [{
       tono: 'info',
+      general: true,
       titulo: t('Empieza con poco peso'),
       texto: t('Los primeros días son para aprender los movimientos. Toca la imagen de cada ejercicio para ver cómo se hace.'),
     }];
@@ -247,7 +248,7 @@ export function consejosDelDia() {
     { titulo: t('Primero, la técnica'), texto: t('Mejor menos peso y bien hecho que mucho y a tirones.') },
     { titulo: t('Calienta un poco'), texto: t('Haz la primera serie con menos peso para preparar el cuerpo.') },
   ];
-  consejos.push({ tono: 'info', ...generales[new Date().getDate() % generales.length] });
+  consejos.push({ tono: 'info', general: true, ...generales[new Date().getDate() % generales.length] });
 
   return consejos;
 }

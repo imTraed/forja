@@ -7,7 +7,7 @@
  * móvil sigue abriendo la versión que ya tenía guardada y los cambios no se
  * ven nunca.
  */
-const SHELL = 'forja-shell-v20';
+const SHELL = 'forja-shell-v21';
 /**
  * Los catálogos pesan 25 veces más que el resto y casi nunca cambian: van en
  * su propia caché para que una versión nueva no obligue a bajarlos otra vez.
@@ -36,6 +36,8 @@ const ARCHIVOS = [
   'js/store.js',
   'js/lib/ui.js',
   'js/lib/modo.js',
+  'js/lib/guia.js',
+  'js/lib/ejercicio.js',
   'js/lib/respaldo.js',
   'js/lib/escaner.js',
   'js/data/off.js',

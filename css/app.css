@@ -552,7 +552,7 @@ input[type='number'] { -moz-appearance: textfield; }
 .list-item .thumb.ph { background: var(--surface-hi); }
 
 /* Hacer que los GIFs con fondo blanco se mezclen con el tema oscuro */
-img[src*=".gif"] {
+img[src*=".gif"], .foto-ej {
   filter: invert(1) hue-rotate(180deg) brightness(0.88) sepia(0.12);
   mix-blend-mode: screen;
   background: transparent !important;
@@ -904,6 +904,57 @@ img[src*=".gif"] {
   transform: skewX(-12deg);
 }
 .boot-mark span { display: none; }
+
+/* ---------- Hoy ---------- */
+.semana { margin-bottom: 14px; }
+.semana p { margin: 10px 0 0; color: var(--muted); font-size: 0.9rem; }
+.semana p b { color: var(--text); }
+.semana-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+.semana-dias small { display: block; margin-bottom: 4px; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+.semana-dias i { display: grid; place-items: center; height: 34px; border-radius: var(--r-sm); background: var(--surface-hi); font-style: normal; font-weight: 700; }
+.semana-dias .hoy small { color: var(--accent); font-weight: 700; }
+.semana-dias .hoy i { outline: 2px solid var(--accent); outline-offset: -2px; }
+.semana-dias .on i { background: var(--accent); color: var(--accent-ink); }
+
+.heroe { padding: 0; overflow: hidden; border-color: var(--line-hi); }
+.heroe-img { height: 210px; background: var(--well); }
+.heroe-img img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.heroe-txt { padding: 16px; }
+.heroe-txt h3 { font-size: 2.2rem; line-height: 1; margin-bottom: 6px; }
+.heroe-txt p { color: var(--muted); margin-bottom: 14px; }
+
+.seccion { margin: 24px 0 2px; font-size: 1.45rem; }
+.rejilla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; margin-top: 12px; }
+.rejilla button { padding: 0; min-width: 0; align-self: start; }
+.rejilla-img { display: block; aspect-ratio: 1; margin-bottom: 6px; border: 1px solid var(--line); border-radius: var(--r); background: var(--well); overflow: hidden; }
+.rejilla-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rejilla b { display: block; font-size: 0.86rem; font-weight: 600; line-height: 1.25; }
+
+/* ---------- Ayuda y guía ---------- */
+.ayuda { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 2px 0 10px; color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+.ayuda i { display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid currentColor; border-radius: 50%; font-style: normal; font-weight: 700; }
+.guia { position: fixed; inset: 0; z-index: 150; overflow-y: auto; background: var(--bg); }
+.guia-in { display: flex; flex-direction: column; gap: 18px; min-height: 100%; max-width: 480px; margin: 0 auto; padding: calc(var(--safe-t) + 10px) 22px calc(var(--safe-b) + 22px); }
+.guia-saltar { align-self: flex-end; min-height: 44px; padding: 0 6px; color: var(--muted); font-weight: 600; }
+.guia-dibujo { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 230px; padding: 22px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.guia-dibujo .btn, .guia-dibujo .icon-btn { pointer-events: none; }
+.guia-dibujo .casilla, .guia-num { display: grid; place-items: center; }
+.guia-texto h2 { font-size: 2.1rem; line-height: 1.05; margin-bottom: 8px; }
+.guia-texto p { min-height: 3em; margin: 0; color: var(--muted); font-size: 1.08rem; }
+.guia .puntos { margin: 0; }
+.guia-gif { height: 260px; }
+.guia-gif img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.guia-gif.baja { height: 190px; }
+.guia-dia { margin: 10px 0 14px; font-size: 1.7rem; }
+.guia-reloj { margin-bottom: 14px; font-family: var(--font-mono); font-size: 4.6rem; font-weight: 700; line-height: 1; text-align: center; }
+.guia-fila { display: flex; align-items: center; gap: 16px; padding: 12px 0; }
+.guia-fila svg { flex: none; width: 28px; height: 28px; color: var(--accent); }
+.guia-fila b, .guia-fila small { display: block; }
+.guia-fila b { font-size: 1.1rem; }
+.guia-fila small { color: var(--muted); font-size: 0.95rem; }
+.guia-pulso { animation: pulso 1.6s ease-in-out infinite; }
+@keyframes pulso { 50% { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .guia-pulso { animation: none; } }
 
 /* ---------- Opciones recogidas ---------- */
 .mas { margin: 4px 0 12px; }

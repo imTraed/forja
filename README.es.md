@@ -64,7 +64,7 @@ El 1RM estimado sale de Epley contando el RIR como reps que quedaban: `peso × (
 
 **Volumen.** Cada serie cuenta entera para el músculo objetivo y media para sus dos secundarios principales, comparado contra un rango semanal por grupo. Así una sentadilla también suma a cuádriceps, no solo a glúteo.
 
-**Dos formas de entrenar.** En **Solo seguir los ejercicios** marcas las series y ya. En **Apuntar mis pesos** anotas cada serie y la app te dice cuándo subir. Se cambia cuando quieras desde la pantalla Hoy.
+**Dos formas de entrenar.** En **Solo seguir los ejercicios** marcas las series y ya. En **Apuntar mis pesos** anotas cada serie y la app te dice cuándo subir. Se cambia cuando quieras en **Ajustes**. La primera vez sale una guía visual corta, que luego sigue en **Ayuda**.
 
 **Comida.** Gasto por Mifflin-St Jeor × factor de actividad, ajustado por objetivo. Proteína 2 g/kg (2,2 en definición), grasa 0,8 g/kg, el resto carbohidrato. El plan reparte esos macros entre tus comidas con gramos concretos. Con el peso corporal de varias semanas, ajusta las calorías solo si la tendencia no va donde debería.
 
