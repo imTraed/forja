@@ -18,6 +18,7 @@ const VISTAS = {
   yo: () => import('./views/yo.js'),
   rutinas: () => import('./views/rutinas.js'),
   chequeo: () => import('./views/chequeo.js'),
+  crear: () => import('./views/crear.js'),
   wizard: () => import('./views/wizard.js'),
   ajustes: () => import('./views/ajustes.js'),
 };

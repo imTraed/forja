@@ -45,22 +45,20 @@ export const PATRONES = {
   sentadilla: {
     nombre: 'Sentadilla', tipo: 'fuerza', series: 4, repMin: 12, repMax: 15,
     pref: ['sentadilla completa con barra', 'sentadilla completa smith', 'prensa de piernas en trineo a 45°', 'prensa de piernas smith', 'sentadilla con mancuernas', 'sentadillas divididas'],
-    target: 'cuádriceps',
   },
   bisagra: {
     nombre: 'Bisagra de cadera', tipo: 'fuerza', series: 3, repMin: 12, repMax: 15,
-    pref: ['peso muerto rumano con barra', 'peso muerto rumano con mancuernas', 'peso muerto con barra', 'peso muerto con pierna recta y barra', 'puente bajo de glúteos en el suelo.', 'elevación de glúteos', 'extensión de cadera en banco', 'marcha del puente de glúteos'],
+    pref: ['peso muerto rumano con barra', 'peso muerto rumano con mancuernas', 'peso muerto con barra', 'peso muerto con pierna recta y barra', 'puente bajo de glúteos en el suelo.', 'marcha del puente de glúteos', 'extensión de cadera en banco'],
     target: 'glutes',
   },
   zancada: {
     nombre: 'Zancada', tipo: 'hipertrofia', series: 3, repMin: 12, repMax: 15,
     pref: ['estocada con mancuernas', 'estocada con barra', 'estocada trasera con mancuernas', 'estocada caminando'],
-    target: 'cuádriceps',
+    target: 'quads',
   },
   extensionRodilla: {
     nombre: 'Extensión de rodilla', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
     pref: ['extensión de pierna de palanca', 'extensión de pierna con banda de resistencia', 'sentadillas divididas', 'sentadilla mariquita'],
-    target: 'cuádriceps',
   },
   curlFemoral: {
     nombre: 'Curl femoral', tipo: 'hipertrofia', series: 3, repMin: 12, repMax: 15,
@@ -89,19 +87,136 @@ export const PATRONES = {
   },
   triceps: {
     nombre: 'Tríceps', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
-    pref: ['empuje del cable', 'extensión de tríceps tumbado con mancuernas', 'extensión de tríceps tumbado con barra', 'inmersión de tríceps', 'flexión de diamantes', 'fondos de tríceps (entre bancos)'],
+    pref: ['empuje del cable', 'extensión de tríceps tumbado con mancuernas', 'extensión de tríceps tumbado con barra', 'flexión de diamantes', 'flexión de brazos con agarre cerrado'],
     target: 'triceps',
   },
   trapecio: {
     nombre: 'Trapecio', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
     pref: ['encogimiento de hombros con barra', 'encogimiento de hombros con mancuernas', 'encogimiento de hombros'],
-    target: 'traps',
   },
   core: {
     nombre: 'Core', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
     pref: ['crujido de cable de rodillas', 'piso crujiente', 'insecto muerto', 'elevación de piernas colgando', 'tabla frontal ponderada'],
     target: 'abs',
   },
+
+  // Extra para quien quiere mejorar una zona. Van por id del catálogo y sin
+  // respaldo: si no hay material para ninguno, ese hueco lo ocupa otro patrón.
+  puenteGluteo: {
+    nombre: 'Puente de glúteos', tipo: 'hipertrofia', series: 3, repMin: 12, repMax: 15,
+    pref: ['1409', '3013', '3561'],
+  },
+  patadaGluteo: {
+    nombre: 'Patada de glúteo', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    pref: ['0228', '2286', '3645'],
+  },
+  abduccion: {
+    nombre: 'Abrir piernas', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    pref: ['0597', '3006', '0710'],
+  },
+  subidaBanco: {
+    nombre: 'Subir a un banco', tipo: 'hipertrofia', series: 3, repMin: 12, repMax: 15,
+    pref: ['0431', '0114', '3769'],
+  },
+  unaPierna: {
+    nombre: 'Sentadilla a una pierna', tipo: 'hipertrofia', series: 3, repMin: 12, repMax: 15,
+    pref: ['0410', '2368'],
+  },
+  sumo: {
+    nombre: 'Sumo', tipo: 'hipertrofia', series: 3, repMin: 12, repMax: 15,
+    pref: ['2808', '0117', '3769'],
+  },
+  pechoExtra: {
+    nombre: 'Pecho extra', tipo: 'hipertrofia', series: 3, repMin: 12, repMax: 15,
+    pref: ['0577', '0289', '0279'],
+  },
+  remoUnBrazo: {
+    nombre: 'Remo a un brazo', tipo: 'hipertrofia', series: 3, repMin: 12, repMax: 15,
+    pref: ['0292', '0588', '0180'],
+  },
+  espaldaBrazosRectos: {
+    nombre: 'Jalón con brazos rectos', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    pref: ['0238'],
+  },
+  hombroFrontal: {
+    nombre: 'Hombro delantero', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    pref: ['2137', '0310', '0162'],
+  },
+  bicepsMartillo: {
+    nombre: 'Curl martillo', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    pref: ['0313', '0165'],
+  },
+  bicepsInclinado: {
+    nombre: 'Curl inclinado', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    pref: ['0318', '0868'],
+  },
+  tricepsCabeza: {
+    nombre: 'Tríceps sobre la cabeza', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    pref: ['0194', '0333', '0259'],
+  },
+  tricepsFondos: {
+    nombre: 'Fondos', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    pref: ['0351', '0061', '1399'],
+  },
+  coreBajo: {
+    nombre: 'Abdomen bajo', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    pref: ['0872'],
+  },
+  coreGiro: {
+    nombre: 'Abdomen lateral', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    pref: ['0003', '0687'],
+  },
+  coreEstable: {
+    nombre: 'Abdomen profundo', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    pref: ['0276'],
+  },
+  coreSubida: {
+    nombre: 'Subida de piernas', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    pref: ['0865'],
+  },
+  coreOblicuo: {
+    nombre: 'Oblicuos', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    pref: ['0635'],
+  },
+};
+
+/**
+ * Zonas que se pueden elegir para mejorar. `mitad` dice en qué días caben;
+ * `patrones` va de lo más importante a lo menos y se reparte entre los días,
+ * para no repetir siempre lo mismo.
+ */
+export const ZONAS = {
+  gluteos: { nombre: 'Glúteos', mitad: 'abajo', patrones: ['puenteGluteo', 'bisagra', 'unaPierna', 'patadaGluteo', 'abduccion', 'subidaBanco', 'sumo'] },
+  piernas: { nombre: 'Piernas', mitad: 'abajo', patrones: ['sentadilla', 'curlFemoral', 'extensionRodilla', 'zancada', 'bisagra', 'unaPierna', 'gemelo'] },
+  abdomen: { nombre: 'Abdomen', mitad: 'todo', patrones: ['core', 'coreBajo', 'coreGiro', 'coreEstable', 'coreSubida', 'coreOblicuo'] },
+  pecho: { nombre: 'Pecho', mitad: 'arriba', patrones: ['empujeHorizontal', 'empujeInclinado', 'aperturaPecho', 'pechoExtra'] },
+  espalda: { nombre: 'Espalda', mitad: 'arriba', patrones: ['traccionVertical', 'traccionHorizontal', 'espaldaBrazosRectos', 'remoUnBrazo'] },
+  hombros: { nombre: 'Hombros', mitad: 'arriba', patrones: ['empujeVertical', 'lateral', 'deltoidePosterior', 'hombroFrontal'] },
+  brazos: { nombre: 'Brazos', mitad: 'arriba', patrones: ['biceps', 'triceps', 'bicepsMartillo', 'tricepsCabeza', 'bicepsInclinado', 'tricepsFondos'] },
+};
+
+/** Lo que completa cada día para no descuidar el resto. Se alterna. */
+export const BASE = {
+  abajo: [
+    ['sentadilla', 'curlFemoral', 'zancada', 'core', 'gemelo', 'extensionRodilla'],
+    ['bisagra', 'extensionRodilla', 'curlFemoral', 'gemelo', 'core', 'zancada'],
+  ],
+  arriba: [
+    ['empujeHorizontal', 'traccionVertical', 'empujeVertical', 'traccionHorizontal', 'lateral', 'biceps', 'triceps'],
+    ['traccionHorizontal', 'empujeInclinado', 'lateral', 'traccionVertical', 'triceps', 'biceps', 'deltoidePosterior'],
+  ],
+  entero: [
+    ['sentadilla', 'empujeHorizontal', 'traccionVertical', 'curlFemoral', 'empujeVertical', 'core', 'biceps', 'triceps'],
+    ['traccionHorizontal', 'bisagra', 'empujeVertical', 'zancada', 'biceps', 'triceps', 'core'],
+    ['empujeInclinado', 'sentadilla', 'traccionVertical', 'lateral', 'curlFemoral', 'gemelo', 'core'],
+  ],
+};
+
+/** Qué días tocan según dónde esté la zona elegida. A: abajo, R: arriba, E: entero. */
+export const SEMANAS = {
+  abajo: { 2: 'EE', 3: 'ARA', 4: 'ARAE', 5: 'ARARA', 6: 'ARARAR' },
+  arriba: { 2: 'EE', 3: 'RAR', 4: 'RARE', 5: 'RARAR', 6: 'RARARA' },
+  mixta: { 2: 'EE', 3: 'EEE', 4: 'RARA', 5: 'RARAE', 6: 'RARARA' },
 };
 
 /** Plantillas por número de días a la semana. */

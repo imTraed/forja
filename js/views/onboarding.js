@@ -1,7 +1,8 @@
-/* Alta inicial: seis preguntas de un toque, tus datos, y sales con la rutina hecha. */
+/* Alta inicial: preguntas de un toque, tus datos, y sales con la rutina hecha. */
 import { S, guardar, registrarPeso, guardarRutina } from '../store.js';
 import { acts, esc, toast } from '../lib/ui.js';
 import { cargar as cargarCatalogo } from '../data/catalog.js';
+import { DIAS, MINUTOS, LUGARES, lugarDe, opcionesHTML, zonasHTML, alternarZona } from '../lib/preguntas.js';
 import { generarRutina } from '../engine/generator.js';
 import { t, tn, locale, IDIOMAS, idioma, cambiarIdioma } from '../lib/idioma.js';
 
@@ -18,12 +19,20 @@ const datos = {
   experiencia: '',
   objetivo: '',
   actividad: '',
+  enfoque: null,
   dias: null,
+  minutos: null,
   categorias: [],
   modo: '',
 };
 
 const PREGUNTAS = [
+  {
+    campo: 'sexo',
+    titulo: t('Empecemos. ¿Eres…?'),
+    ayuda: t('Sirve para calcular cuánto te conviene comer. No sale de tu móvil.'),
+    opciones: [{ valor: 'mujer', texto: t('Mujer') }, { valor: 'hombre', texto: t('Hombre') }],
+  },
   {
     campo: 'experiencia',
     titulo: t('¿Has entrenado antes?'),
@@ -45,20 +54,25 @@ const PREGUNTAS = [
     ],
   },
   {
+    campo: 'enfoque',
+    titulo: t('¿Qué quieres mejorar más?'),
+    ayuda: t('Elige una o dos zonas. El resto del cuerpo también se entrena.'),
+  },
+  {
     campo: 'dias',
     titulo: t('¿Cuántos días a la semana puedes entrenar?'),
     ayuda: t('Si dudas, 3 es un buen comienzo.'),
-    opciones: [2, 3, 4, 5].map((n) => ({ valor: n, texto: t('{n} días', { n }) })),
+    opciones: DIAS,
+  },
+  {
+    campo: 'minutos',
+    titulo: t('¿Cuánto tiempo tienes cada día?'),
+    opciones: MINUTOS,
   },
   {
     campo: 'categorias',
     titulo: t('¿Dónde vas a entrenar?'),
-    opciones: [
-      { valor: 'corporal', texto: t('En casa, sin nada') },
-      { valor: 'mancuernas', texto: t('En casa, con mancuernas') },
-      { valor: 'maquinas', texto: t('En un gimnasio pequeño (Máquinas y mancuernas)') },
-      { valor: 'barra', texto: t('En un gimnasio completo (También barras y discos)') },
-    ],
+    opciones: LUGARES,
   },
   {
     campo: 'actividad',
@@ -108,27 +122,16 @@ export async function render(ctx) {
       paso = Math.max(0, paso - 1);
       render(ctx);
     },
-    opcion: (n) => {
-      leerCampos(ctx.view);
-      const { campo, valor } = n.dataset;
-      datos[campo] = valor;
+    zona: (n) => {
+      datos.enfoque = alternarZona(datos.enfoque, n.dataset.zona);
       render(ctx);
     },
     responder: (n) => {
       const { campo, valor } = n.dataset;
       
-      let val = valor;
-      if (campo === 'dias') val = Number(valor);
-      
-      if (campo === 'categorias') {
-        if (val === 'corporal') datos.categorias = ['corporal'];
-        else if (val === 'mancuernas') datos.categorias = ['corporal', 'mancuernas'];
-        else if (val === 'maquinas') datos.categorias = ['corporal', 'mancuernas', 'maquinas', 'bandas'];
-        else if (val === 'barra') datos.categorias = ['corporal', 'mancuernas', 'maquinas', 'bandas', 'barra', 'barbell', 'dumbbell'];
-      } else {
-        datos[campo] = val;
-      }
-      
+      if (campo === 'categorias') datos.categorias = LUGARES.find((l) => l.valor === valor).categorias;
+      else datos[campo] = campo === 'dias' || campo === 'minutos' ? Number(valor) : valor;
+
       // Auto-avance con pequeño delay para mostrar selección
       setTimeout(() => {
         paso = Math.min(pasosTotales - 1, paso + 1);
@@ -157,13 +160,13 @@ export async function render(ctx) {
         registrarPeso(datos.peso);
         // La rutina sale ya hecha: quien tenga la suya puede copiarla en Rutinas.
         if (!S.rutinas.length) {
-          const rutina = generarRutina({ dias: datos.dias || 3, categorias: datos.categorias });
+          const rutina = generarRutina(datos);
           guardarRutina(rutina);
           S.rutinaActiva = rutina.id;
         }
         guardar();
         paso = 0;
-        ctx.ir('/hoy', true);
+        ctx.ir('/crear/ver', true);
         location.reload();
       } catch (e) {
         n.disabled = false;
@@ -185,33 +188,15 @@ function leerCampos(root) {
 function renderPregunta(idx) {
   const p = PREGUNTAS[idx];
   
-  const esSeleccionado = (val) => {
-    if (p.campo === 'categorias') {
-      const equip = datos.categorias;
-      if (val === 'corporal' && equip.length === 1 && equip[0] === 'corporal') return true;
-      if (val === 'mancuernas' && equip.includes('mancuernas') && !equip.includes('maquinas')) return true;
-      if (val === 'maquinas' && equip.includes('maquinas') && !equip.includes('barra')) return true;
-      if (val === 'barra' && equip.includes('barra')) return true;
-      return false;
-    }
-    return datos[p.campo] === val || datos[p.campo] === Number(val);
-  };
-
   return `
     <div class="eyebrow">${t('Paso {a} de {b}', { a: idx + 1, b: PREGUNTAS.length + 1 })}</div>
     <h2 class="page-title" style="margin-bottom: ${p.ayuda ? '10' : '24'}px; font-size: 2rem;">${p.titulo}</h2>
     ${p.ayuda ? `<p class="muted small" style="margin-bottom:20px">${esc(p.ayuda)}</p>` : ''}
 
-    <div class="stack">
-      ${p.opciones.map((o) => `
-        <button class="list-item" data-act="responder" data-campo="${p.campo}" data-valor="${o.valor}"
-                style="${esSeleccionado(o.valor) ? 'border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)' : ''}">
-          <div class="body">${partirOpcion(o.texto)}</div>
-          ${esSeleccionado(o.valor) ? '<span class="tag accent">✓</span>' : ''}
-        </button>
-      `).join('')}
-    </div>
-    
+    ${p.campo === 'enfoque'
+    ? zonasHTML(datos.enfoque, datos.sexo)
+    : opcionesHTML(p.campo, p.opciones, p.campo === 'categorias' ? lugarDe(datos.categorias) : datos[p.campo])}
+
     <div class="row mt-lg" style="justify-content: center;">
       ${idx > 0 ? `<button class="btn quiet" data-act="atras">${t('Atrás')}</button>` : ''}
     </div>
@@ -222,18 +207,11 @@ function renderFinal() {
   return `
     <div class="eyebrow">${t('Último paso')}</div>
     <h2 class="page-title">${t('Un poco sobre ti')}</h2>
-    <p class="page-sub">${t('Sirve para calcular cuánto te conviene comer. No sale de tu móvil.')}</p>
+    <p class="page-sub">${t('Para decirte cuánto te conviene comer. No sale de tu móvil.')}</p>
 
     <div class="field">
       <label>${t('Nombre')}</label>
       <input class="input" type="text" data-campo="nombre" value="${datos.nombre}" placeholder="${t('Si quieres')}" onfocus="this.dataset.ph=this.placeholder; this.placeholder=''" onblur="this.placeholder=this.dataset.ph">
-    </div>
-    <div class="field">
-      <label>${t('Sexo')}</label>
-      <div class="seg">
-        <button data-act="opcion" data-campo="sexo" data-valor="hombre" class="${datos.sexo === 'hombre' ? 'on' : ''}">${t('Hombre')}</button>
-        <button data-act="opcion" data-campo="sexo" data-valor="mujer" class="${datos.sexo === 'mujer' ? 'on' : ''}">${t('Mujer')}</button>
-      </div>
     </div>
     <div class="row">
       <div class="field grow">
@@ -254,11 +232,4 @@ function renderFinal() {
       <button class="btn primary grow lg" data-act="terminar">${t('Crear mi plan')}</button>
     </div>
   `;
-}
-
-/** "Novato (Nunca he entrenado…)" se pinta como título y explicación debajo. */
-function partirOpcion(texto) {
-  const m = /^(.*?)\s*\((.*)\)\s*$/.exec(texto);
-  if (!m) return `<b>${esc(texto)}</b>`;
-  return `<b>${esc(m[1])}</b><small>${esc(m[2])}</small>`;
 }

@@ -930,6 +930,28 @@ img[src*=".gif"], .foto-ej {
 .rejilla-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .rejilla b { display: block; font-size: 0.86rem; font-weight: 600; line-height: 1.25; }
 
+/* ---------- Preguntas para hacer la rutina ---------- */
+.list-item.elegida { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.zonas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.zona { position: relative; padding: 0; min-width: 0; border: 1px solid var(--line-hi); border-radius: var(--r); background: var(--surface); overflow: hidden; }
+.zona.ancha { grid-column: 1 / -1; }
+.zona-img { display: block; height: 88px; background: var(--well); }
+.zona-img img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.zona b { display: block; padding: 11px 14px; font-size: 1.05rem; }
+.zona.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.zona i { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-style: normal; font-weight: 700; }
+.zonas-seguir { position: sticky; bottom: calc(var(--safe-b) + 14px); margin-top: 16px; }
+.view:not(:has(.onb)) .zonas-seguir { bottom: calc(var(--tabbar-h) + var(--safe-b) + 14px); }
+.zonas-seguir:disabled { opacity: 1; background: var(--surface-hi); color: var(--muted); box-shadow: none; }
+.resumen { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.resumen li { padding: 8px 12px; border: 1px solid var(--accent-line); border-radius: var(--r-sm); background: var(--accent-soft); font-size: 0.95rem; }
+.dia h3 { margin-bottom: 4px; }
+.dia-fotos { display: flex; gap: 8px; margin: 0 -16px -4px; padding: 0 16px 4px; overflow-x: auto; scrollbar-width: none; }
+.dia-fotos::-webkit-scrollbar { display: none; }
+.dia-fotos button { flex: none; width: 72px; height: 72px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--well); overflow: hidden; }
+.dia-fotos img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.fijo { position: sticky; bottom: calc(var(--tabbar-h) + var(--safe-b)); z-index: 5; display: grid; gap: 6px; margin: 14px calc(var(--pad) * -1) 0; padding: 12px var(--pad); background: var(--bg); border-top: 1px solid var(--line); }
+
 /* ---------- Ayuda y guía ---------- */
 .ayuda { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 2px 0 10px; color: var(--muted); font-size: 0.9rem; font-weight: 600; }
 .ayuda i { display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid currentColor; border-radius: 50%; font-style: normal; font-weight: 700; }

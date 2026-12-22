@@ -1,10 +1,10 @@
 /* Pantalla de inicio: qué toca hoy, con imágenes y un solo botón grande. */
 import {
-  S, guardar, guardarRutina, rutinaActiva, siguienteDia, enDeload, chequeoPendiente, ultimoChequeo,
+  S, rutinaActiva, siguienteDia, enDeload, chequeoPendiente, ultimoChequeo,
 } from '../store.js';
 import { acts, esc, toast, hoyISO, isoDe } from '../lib/ui.js';
 import { consejosDelDia, informeCalibracionDisponible, generarInformeCalibracion } from '../engine/coach.js';
-import { generarRutina } from '../engine/generator.js';
+import { minutosDe } from '../engine/generator.js';
 import { cargar as cargarCatalogo, ejercicio, imagenDe, gifDe, nombreDe } from '../data/catalog.js';
 import { t, tn, locale } from '../lib/idioma.js';
 import { ofrecerInstalar, instalar } from '../lib/instalar.js';
@@ -27,21 +27,7 @@ export async function render(ctx) {
   acts(ctx.view, {
     entrenar: () => ctx.ir('/entreno/hoy'),
     wizard: () => ctx.ir('/wizard'),
-    crearRutina: async (n) => {
-      n.disabled = true;
-      try {
-        await cargarCatalogo();
-        const p = S.perfil;
-        const nueva = generarRutina({ dias: p.dias || 3, categorias: p.categorias || [] });
-        guardarRutina(nueva);
-        S.rutinaActiva = nueva.id;
-        guardar();
-        render(ctx);
-      } catch (e) {
-        n.disabled = false;
-        toast(e.message, 'bad');
-      }
-    },
+    crearRutina: () => ctx.ir('/crear'),
     chequeo: () => ctx.ir('/chequeo'),
     verEj: (n) => verEjercicio(n.dataset.id).catch((e) => toast(e.message, 'bad')),
     instalar: () => instalar(),
@@ -139,7 +125,7 @@ function tarjetaSesion(rutina, dia) {
     return `
       <div class="card accent glow">
         <h3>${t('Aún no tienes rutina')}</h3>
-        <p class="muted small">${t('Te hago una en un momento.')}</p>
+        <p class="muted small">${t('Dime qué quieres mejorar y te la hago.')}</p>
         <button class="btn primary block lg mt" data-act="crearRutina">${t('Hazme una rutina')}</button>
         <button class="btn quiet block mt" data-act="wizard">${t('Ya tengo la mía')}</button>
       </div>`;
@@ -157,12 +143,6 @@ function tarjetaSesion(rutina, dia) {
     </div>`;
 }
 
-/** Cada serie, unos 40 segundos más su descanso. Redondeado a 5 minutos. */
-function minutosDe(dia) {
-  const seg = dia.ejercicios.reduce((acc, e) => acc + e.series * (40 + (e.descanso || 90)), 0);
-  return Math.max(5, Math.round(seg / 300) * 5);
-}
-
 function listaEjercicios(dia) {
   return `
     <h3 class="seccion">${t('Lo que vas a hacer')}</h3>
@@ -173,7 +153,8 @@ function listaEjercicios(dia) {
           <span class="rejilla-img"></span>
           <b>${esc(nombreDe(e))}</b>
         </button>`).join('')}
-    </div>`;
+    </div>
+    <button class="btn ghost block" data-act="crearRutina" style="margin-top:22px">${t('Cambiar mi rutina')}</button>`;
 }
 
 function tarjetaEnCurso(sesion) {

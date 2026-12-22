@@ -3,9 +3,8 @@ import { S, guardar, uid, guardarRutina, borrarRutina, rutinaActiva, MAX_SERIES 
 import { acts, on, esc, toast, sheet, confirmar } from '../lib/ui.js';
 import { cargar as cargarCatalogo, buscar, gifDe, ejercicio } from '../data/catalog.js';
 import { nombreDe } from '../data/catalog.js';
-import { tTarget, tEquipo, equiposDisponibles, CATEGORIAS_EQUIPO, grupoDe } from '../data/i18n.js';
-import { generarRutina, rutinaVacia, configDeEjercicio } from '../engine/generator.js';
-import { PLANTILLAS } from '../data/splits.js';
+import { tTarget, tEquipo, equiposDisponibles, grupoDe } from '../data/i18n.js';
+import { rutinaVacia, configDeEjercicio } from '../engine/generator.js';
 import { t, tn, locale } from '../lib/idioma.js';
 
 let ctx = null;
@@ -43,7 +42,7 @@ function listado() {
         </div>`).join('') : `
         <div class="empty">
           <h3>${t('Todavía no hay rutinas')}</h3>
-          <p class="small">${t('Te hago una en un momento.')}</p>
+          <p class="small">${t('Dime qué quieres mejorar y te la hago.')}</p>
         </div>`}
     </div>
 
@@ -62,61 +61,13 @@ function listado() {
       borrarRutina(n.dataset.id);
       listado();
     },
-    generar: () => hojaGenerar(),
+    generar: () => ctx.ir('/crear'),
     copiar: () => ctx.ir('/wizard'),
     vacia: () => {
       const r = rutinaVacia();
       guardarRutina(r);
       ctx.ir(`/rutinas/r/${r.id}`);
     },
-  });
-}
-
-function hojaGenerar() {
-  let dias = S.perfil?.dias || 3;
-  let cats = [...(S.perfil?.categorias || ['barra', 'mancuernas', 'maquinas', 'corporal'])];
-
-  const cuerpo = () => `
-    <div class="field">
-      <label>${t('Días por semana')}</label>
-      <div class="chips">
-        ${[2, 3, 4, 5, 6].map((d) => `<button class="chip ${dias === d ? 'on' : ''}" data-dias="${d}">${d}</button>`).join('')}
-      </div>
-    </div>
-    <div class="card accent" style="margin:0 0 14px">
-      <div class="eyebrow">${esc(t(PLANTILLAS[dias].nombre))}</div>
-      <p class="muted small mb0">${esc(t(PLANTILLAS[dias].descripcion))}</p>
-    </div>
-    <div class="field">
-      <label>${t('Con qué entrenas')}</label>
-      <div class="chips">
-        ${CATEGORIAS_EQUIPO.map((c) => `<button class="chip ${cats.includes(c.id) ? 'on' : ''}" data-cat="${c.id}">${esc(t(c.nombre))}</button>`).join('')}
-      </div>
-    </div>
-    <button class="btn primary block lg" data-crear>${t('Crear')}</button>`;
-
-  const hoja = sheet({ title: t('Hazme una rutina'), body: cuerpo() });
-  const repintar = () => { hoja.body.innerHTML = cuerpo(); };
-
-  hoja.el.addEventListener('click', (e) => {
-    const d = e.target.closest('[data-dias]');
-    if (d) { dias = Number(d.dataset.dias); return repintar(); }
-    const c = e.target.closest('[data-cat]');
-    if (c) {
-      const id = c.dataset.cat;
-      cats = cats.includes(id) ? cats.filter((x) => x !== id) : [...cats, id];
-      return repintar();
-    }
-    if (e.target.closest('[data-crear]')) {
-      if (!cats.length) return toast(t('Elige al menos un material'), 'bad');
-      const r = generarRutina({ dias, categorias: cats });
-      guardarRutina(r);
-      S.rutinaActiva = r.id;
-      guardar();
-      hoja.close();
-      ctx.ir(`/rutinas/r/${r.id}`);
-      toast(t('Rutina lista'), 'ok');
-    }
   });
 }
 

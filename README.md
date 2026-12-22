@@ -8,8 +8,11 @@ A personal gym coach that runs in your browser: routines, weight progression, ti
 
 The idea: stop asking a generic AI what weight to use. You log your sets and the app decides for you, always by the same rule, and tells you why.
 
+Your routine is built around you: pick one or two areas to improve (glutes, legs, abs, chest, back, shoulders or arms), how many days and minutes you have, and what equipment. You see the whole week before you start using it.
+
 <p align="center">
   <img src="docs/screenshots/en-today.jpg" width="200" alt="Today screen: your week and the workout that is next">
+  <img src="docs/screenshots/en-focus.jpg" width="200" alt="Choosing which areas to improve">
   <img src="docs/screenshots/en-workout.jpg" width="200" alt="Workout: exercise animation, muscles and the coach's suggestion">
   <img src="docs/screenshots/en-rest.jpg" width="200" alt="Logging a set, with the rest timer running">
   <img src="docs/screenshots/en-food.jpg" width="200" alt="Food: today's macros and meal plan">
@@ -35,7 +38,7 @@ Open **[itraed.com/forja](https://itraed.com/forja/)** on your phone, then:
 
 > On iPhone it's worth installing it: Safari can clear a website's data if you don't open it for a few weeks, but it doesn't do that to apps added to the home screen.
 
-To have the exercise animations available at the gym without mobile data, go to **Settings → Offline → Download my routine's GIFs**.
+To have the exercise animations available at the gym without mobile data, go to **Settings → Use offline → Save images**.
 
 ## Your data stays on your phone
 

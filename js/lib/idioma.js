@@ -45,8 +45,13 @@ function rellenar(texto, vars) {
 /** Traduce un texto escrito en español. */
 export function t(es, vars) {
   // Los textos largos llevan una clave corta (AYUDA_LITE) y su versión en ES.
-  const texto = actual === 'en' ? (EN[es] ?? ES[es] ?? es) : (ES[es] ?? es);
-  return rellenar(texto, vars);
+  const texto = actual === 'en' ? (EN[es] ?? ES[es]) : ES[es];
+  if (texto == null) {
+    // «Glúteos y piernas 2»: los días repetidos llevan número y se busca sin él.
+    const m = /^(.+) (\d)$/.exec(es);
+    if (m && actual === 'en' && EN[m[1]]) return `${EN[m[1]]} ${m[2]}`;
+  }
+  return rellenar(texto ?? es, vars);
 }
 
 /** Elige entre singular y plural: tn(n, '{n} serie', '{n} series'). */

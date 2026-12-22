@@ -8,8 +8,11 @@ Entrenador personal en el navegador: rutinas, progresión de pesos, descansos cr
 
 La idea: dejar de preguntarle a una IA genérica qué peso poner. Apuntas tus series y la app decide por ti, siempre con la misma regla y explicando el porqué.
 
+La rutina se hace a tu medida: eliges una o dos zonas que quieras mejorar (glúteos, piernas, abdomen, pecho, espalda, hombros o brazos), los días y minutos que tienes y con qué material. Ves la semana entera antes de usarla.
+
 <p align="center">
   <img src="docs/screenshots/es-hoy.jpg" width="240" alt="Pantalla Hoy: tu semana y el entreno que toca">
+  <img src="docs/screenshots/es-zonas.jpg" width="240" alt="Elegir qué zonas quieres mejorar">
   <img src="docs/screenshots/es-entreno.jpg" width="240" alt="Entreno: animación del ejercicio, casillas de series y descanso en marcha">
   <img src="docs/screenshots/es-comida.jpg" width="240" alt="Comida: plan del día con cantidades">
 </p>
@@ -34,7 +37,7 @@ Abre **[itraed.com/forja](https://itraed.com/forja/)** en el móvil y después:
 
 > En iPhone merece la pena instalarla: Safari puede borrar los datos de una web si no la abres en unas semanas, pero no lo hace con las apps añadidas a la pantalla de inicio.
 
-Para tener las animaciones de los ejercicios en el gimnasio sin datos, entra en **Ajustes → Sin conexión → Descargar GIFs de mi rutina**.
+Para tener las animaciones de los ejercicios en el gimnasio sin datos, entra en **Ajustes → Usar sin internet → Guardar imágenes**.
 
 ## Tus datos se quedan en tu móvil
 
