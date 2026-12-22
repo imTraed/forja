@@ -18,7 +18,7 @@ function pantallas() {
   const mas = lb ? '+5' : '+2,5';
 
   const cambiar = [boton(t('Cambiar'), 'quiet'), t('¿La máquina está ocupada?'), t('Toca Cambiar y elige otro ejercicio que trabaja lo mismo.')];
-  const nota = [boton(t('Recordatorio'), 'quiet'), t('Escríbete algo para la próxima vez'), t('Ejemplo: en una máquina pones el asiento en el 4. Apúntalo y te saldrá cada vez que hagas ese ejercicio.')];
+  const nota = [boton(t('Mis notas'), 'quiet'), t('Escribe tus notas'), t('Ejemplo: «La próxima vez, más peso». Te saldrá cada vez que hagas ese ejercicio.')];
   const calentar = [boton(t('Calentar'), 'quiet'), t('Calienta con menos peso'),
     t('Ejemplo: vas a levantar {p} {u}. Te dice que hagas antes unas pocas con {m} {u}, y qué discos poner en la barra.', { p: peso, m: lb ? 70 : 30, u })];
 

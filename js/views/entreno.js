@@ -632,10 +632,10 @@ function fichaEjercicio(ej, ex, s) {
           </button>
         </div>
         <div class="row" style="gap:6px;margin-top:6px">
-          <button class="btn sm quiet grow" data-act="nota">${t('Recordatorio')}</button>
+          <button class="btn sm quiet grow" data-act="nota">${t('Mis notas')}</button>
           ${esCorporal(ej) ? '' : `<button class="btn sm quiet grow" data-act="discos">${t('Calentar')}</button>`}
         </div>
-        ${S.notas[ej.exId] ? `<p class="nota-ej"><small>${t('Tu recordatorio')}</small>${esc(S.notas[ej.exId])}</p>` : ''}
+        ${S.notas[ej.exId] ? `<p class="nota-ej"><small>${t('Tu nota')}</small>${esc(S.notas[ej.exId])}</p>` : ''}
       </div>
     </div>`;
 }
@@ -694,12 +694,12 @@ function cambiarEjercicioSheet() {
 function hojaNota() {
   const ej = S.sesionActiva.ejercicios[S.sesionActiva.idx];
   const hoja = sheet({
-    title: t('Recordatorio'),
+    title: t('Mis notas'),
     body: `
-      <p class="muted small">${t('Escribe algo que quieras recordar de este ejercicio. Lo verás aquí la próxima vez que lo hagas.')}</p>
+      <p class="muted small">${t('Escribe lo que quieras sobre este ejercicio. Lo verás aquí la próxima vez que lo hagas.')}</p>
       <textarea class="input" id="nota" rows="3" maxlength="300" placeholder="${t('Escribe aquí')}" style="padding:12px;resize:none">${esc(S.notas[ej.exId] || '')}</textarea>
       <p class="tiny faint" style="margin:12px 0 6px">${t('Ejemplos. Toca uno para usarlo:')}</p>
-      <div class="chips">${[t('Asiento en el número 4'), t('Agarrar más abierto'), t('Ir despacio al bajar')].map((x) => `<button class="chip" data-ejemplo>${x}</button>`).join('')}</div>
+      <div class="chips">${[t('La próxima vez, más peso'), t('Me costó mucho'), t('Me molestó el hombro')].map((x) => `<button class="chip" data-ejemplo>${x}</button>`).join('')}</div>
       <button class="btn primary block mt" id="nota-ok">${t('Guardar')}</button>`,
   });
   hoja.el.querySelectorAll('[data-ejemplo]').forEach((b) => {

@@ -997,20 +997,20 @@ const EN = {
   "Con estos discos te quedas a {n} de tu peso.": "With these plates you're {n} short of your weight.",
   "Haz {r} repeticiones con {p}": "Do {r} reps with {p}",
   "Ya puedes empezar con {p}": "Now start with {p}",
-  "Recordatorio": "Reminder",
-  "Tu recordatorio": "Your reminder",
-  "Escribe algo que quieras recordar de este ejercicio. Lo verás aquí la próxima vez que lo hagas.": "Write something you want to remember about this exercise. You'll see it here next time you do it.",
   "Ejemplos. Toca uno para usarlo:": "Examples. Tap one to use it:",
-  "Asiento en el número 4": "Seat on number 4",
-  "Agarrar más abierto": "Wider grip",
-  "Ir despacio al bajar": "Go slow on the way down",
   "Escribe aquí": "Write here",
-  "Escríbete algo para la próxima vez": "Leave yourself a message for next time",
-  "Ejemplo: en una máquina pones el asiento en el 4. Apúntalo y te saldrá cada vez que hagas ese ejercicio.": "Example: you set a machine's seat to 4. Write it down and it will show every time you do that exercise.",
   "Calienta con menos peso": "Warm up with less weight",
   "Ejemplo: vas a levantar {p} {u}. Te dice que hagas antes unas pocas con {m} {u}, y qué discos poner en la barra.": "Example: you're going to lift {p} {u}. It tells you to do a few with {m} {u} first, and which plates to put on the bar.",
   "{a} y {b}": "{a} and {b}",
-  "Empieza con: {ej}": "Starts with: {ej}"
+  "Empieza con: {ej}": "Starts with: {ej}",
+  "Mis notas": "My notes",
+  "Tu nota": "Your note",
+  "Escribe lo que quieras sobre este ejercicio. Lo verás aquí la próxima vez que lo hagas.": "Write anything you want about this exercise. You'll see it here next time you do it.",
+  "La próxima vez, más peso": "More weight next time",
+  "Me costó mucho": "This was hard",
+  "Me molestó el hombro": "My shoulder bothered me",
+  "Escribe tus notas": "Write your notes",
+  "Ejemplo: «La próxima vez, más peso». Te saldrá cada vez que hagas ese ejercicio.": "Example: \"More weight next time\". It will show every time you do that exercise."
 };
 
 export default EN;
