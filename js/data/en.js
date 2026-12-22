@@ -1008,7 +1008,9 @@ const EN = {
   "Escríbete algo para la próxima vez": "Leave yourself a message for next time",
   "Ejemplo: en una máquina pones el asiento en el 4. Apúntalo y te saldrá cada vez que hagas ese ejercicio.": "Example: you set a machine's seat to 4. Write it down and it will show every time you do that exercise.",
   "Calienta con menos peso": "Warm up with less weight",
-  "Ejemplo: vas a levantar {p} {u}. Te dice que hagas antes unas pocas con {m} {u}, y qué discos poner en la barra.": "Example: you're going to lift {p} {u}. It tells you to do a few with {m} {u} first, and which plates to put on the bar."
+  "Ejemplo: vas a levantar {p} {u}. Te dice que hagas antes unas pocas con {m} {u}, y qué discos poner en la barra.": "Example: you're going to lift {p} {u}. It tells you to do a few with {m} {u} first, and which plates to put on the bar.",
+  "{a} y {b}": "{a} and {b}",
+  "Empieza con: {ej}": "Starts with: {ej}"
 };
 
 export default EN;

@@ -1,6 +1,7 @@
 /* «Hazme una rutina»: cinco preguntas, y se enseña la semana antes de usarla. */
 import { S, guardar, guardarRutina, rutinaActiva, llevaPeso, ponerMeta } from '../store.js';
 import { acts, esc, toast } from '../lib/ui.js';
+import { nombreDia, pistaDia } from '../lib/dias.js';
 import { cargar as cargarCatalogo, ejercicio, imagenDe, nombreDe } from '../data/catalog.js';
 import { ZONAS } from '../data/splits.js';
 import { metaDe } from '../data/reps.js';
@@ -107,8 +108,8 @@ function resultado(ctx, rutina, enUso) {
       ${rutina.dias.map((d, i) => `
         <div class="card dia" style="margin:0">
           <div class="eyebrow">${t('Día {n}', { n: i + 1 })}</div>
-          <h3>${esc(t(d.nombre))}</h3>
-          <p class="muted small">${tn(d.ejercicios.length, '{n} ejercicio', '{n} ejercicios')} · ${duracionDe(d)}</p>
+          <h3>${esc(nombreDia(d))}</h3>
+          <p class="muted small">${tn(d.ejercicios.length, '{n} ejercicio', '{n} ejercicios')} · ${duracionDe(d)}${pistaDia(d, rutina.dias) ? `<br>${esc(pistaDia(d, rutina.dias))}` : ''}</p>
           <div class="dia-fotos">
             ${d.ejercicios.map((e) => `
               <button data-act="verEj" data-id="${e.exId}" aria-label="${esc(nombreDe(e))}">

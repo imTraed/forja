@@ -6,6 +6,7 @@ import { S, guardar, rutinaActiva, siguienteDia, esLite } from '../store.js';
 import { cargar, ejercicio, gifDe } from '../data/catalog.js';
 import { esc } from './ui.js';
 import { t } from './idioma.js';
+import { nombreDia } from './dias.js';
 import { unidad, enLibras } from './unidades.js';
 
 const ICONOS = {
@@ -32,7 +33,7 @@ function pantallas() {
     </div>`;
   return [
     {
-      dibujo: `<div class="guia-gif baja" data-gif></div><h3 class="guia-dia">${esc(t(siguienteDia(rutinaActiva())?.nombre || 'Hoy'))}</h3><div class="btn primary block lg guia-pulso">${t('Empezar')}</div>`,
+      dibujo: `<div class="guia-gif baja" data-gif></div><h3 class="guia-dia">${esc(siguienteDia(rutinaActiva()) ? nombreDia(siguienteDia(rutinaActiva())) : t('Hoy'))}</h3><div class="btn primary block lg guia-pulso">${t('Empezar')}</div>`,
       titulo: t('Tu entreno ya está listo'),
       texto: t('Entra en Hoy y toca Empezar. No tienes que preparar nada.'),
     },

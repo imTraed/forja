@@ -11,6 +11,7 @@ import {
 } from '../engine/coach.js';
 import { aPeso, dePeso, unidad, enLibras, alturaTexto, alturaHTML, leerAltura } from '../lib/unidades.js';
 import { bloqueCalendario, moverMes, bloqueMedidas, hojaMedidas, verMedida } from '../lib/cuerpo.js';
+import { nombreDia } from '../lib/dias.js';
 import { compartirSesion } from '../lib/compartir.js';
 import { marcas, diagnostico } from '../engine/progression.js';
 import { VOLUMEN_OBJETIVO } from '../data/i18n.js';
@@ -251,7 +252,7 @@ function bloqueHistorial() {
     return `
           <button class="list-item" data-act="verSesion" data-id="${s.id}" style="padding:11px 12px;margin:0">
             <div class="body">
-              <b>${esc(t(s.nombre))}</b>
+              <b>${esc(nombreDia(s))}</b>
               <small>${fechaCorta(s.fecha)} · ${tn(series, '{n} serie', '{n} series')}${s.duracion ? ` · ${duracion(s.duracion)}` : ''}</small>
             </div>
           </button>`;
@@ -387,7 +388,7 @@ function detalleSesion(id) {
   const s = S.sesiones.find((x) => x.id === id);
   if (!s) return;
   const hoja = sheet({
-    title: t(s.nombre),
+    title: nombreDia(s),
     body: `
       <p class="muted small">${fechaCorta(s.fecha)}${s.duracion ? ` · ${duracion(s.duracion)}` : ''}</p>
       <div class="stack" style="gap:12px;margin-top:12px">

@@ -1,5 +1,6 @@
 /* Rutinas: generador automático y constructor manual sobre el catálogo. */
 import { S, guardar, uid, guardarRutina, borrarRutina, rutinaActiva, MAX_SERIES } from '../store.js';
+import { nombreDia, pistaDia } from '../lib/dias.js';
 import { acts, on, esc, toast, sheet, confirmar } from '../lib/ui.js';
 import { cargar as cargarCatalogo, buscar, miniatura, ejercicio } from '../data/catalog.js';
 import { nombreDe } from '../data/catalog.js';
@@ -87,14 +88,15 @@ function editorRutina(rid) {
     <button class="btn sm quiet" data-act="volver">${t('← Rutinas')}</button>
     <div class="field mt">
       <label>${t('Nombre de la rutina')}</label>
-      <input class="input" id="nombre" value="${esc(r.nombre)}">
+      <input class="input" id="nombre" value="${esc(t(r.nombre))}">
     </div>
 
     <div class="stack">
       ${r.dias.map((d, i) => `
         <div class="list-item" style="align-items:flex-start">
           <div class="body">
-            <b>${esc(t(d.nombre))}</b>
+            <b>${esc(nombreDia(d))}</b>
+            ${pistaDia(d, r.dias) ? `<small style="display:block">${esc(pistaDia(d, r.dias))}</small>` : ''}
             <small>${d.ejercicios.length ? d.ejercicios.map((e) => t(grupoDe(e.target))).filter((v, j, a) => a.indexOf(v) === j).join(' · ') : t('sin ejercicios')}</small>
           </div>
           <div class="row" style="gap:6px;flex:none">
@@ -112,7 +114,7 @@ function editorRutina(rid) {
 
   const guardarNombre = () => {
     const v = ctx.view.querySelector('#nombre').value.trim();
-    if (v) { r.nombre = v; guardar(); }
+    if (v && v !== t(r.nombre)) { r.nombre = v; guardar(); }
   };
 
   acts(ctx.view, {
@@ -145,7 +147,7 @@ function editorDia(rid, did) {
     <button class="btn sm quiet" data-act="volver">← ${esc(t(r.nombre))}</button>
     <div class="field mt">
       <label>${t('Nombre del día')}</label>
-      <input class="input" id="nombre-dia" value="${esc(d.nombre)}">
+      <input class="input" id="nombre-dia" value="${esc(nombreDia(d))}">
     </div>
 
     <div class="stack">
@@ -203,7 +205,7 @@ function editorDia(rid, did) {
   acts(ctx.view, {
     volver: () => {
       const v = ctx.view.querySelector('#nombre-dia').value.trim();
-      if (v) { d.nombre = v; guardar(); }
+      if (v && v !== nombreDia(d)) { d.nombre = v; guardar(); }
       ctx.ir(`/rutinas/r/${rid}`);
     },
     subir: (n) => {
@@ -221,7 +223,7 @@ function editorDia(rid, did) {
       toast(t('Añadido'));
     }),
     borrarDia: async () => {
-      if (!await confirmar(t('Borrar día'), t('Se borra «{x}» de la rutina.', { x: t(d.nombre) }), t('Borrar'))) return;
+      if (!await confirmar(t('Borrar día'), t('Se borra «{x}» de la rutina.', { x: nombreDia(d) }), t('Borrar'))) return;
       r.dias = r.dias.filter((x) => x.id !== did);
       guardar();
       ctx.ir(`/rutinas/r/${rid}`);

@@ -1,6 +1,7 @@
 /* El entreno en una imagen, para mandarla o subirla. Se dibuja en el móvil. */
 import { toast, num, fechaCorta, duracion } from './ui.js';
 import { aPeso, unidad, kg } from './unidades.js';
+import { nombreDia } from './dias.js';
 import { nombreDe } from '../data/catalog.js';
 import { t, tn, locale } from './idioma.js';
 
@@ -42,7 +43,7 @@ async function dibujar(sesion) {
   g.fill();
   texto('FORJA', MARGEN + 64, 156, `800 78px ${TITULO}`, '#f2ebdf');
   texto(fechaCorta(sesion.fecha), ANCHO - MARGEN, 150, "400 40px 'Barlow'", '#a39b8e', 'right');
-  texto(t(sesion.nombre).toUpperCase(), MARGEN, 320, `800 104px ${TITULO}`, '#f2ebdf');
+  texto(nombreDia(sesion).toUpperCase(), MARGEN, 320, `800 104px ${TITULO}`, '#f2ebdf');
 
   const series = sesion.ejercicios.reduce((n, e) => n + e.sets.length, 0);
   const movido = Math.round(aPeso(sesion.ejercicios.reduce((n, e) => n + e.sets.reduce((u, x) => u + (x.peso || 0) * x.reps, 0), 0)));

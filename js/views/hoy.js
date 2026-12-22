@@ -2,6 +2,7 @@
 import {
   S, rutinaActiva, siguienteDia, enDeload, chequeoPendiente, ultimoChequeo,
 } from '../store.js';
+import { nombreDia } from '../lib/dias.js';
 import { acts, esc, toast, hoyISO, isoDe } from '../lib/ui.js';
 import { consejosDelDia, informeCalibracionDisponible, generarInformeCalibracion } from '../engine/coach.js';
 import { duracionDe } from '../engine/generator.js';
@@ -136,7 +137,7 @@ function tarjetaSesion(rutina, dia) {
       <div class="heroe-img" data-heroe></div>
       <div class="heroe-txt">
         <div class="eyebrow">${hecho ? t('Hoy ya has entrenado. El próximo:') : t('Tu entreno de hoy')}</div>
-        <h3>${esc(t(dia.nombre))}</h3>
+        <h3>${esc(nombreDia(dia))}</h3>
         <p>${tn(dia.ejercicios.length, '{n} ejercicio', '{n} ejercicios')} · ${duracionDe(dia)}</p>
         <button class="btn ${hecho ? 'ghost' : 'primary'} block lg" data-act="entrenar">${t('Empezar')}</button>
       </div>
@@ -172,7 +173,7 @@ function tarjetaEnCurso(sesion) {
       <div class="heroe-img" data-heroe></div>
       <div class="heroe-txt">
         <div class="eyebrow">${t('Entreno a medias')}</div>
-        <h3>${esc(t(sesion.nombre))}</h3>
+        <h3>${esc(nombreDia(sesion))}</h3>
         <p>${t(esSimple ? '{a} de {b} ejercicios hechos' : '{a} de {b} series hechas', { a: hechas, b: total })}</p>
         <div class="bar" style="margin-bottom:14px"><i style="width:${total ? (hechas / total) * 100 : 0}%"></i></div>
         <button class="btn primary block lg" data-act="entrenar">${t('Seguir')}</button>

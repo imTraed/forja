@@ -18,6 +18,7 @@ import { verEjercicio } from '../lib/ejercicio.js';
 import { aPeso, dePeso, unidad } from '../lib/unidades.js';
 import { hojaEjercicio } from '../lib/propio.js';
 import { compartirSesion } from '../lib/compartir.js';
+import { nombreDia, pistaDia } from '../lib/dias.js';
 import { abrirDiscos } from '../lib/discos.js';
 import * as timer from '../engine/timer.js';
 import { t, tn, locale } from '../lib/idioma.js';
@@ -86,7 +87,7 @@ function pintarInicio() {
 
     <div class="card accent glow">
       <div class="eyebrow">${t('Te toca')}</div>
-      <h3 style="font-size:1.5rem;color:var(--accent)">${esc(t(sugerido.nombre))}</h3>
+      <h3 style="font-size:1.5rem;color:var(--accent)">${esc(nombreDia(sugerido))}</h3>
       <p class="muted tiny" style="margin:6px 0 14px">
         ${tn(sugerido.ejercicios.length, '{n} ejercicio', '{n} ejercicios')} · ${desde === 0 ? t('ya lo has hecho hoy') : desde != null ? tn(desde, 'última vez hace {n} día', 'última vez hace {n} días') : t('primera vez')}
       </p>
@@ -102,7 +103,8 @@ function pintarInicio() {
     return `
             <button class="list-item" data-act="empezar" data-id="${d.id}" style="margin:0">
               <div class="body">
-                <b>${esc(t(d.nombre))}</b>
+                <b>${esc(nombreDia(d))}</b>
+                ${pistaDia(d, rutina.dias) ? `<small style="display:block">${esc(pistaDia(d, rutina.dias))}</small>` : ''}
                 <small>${tn(d.ejercicios.length, '{n} ejercicio', '{n} ejercicios')} · ${ult?.fecha === hoyISO() ? t('ya lo has hecho hoy') : ult ? tn(diasEntre(ult.fecha, hoyISO()), 'hace {n} día', 'hace {n} días') : t('nunca')}</small>
               </div>
             </button>`;
@@ -210,7 +212,7 @@ function pintarSesionSimple() {
   ctx.view.innerHTML = `
     <div class="row" style="justify-content:space-between;align-items:center">
       <div>
-        <div class="eyebrow">${esc(t(s.nombre))}</div>
+        <div class="eyebrow">${esc(nombreDia(s))}</div>
         <p class="tiny faint mb0">${t('Ejercicio {a} de {b}', { a: s.idx + 1, b: total })}</p>
       </div>
       <button class="btn sm quiet" data-act="terminarSimple">${t('Terminar')}</button>
@@ -314,7 +316,7 @@ function pintarSesionDetallada() {
   ctx.view.innerHTML = `
     <div class="row" style="justify-content:space-between;align-items:center">
       <div>
-        <div class="eyebrow">${esc(t(s.nombre))}</div>
+        <div class="eyebrow">${esc(nombreDia(s))}</div>
         <p class="tiny faint mb0">${t('Ejercicio {a} de {b}', { a: s.idx + 1, b: s.ejercicios.length })}</p>
       </div>
       <button class="btn sm quiet" data-act="terminar">${t('Terminar')}</button>
