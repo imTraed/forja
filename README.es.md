@@ -87,7 +87,7 @@ El 1RM estimado sale de Epley contando el RIR como reps que quedaban: `peso × (
 Hay tres formas de apuntar lo que comes, y todo queda repartido en desayuno, almuerzo, entre horas y cena:
 
 - **Escanear** el código de barras del envase.
-- **Buscar** por nombre: más de 330 alimentos y platos de España, Estados Unidos y Latinoamérica vienen dentro de la app y funcionan sin conexión, con medidas de casa (1 taza, 1 rebanada, 1 plato). Con conexión busca además productos de marca en Open Food Facts.
+- **Buscar** por nombre: más de 330 alimentos y platos de España, Estados Unidos y Latinoamérica vienen dentro de la app y funcionan sin conexión, con medidas de casa (1 taza, 1 rebanada, 1 plato). También vienen unos 200 productos de marca (Oreo, Pingüino, Manicho, Toni, Doritos…), casi todos con los valores de su etiqueta según Open Food Facts; los estimados avisan de que son aproximados. El botón **+** apunta una unidad con un toque. Con conexión busca además en Open Food Facts y en las tablas nutricionales de Wikipedia, sin claves ni cuentas, y cada alimento dice si es sobre todo proteína, carbohidratos o grasa. A esos servicios solo les llega lo que escribes en el buscador. Si no aparece, un botón lo busca en Google para copiar los datos.
 - **Solo las calorías**, cuando no sabes el detalle.
 
 Los valores de la lista salen de [USDA FoodData Central](https://fdc.nal.usda.gov) (dominio público). Los platos típicos, como la paella, el encebollado o la bandeja paisa, están calculados a partir de sus ingredientes y son aproximados.

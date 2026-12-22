@@ -121,9 +121,9 @@ function normalizar(p) {
 }
 
 /** Pide JSON sin quedarse esperando para siempre con mala cobertura. */
-async function pedir(url, intentos = 2) {
+async function pedir(url, intentos = 2, ms = 12000) {
   const corte = new AbortController();
-  const reloj = setTimeout(() => corte.abort(), 12000);
+  const reloj = setTimeout(() => corte.abort(), ms);
   try {
     const r = await fetch(url, { signal: corte.signal });
     if (r.status === 404) return null;
@@ -134,7 +134,7 @@ async function pedir(url, intentos = 2) {
     clearTimeout(reloj);
   }
   await new Promise((listo) => { setTimeout(listo, 2000); });
-  return pedir(url, intentos - 1);
+  return pedir(url, intentos - 1, ms);
 }
 
 /**
@@ -175,6 +175,8 @@ export async function buscarCodigo(codigo) {
 }
 
 const yaBuscado = new Map();
+/** Si la base está caída no se la espera en cada búsqueda: se reintenta al rato. */
+let caidaHasta = 0;
 
 /**
  * Productos de marca por su nombre, primero los que se venden en tu país.
@@ -184,8 +186,15 @@ export async function buscarNombre(texto, pais = null) {
   const q = texto.trim().toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
   if (q.length < 3) return [];
   if (yaBuscado.has(q)) return yaBuscado.get(q);
+  if (Date.now() < caidaHasta) throw new Error('caida');
   const consulta = async (c) => {
-    const datos = await pedir(`${BUSCADOR}?q=${encodeURIComponent(c)}&langs=es,en&page_size=40&fields=${CAMPOS}`);
+    let datos;
+    try {
+      datos = await pedir(`${BUSCADOR}?q=${encodeURIComponent(c)}&langs=es,en&page_size=40&fields=${CAMPOS}`, 2, 7000);
+    } catch (e) {
+      if (navigator.onLine) caidaHasta = Date.now() + 120000;
+      throw e;
+    }
     if (!datos?.hits) throw new Error('sin resultados');
     return datos.hits;
   };
@@ -203,6 +212,17 @@ export async function buscarNombre(texto, pais = null) {
     .slice(0, 20);
   yaBuscado.set(q, lista);
   return lista;
+}
+
+/**
+ * Qué es sobre todo un alimento, según de dónde salen sus calorías.
+ * @returns {'proteina'|'carbos'|'grasa'|'mezcla'|'ligero'}
+ */
+export function tipoDe(x) {
+  if (!(x.kcal >= 10)) return 'ligero';
+  const partes = [['proteina', x.p * 4], ['carbos', x.c * 4], ['grasa', x.g * 9]].sort((a, b) => b[1] - a[1]);
+  const total = partes.reduce((s, [, k]) => s + k, 0);
+  return total > 0 && partes[0][1] / total >= 0.5 ? partes[0][0] : 'mezcla';
 }
 
 /** Macros de una cantidad concreta de un producto guardado por 100 g. */

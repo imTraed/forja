@@ -88,7 +88,7 @@ The estimated 1RM uses Epley, counting RIR as reps left: `weight × (1 + (reps +
 There are three ways to log what you eat, and everything is split into breakfast, lunch, snacks and dinner:
 
 - **Scan** the barcode on the package.
-- **Search** by name: over 330 foods and dishes from Spain, the United States and Latin America ship with the app and work offline, with household measures (1 cup, 1 slice, 1 plate). When you're online it also searches brand products on Open Food Facts.
+- **Search** by name: over 330 foods and dishes from Spain, the United States and Latin America ship with the app and work offline, with household measures (1 cup, 1 slice, 1 plate). About 200 brand products are built in too (Oreo, Pingüino, Manicho, Toni, Doritos…), nearly all with their label values from Open Food Facts; estimated ones say they're approximate. The **+** button logs one unit with a single tap. When you're online it also searches Open Food Facts and Wikipedia's nutrition tables, with no keys or accounts, and every food says whether it's mostly protein, carbs or fat. Those services only receive what you type in the search box. If it still isn't found, a button looks it up on Google so you can copy the values.
 - **Just the calories**, when you don't know the details.
 
 The built-in values come from [USDA FoodData Central](https://fdc.nal.usda.gov) (public domain). Traditional dishes such as paella, encebollado or bandeja paisa are calculated from their ingredients and are approximate.

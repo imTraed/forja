@@ -117,7 +117,7 @@ const preguntas = () => [
   [t('El escáner no lee el código'), t('Acércalo o aléjalo hasta que se vea nítido, con luz. Si no sale, toca «Escribir el código a mano».')],
   [t('El producto no está o los datos están mal'), t('Puedes crearlo o corregirlo copiando la tabla del envase. Se queda guardado para la próxima.')],
   [t('¿Dónde se guardan mis datos?'), t('En este móvil. Nadie más los ve. Por eso, si cambias de móvil, guarda antes una copia en Ajustes.')],
-  [t('¿Funciona sin internet?'), t('Sí. Solo hace falta para escanear productos nuevos y para ver imágenes que no hayas abierto antes.')],
+  [t('¿Funciona sin internet?'), t('Sí. Solo hace falta para buscar o escanear comida nueva y para ver imágenes que no hayas abierto antes.')],
 ];
 
 export function abrirAyuda(clave) {

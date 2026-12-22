@@ -37,12 +37,15 @@ const SINONIMOS = [
   ['soya', 'soja'],
   ['yogur', 'yogurt'],
   ['funda', 'bolsa'],
+  ['sanduche', 'sandwich', 'sanguche', 'bocadillo', 'emparedado', 'bocata'],
 ];
 
 export const llano = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 let datos = null;
 let lista = null;
+let marcas = null;
+const GRUPO_MARCAS = 'Productos de marca';
 
 export async function cargarComidas() {
   try {
@@ -62,7 +65,26 @@ export async function cargarComidas() {
       aprox: !!aprox,
       origen: 'lista',
     })));
+    lista.push(...await cargarMarcas());
   } catch { /* sin la lista se sigue pudiendo escanear y buscar en internet */ }
+}
+
+/** Productos de marca que vienen dentro de la app, para no depender de internet. */
+async function cargarMarcas() {
+  try {
+    marcas ??= (await (await fetch('js/data/marcas.json')).json()).productos;
+    return marcas.map(([nombre, marca, kcal, p, c, g, medidas, otros, aprox]) => ({
+      grupo: GRUPO_MARCAS,
+      codigo: null,
+      nombre,
+      texto: llano([nombre, marca, otros].join(' ')),
+      marca,
+      imagen: '',
+      kcal, p, c, g, medidas,
+      aprox: !!aprox,
+      origen: 'lista',
+    }));
+  } catch { return []; }
 }
 
 const variantes = (palabra) => {
@@ -95,7 +117,7 @@ export function listaPorGrupos() {
   const grupos = new Map();
   for (const x of lista || []) grupos.set(x.grupo, [...(grupos.get(x.grupo) || []), x]);
   const propio = PAISES[pais()]?.[2];
-  const orden = (g) => (g === propio ? 0 : REGIONES.has(g) ? 2 : 1);
+  const orden = (g) => (g === propio ? 0 : REGIONES.has(g) || g === GRUPO_MARCAS ? 2 : 1);
   return [...grupos]
     .map(([nombre, xs]) => ({
       nombre,
@@ -106,12 +128,46 @@ export function listaPorGrupos() {
     .sort((a, b) => orden(a.nombre) - orden(b.nombre));
 }
 
+/** ¿Se escriben igual salvo una letra cambiada, de más o de menos? */
+function casiIgual(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  const [x, y] = [a.slice(i), b.slice(i)];
+  return x.slice(1) === y.slice(1) || x === y.slice(1) || x.slice(1) === y;
+}
+
+/**
+ * Cuando nada tiene todas las palabras: lo que tiene alguna, aunque esté mal
+ * escrita. Cuentan más las primeras, que suelen decir qué es («helado
+ * pingüino sánduche» es ante todo un helado).
+ */
+export function buscarParecidos(q, max = 6) {
+  const palabras = palabrasDe(q).filter((p) => p.length > 2);
+  if (!palabras.length || !lista) return [];
+  const partesDe = (x) => x.texto.split(/[^a-z0-9]+/).filter((p) => p.length > 2);
+  // Solo se perdona una letra si la palabra no existe: «helado» no es «pelado».
+  const existe = new Set(palabras.filter((p) => lista.some((x) => partesDe(x).some((w) => w.startsWith(p)))));
+  const puntos = (x) => {
+    const partes = partesDe(x);
+    return palabras.reduce((s, p, i) => {
+      const formas = variantes(p);
+      const vale = partes.some((w) => formas.some((v) => w.startsWith(v))) ? 1
+        : p.length > 4 && !existe.has(p) && partes.some((w) => casiIgual(p, w)) ? 0.8 : 0;
+      return s + vale * (palabras.length - i + 1);
+    }, 0);
+  };
+  return lista.map((x) => [puntos(x), x]).filter(([n]) => n > 0)
+    .sort((a, b) => b[0] - a[0] || a[1].nombre.length - b[1].nombre.length)
+    .slice(0, max).map(([, x]) => x);
+}
+
 export function buscarEnLista(q, max = 12) {
   const palabras = palabrasDe(q);
   if (!palabras.length || !lista) return [];
   const propio = PAISES[pais()]?.[2];
   const directo = (x) => (llano(x.nombre).startsWith(palabras[0]) ? 0 : x.texto.includes(palabras[0]) ? 1 : 2);
   return lista.filter((x) => encaja(x.texto, palabras))
-    .sort((a, b) => directo(a) - directo(b) || (b.grupo === propio) - (a.grupo === propio) || a.nombre.length - b.nombre.length)
+    .sort((a, b) => directo(a) - directo(b) || (a.grupo === GRUPO_MARCAS) - (b.grupo === GRUPO_MARCAS) || (b.grupo === propio) - (a.grupo === propio) || a.nombre.length - b.nombre.length)
     .slice(0, max);
 }

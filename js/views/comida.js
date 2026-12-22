@@ -9,8 +9,9 @@ import {
   MOMENTOS, nombreMomento, momentoDe, momentoEntrada, anotarCalorias, repetirComida,
   OBJETIVOS,
 } from '../engine/nutrition.js';
-import { buscarCodigo, buscarNombre, codigoValido, dudoso, macrosDe as macrosProducto } from '../data/off.js';
-import { cargarComidas, buscarEnLista, listaPorGrupos, filtrar } from '../lib/buscarComida.js';
+import { buscarCodigo, buscarNombre, codigoValido, dudoso, tipoDe, macrosDe as macrosProducto } from '../data/off.js';
+import { buscarWikipedia } from '../data/wikipedia.js';
+import { cargarComidas, buscarEnLista, buscarParecidos, listaPorGrupos, filtrar } from '../lib/buscarComida.js';
 import { escanear, contextoSeguro, controlValido } from '../lib/escaner.js';
 import { pais, PAISES } from '../lib/pais.js';
 import { t, tn, locale } from '../lib/idioma.js';
@@ -378,6 +379,15 @@ async function resolverCodigo(codigo) {
   hojaCrearProducto(codigo, motivo, producto);
 }
 
+/** «Sobre todo carbohidratos»: para saber qué es sin leer números. */
+const tipoTexto = (p) => ({
+  proteina: t('Sobre todo proteína'),
+  carbos: t('Sobre todo carbohidratos'),
+  grasa: t('Sobre todo grasa'),
+  mezcla: t('Mezcla de todo'),
+  ligero: t('Casi sin calorías'),
+}[tipoDe(p)]);
+
 const chipsMomento = (elegido) => `
   <div class="field"><label>${t('¿En qué comida?')}</label>
     <div class="chips">${MOMENTOS.map((m) => `<button class="chip ${m.id === elegido ? 'on' : ''}" data-m="${m.id}">${nombreMomento(m.id)}</button>`).join('')}</div>
@@ -386,6 +396,18 @@ const chipsMomento = (elegido) => `
 /** Marca un chip de su grupo y devuelve el elegido. */
 function elegirChip(boton) {
   boton.parentElement.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === boton));
+}
+
+/** Un toque y apuntado: una unidad o porción, o 100 g si no se sabe cuánto pesa. */
+function anadirYa(producto) {
+  const [u, peso] = producto.medidas?.[0] || (producto.racion ? ['porción', producto.racion] : ['g', 1]);
+  const n = u === 'g' ? 100 : 1;
+  const { texto, grupo, ...limpio } = producto;
+  guardarProducto(limpio);
+  anotarEnDiario(producto, n * peso, { fecha, momento: momento || momentoDe(new Date().getHours()), cuanto: { n, u } });
+  pintar();
+  toast(u === 'g' ? t('Anotado: 100 g. Tócalo para cambiar la cantidad.')
+    : t('Anotado: 1 {u} ({g} g). Tócalo para cambiar la cantidad.', { u: t(u), g: num(peso) }), 'ok');
 }
 
 /**
@@ -408,9 +430,10 @@ function hojaCantidad(producto, { esNuevo = false, entrada = null } = {}) {
         ${producto.imagen ? `<img src="${esc(producto.imagen)}" alt="" style="width:56px;height:56px;object-fit:contain;background:#fff;border-radius:var(--r-sm);flex:none">` : ''}
         <div style="min-width:0">
           ${producto.marca ? `<div class="tiny faint">${esc(producto.marca)}</div>` : ''}
+          <div class="small"><b>${tipoTexto(producto)}</b></div>
           <div class="tiny faint">${num(producto.kcal)} kcal · ${t('{n} g de proteína', { n: num(producto.p) })} ${t('por 100 g')}</div>
           ${dudoso(producto) ? `<div class="tiny" style="color:var(--warn)">${t('Compáralo con el envase: estos datos no cuadran.')}</div>` : ''}
-          ${producto.aprox ? `<div class="tiny faint">${t('Valor aproximado: depende de cómo se prepare.')}</div>` : ''}
+          ${producto.aprox ? `<div class="tiny faint">${producto.marca ? t('Valor aproximado: compáralo con el envase si lo tienes.') : t('Valor aproximado: depende de cómo se prepare.')}</div>` : ''}
         </div>
       </div>
 
@@ -589,7 +612,8 @@ function hojaCalorias() {
 
 /**
  * Buscar comida: primero lo tuyo, luego la lista de la app (sin conexión) y
- * al final los productos de marca, que se piden a internet al dejar de escribir.
+ * al final lo que hay en internet, que se pide al dejar de escribir. Si tampoco
+ * está ahí, se puede mirar en Google y copiar los datos.
  */
 function abrirBuscador() {
   const mios = misProductos();
@@ -617,13 +641,14 @@ function abrirBuscador() {
     const kcal = m ? `${Math.round((p.kcal * m[1]) / 100)} kcal · ${esc(t(m[0]))} (${num(m[1])} g)` : `${num(p.kcal)} kcal ${t('por 100 g')}`;
     return `<div class="row" style="gap:6px">
         <button class="list-item grow" data-i="${visibles.push(p) - 1}" style="margin:0;min-width:0">
-          <div class="body"><b class="truncate">${esc(p.nombre)}</b><small>${p.marca ? `${esc(p.marca)} · ` : ''}${kcal}</small></div>
+          <div class="body"><b class="truncate">${esc(p.nombre)}</b><small>${p.marca ? `${esc(p.marca)} · ` : ''}${kcal} · ${tipoTexto(p)}</small></div>
         </button>
+        <button class="icon-btn" data-ya="${visibles.length - 1}" aria-label="${t('Añadir {x}', { x: esc(p.nombre) })}" style="flex:none">+</button>
         ${quitar ? `<button class="icon-btn" data-olvidar="${visibles.length - 1}" aria-label="${t('Quitar de la lista')}" style="flex:none">×</button>` : ''}
       </div>`;
   }).join('')}` : '');
 
-  const pintarLista = (marcas = null, aviso = '') => {
+  const pintarLista = ({ marcas = [], otros = [], aviso = '' } = {}) => {
     const q = campo.value.trim();
     visibles = [];
     if (!q) {
@@ -639,12 +664,18 @@ function abrirBuscador() {
     const tuyos = filtrar(mios, q).slice(0, 5);
     const nombres = new Set(tuyos.map((p) => p.nombre));
     const codigos = new Set(tuyos.map((p) => p.codigo).filter(Boolean));
+    const exactos = buscarEnLista(q);
+    const parecidos = exactos.length ? [] : buscarParecidos(q);
     cont.innerHTML = grupo(t('Tuyos'), tuyos)
-      + grupo(t('Alimentos y platos'), buscarEnLista(q).filter((p) => !nombres.has(p.nombre)))
-      + grupo(t('Productos de marca'), (marcas || []).filter((p) => !codigos.has(p.codigo)));
+      + grupo(t('Alimentos y platos'), exactos.filter((p) => !nombres.has(p.nombre)))
+      + grupo(t('Productos de marca'), marcas.filter((p) => !codigos.has(p.codigo)))
+      + grupo(t('Encontrado en internet'), otros.filter((p) => !nombres.has(p.nombre) && !codigos.has(p.codigo)))
+      + grupo(t('Parecidos: valores aproximados'), parecidos.filter((p) => !nombres.has(p.nombre)));
     const nota = aviso || (visibles.length ? '' : t('Nada con ese nombre.'));
     cont.insertAdjacentHTML('beforeend', `
       ${nota ? `<p class="faint small center">${nota}</p>` : ''}
+      <a class="btn quiet block" target="_blank" rel="noopener noreferrer"
+         href="https://www.google.com/search?q=${encodeURIComponent(t('{x} calorías proteínas carbohidratos grasas por 100 g', { x: q }))}">${t('Buscar en Google')}</a>
       <button class="btn ghost block" data-ir="crear">${t('¿No está? Agregar «{x}»', { x: esc(q) })}</button>`);
   };
 
@@ -653,29 +684,45 @@ function abrirBuscador() {
     const mio = ++turno;
     const q = campo.value.trim();
     if (q.length < 3) return pintarLista();
-    pintarLista(null, t('Buscando productos de marca…'));
+    const buscando = t('Buscando en internet…');
+    pintarLista({ aviso: buscando });
     espera = setTimeout(async () => {
-      let marcas = [];
-      let aviso = '';
-      try { marcas = await buscarNombre(q, PAISES[pais()]?.[1]); } catch { aviso = t('Sin conexión no puedo buscar productos de marca.'); }
+      const r = { marcas: [], otros: [], aviso: buscando };
       // Si has seguido escribiendo, esta respuesta ya no vale.
-      if (mio === turno) pintarLista(marcas, aviso);
+      const pinta = () => { if (mio === turno) pintarLista(r); };
+      let fallos = 0;
+      const mirarOtros = async () => {
+        try { r.otros = await buscarWikipedia(q); } catch { fallos++; }
+        pinta();
+      };
+      // Lo que no está en la lista se busca también en Wikipedia, a la vez por
+      // si la base de productos no contesta.
+      const otros = buscarEnLista(q, 1).length ? null : mirarOtros();
+      try { r.marcas = await buscarNombre(q, PAISES[pais()]?.[1]); } catch { fallos++; }
+      pinta();
+      if (mio !== turno) return;
+      await otros;
+      r.aviso = !fallos || r.marcas.length || r.otros.length ? ''
+        : t('No he podido mirar en todas partes. Prueba más tarde o búscalo en Google.');
+      pinta();
     }, 700);
   });
   hoja.el.addEventListener('click', (e) => {
     const ir = e.target.closest('[data-ir]');
     const olvidar = e.target.closest('[data-olvidar]');
     const item = e.target.closest('[data-i]');
+    const ya = e.target.closest('[data-ya]');
     if (olvidar) {
       const p = visibles[Number(olvidar.dataset.olvidar)];
       borrarProducto(p.codigo || p.nombre);
       return pintarLista();
     }
-    if (!ir && !item) return;
+    if (!ir && !item && !ya) return;
     clearTimeout(espera);
     turno++;
     const nombre = campo.value.trim();
     hoja.close();
+    if (ya) return anadirYa(visibles[Number(ya.dataset.ya)]);
     if (item) return hojaCantidad(visibles[Number(item.dataset.i)]);
     ({ escanear: abrirEscaner, calorias: hojaCalorias, crear: () => hojaCrearProducto(null, null, nombre ? { nombre } : null) })[ir.dataset.ir]();
   });
