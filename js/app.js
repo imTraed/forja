@@ -111,6 +111,14 @@ async function recuperarSiHaceFalta() {
   }
 }
 
+// El iPhone no hace caso de «user-scalable=no»: el gesto se corta aquí.
+for (const gesto of ['gesturestart', 'gesturechange']) {
+  document.addEventListener(gesto, (e) => e.preventDefault(), { passive: false });
+}
+document.addEventListener('touchmove', (e) => {
+  if (e.touches.length > 1 && e.cancelable) e.preventDefault();
+}, { passive: false });
+
 /** De qué pantalla es la ayuda: entrenando no es la misma que antes de empezar. */
 function claveAyuda() {
   const nombre = partesDeRuta()[0] || 'hoy';

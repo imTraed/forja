@@ -82,7 +82,8 @@
 
 /* ---------- Reset ---------- */
 *, *::before, *::after { box-sizing: border-box; }
-* { -webkit-tap-highlight-color: transparent; }
+/* Se puede desplazar, pero no ampliar: ni pellizcando ni con doble toque. */
+* { -webkit-tap-highlight-color: transparent; touch-action: pan-x pan-y; }
 
 html, body {
   margin: 0;
@@ -110,7 +111,6 @@ p { margin: 0 0 0.6em; }
 b, strong { font-weight: 700; }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
-button, a { touch-action: manipulation; }
 button { background: none; border: 0; cursor: pointer; text-align: inherit; }
 ul { margin: 0; padding: 0; list-style: none; }
 svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
