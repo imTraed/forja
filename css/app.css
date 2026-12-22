@@ -1093,3 +1093,13 @@ img[src*=".gif"], .foto-ej {
 .duda { border-top: 1px solid var(--line); }
 .duda summary { min-height: 48px; padding: 12px 0; font-weight: 600; cursor: pointer; }
 .duda p { color: var(--muted); }
+
+/* Foto del plato */
+.foto-plato { display: block; width: 100%; max-height: 300px; object-fit: cover; margin-bottom: 14px; border: 1px solid var(--line); border-radius: var(--r-lg); }
+.oculto { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+label.btn { position: relative; }
+label.btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.foto-fila { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+.foto-nombre { flex: 1; min-width: 0; min-height: 44px; text-align: left; }
+.foto-nombre b, .foto-nombre small { display: block; }
+.foto-plato ~ .card h3 { margin-bottom: 12px; }

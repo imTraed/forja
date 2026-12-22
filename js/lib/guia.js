@@ -16,9 +16,9 @@ const ICONOS = {
   yo: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
 };
 
-const fila = (icono, titulo, texto) => `
+export const fila = (icono, titulo, texto) => `
   <div class="guia-fila">
-    <svg viewBox="0 0 24 24">${ICONOS[icono]}</svg>
+    <svg viewBox="0 0 24 24">${ICONOS[icono] || icono}</svg>
     <div><b>${titulo}</b><small>${texto}</small></div>
   </div>`;
 
@@ -67,16 +67,23 @@ function pantallas() {
 
 export const guiaVista = () => !!S.ajustes.vistos?.guia;
 
-export function abrirGuia() {
+/** Al acabar la guía se enseña lo demás; si se salta, saldrá la próxima vez. */
+export const abrirGuia = () => abrirPasos(pantallas(), {
+  clave: 'guia',
+  nombre: t('Ayuda'),
+  alAcabar: () => import('./novedades.js').then((n) => n.ofrecerNovedades()),
+});
+
+/** Pantallas que se pasan de una en una. `clave` es con la que se recuerda que ya se vieron. */
+export function abrirPasos(lista, { clave, nombre, alAcabar } = {}) {
   if (document.querySelector('.guia')) return;
-  const lista = pantallas();
   let i = 0;
   let gif = '';
   const el = document.createElement('div');
   el.className = 'guia';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
-  el.setAttribute('aria-label', t('Ayuda'));
+  el.setAttribute('aria-label', nombre);
   document.body.appendChild(el);
 
   const ponerGif = () => {
@@ -104,10 +111,11 @@ export function abrirGuia() {
     el.querySelector('.btn.primary.grow').focus({ preventScroll: true });
   };
   const cerrar = () => {
-    S.ajustes.vistos = { ...(S.ajustes.vistos || {}), guia: true };
+    S.ajustes.vistos = { ...(S.ajustes.vistos || {}), [clave]: true };
     guardar();
     removeEventListener('keydown', tecla);
     el.remove();
+    if (i === lista.length - 1) alAcabar?.();
   };
   const tecla = (e) => { if (e.key === 'Escape') cerrar(); };
   addEventListener('keydown', tecla);

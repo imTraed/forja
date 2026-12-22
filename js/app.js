@@ -15,6 +15,7 @@ const VISTAS = {
   hoy: () => import('./views/hoy.js'),
   entreno: () => import('./views/entreno.js'),
   comida: () => import('./views/comida.js'),
+  foto: () => import('./views/foto.js'),
   yo: () => import('./views/yo.js'),
   rutinas: () => import('./views/rutinas.js'),
   chequeo: () => import('./views/chequeo.js'),
@@ -68,7 +69,11 @@ async function pintar() {
     view.scrollTop = 0;
     window.scrollTo(0, 0);
     await vista.render({ view, ir, params: partes.slice(1) });
-    if (mio === turno) ponerPista();
+    if (mio === turno) {
+      ponerPista();
+      // En Foto ya sale su propio aviso: las novedades esperan a la siguiente pantalla.
+      if (nombre !== 'foto') import('./lib/novedades.js').then((n) => n.ofrecerNovedades()).catch(() => null);
+    }
   } catch (e) {
     console.error(e);
     view.innerHTML = `<div class="card"><h3>${t('Algo ha fallado')}</h3><p class="muted small">${e.message}</p></div>`;
@@ -84,7 +89,7 @@ function marcarTab(nombre) {
 
   // En el modo fácil Rutinas no tiene pestaña propia: mientras estés en ella
   // se queda marcado Entrenar, que es desde donde se entra.
-  const activa = lite && OCULTAS_EN_LITE.includes(nombre) ? 'entreno' : nombre;
+  const activa = lite && OCULTAS_EN_LITE.includes(nombre) ? 'entreno' : nombre === 'foto' ? 'comida' : nombre;
   $$('#tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === activa));
 }
 

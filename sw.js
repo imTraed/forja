@@ -7,7 +7,7 @@
  * móvil sigue abriendo la versión que ya tenía guardada y los cambios no se
  * ven nunca.
  */
-const SHELL = 'forja-shell-v33';
+const SHELL = 'forja-shell-v34';
 /**
  * Los catálogos pesan 25 veces más que el resto y casi nunca cambian: van en
  * su propia caché para que una versión nueva no obligue a bajarlos otra vez.
@@ -15,6 +15,8 @@ const SHELL = 'forja-shell-v33';
  */
 const DATOS = 'forja-datos-v1';
 const CATALOGOS = ['js/data/exercises.min.json', 'js/data/exercises.en.json'];
+/** El modelo que mira las fotos y su motor: pesan mucho y no cambian con la app. */
+const IA = 'forja-ia-v1';
 const MEDIA = 'forja-media-v1';
 const MEDIA_HOST = 'raw.githubusercontent.com';
 
@@ -38,6 +40,9 @@ const ARCHIVOS = [
   'js/lib/ui.js',
   'js/lib/modo.js',
   'js/lib/guia.js',
+  'js/lib/novedades.js',
+  'js/lib/fotoIA.js',
+  'js/lib/fotoIA.worker.js',
   'js/lib/ejercicio.js',
   'js/lib/respaldo.js',
   'js/lib/escaner.js',
@@ -50,6 +55,7 @@ const ARCHIVOS = [
   'js/data/foods.json',
   'js/data/comidas.json',
   'js/data/marcas.json',
+  'js/data/foto.json',
   'js/lib/buscarComida.js',
   'js/lib/pais.js',
   'js/lib/unidades.js',
@@ -78,6 +84,7 @@ const ARCHIVOS = [
   'js/lib/preguntas.js',
   'js/views/yo.js',
   'js/views/comida.js',
+  'js/views/foto.js',
   'js/views/chequeo.js',
   'js/views/ajustes.js',
 ];
@@ -94,7 +101,7 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  const vigentes = [SHELL, DATOS, MEDIA];
+  const vigentes = [SHELL, DATOS, IA, MEDIA];
   e.waitUntil(
     caches.keys()
       .then((claves) => Promise.all(claves.filter((k) => k.startsWith('forja-') && !vigentes.includes(k)).map((k) => caches.delete(k))))
@@ -154,5 +161,6 @@ self.addEventListener('fetch', (e) => {
   }
 
   const esCatalogo = CATALOGOS.some((f) => url.pathname.endsWith(f));
-  e.respondWith(deCache(esCatalogo ? DATOS : SHELL, request));
+  const esIA = url.pathname.includes('/vendor/ort/');
+  e.respondWith(deCache(esIA ? IA : esCatalogo ? DATOS : SHELL, request));
 });

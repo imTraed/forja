@@ -69,11 +69,22 @@ function pantallas() {
       frase: t('Apunta lo que comes y verás cuánto te queda hoy.'),
       pasos: [
         [boton(t('Escanear')), t('Si tiene envase, escanéalo'), t('Pon el código dentro del cuadrado. La app lo lee sola y te pregunta cuánto has comido.')],
+        [`${boton(t('Foto'), 'quiet')} <span class="tag warn">Beta</span>`, t('O hazle una foto'), t('Te digo cuánta proteína, carbohidratos y grasa lleva tu plato.')],
         [boton(t('Buscar'), 'quiet'), t('Si no tiene envase, búscalo'), t('Ejemplo: escribe «huevo», elige 2 y toca Añadir.')],
         [boton('+', 'quiet'), t('Ponlo en su comida'), t('Toca el + de Desayuno, por ejemplo, para apuntar algo ahí.')],
         ['<span class="bar" style="width:130px;margin:0"><i style="width:60%"></i></span>', t('Las barras'), t('Se llenan con lo que comes. La de proteína es la que más ayuda al músculo.')],
         [`<span class="casillas agua" style="--n:3;margin:0;width:120px">${[1, 1, 0].map((x) => `<span class="casilla ${x ? 'on' : ''}"><svg viewBox="0 0 24 24"><path d="M6 4h12l-1.6 16H7.6z"/></svg></span>`).join('')}</span>`, t('Agua'), t('Toca un vaso cada vez que bebas uno.')],
         [boton(t('Crear mi plan'), 'quiet'), t('¿No sabes qué comer?'), t('Te preparo las comidas del día con cantidades y la lista de la compra.')],
+      ],
+    },
+    foto: {
+      titulo: t('Foto de tu plato'),
+      frase: t('Haz una foto a tu plato y te digo cuánta proteína, carbohidratos, grasa y calorías lleva.'),
+      pasos: [
+        [boton(t('Hacer foto')), t('Desde arriba y con luz'), t('Que se vea el plato entero. Mejor un solo plato por foto.')],
+        [boton(t('Escribir qué es'), 'quiet'), t('¿Se equivocó?'), t('Toca otra opción o escribe el nombre. Lo recordará para la próxima vez.')],
+        [`${boton('−', 'quiet')} ${dato('1 ×')} ${boton('+', 'quiet')}`, t('Ajusta la porción'), t('Ejemplo: si comes medio plato, toca − una vez.')],
+        [boton(t('Hay algo más en el plato'), 'quiet'), t('¿Lleva varias cosas?'), t('Ejemplo: arroz, pollo y ensalada. Añádelas una por una y se suman.')],
       ],
     },
     yo: {
@@ -117,7 +128,7 @@ const preguntas = () => [
   [t('El escáner no lee el código'), t('Acércalo o aléjalo hasta que se vea nítido, con luz. Si no sale, toca «Escribir el código a mano».')],
   [t('El producto no está o los datos están mal'), t('Puedes crearlo o corregirlo copiando la tabla del envase. Se queda guardado para la próxima.')],
   [t('¿Dónde se guardan mis datos?'), t('En este móvil. Nadie más los ve. Por eso, si cambias de móvil, guarda antes una copia en Ajustes.')],
-  [t('¿Funciona sin internet?'), t('Sí. Solo hace falta para buscar o escanear comida nueva y para ver imágenes que no hayas abierto antes.')],
+  [t('¿Funciona sin internet?'), t('Sí. Solo hace falta para buscar o escanear comida nueva, para la primera foto de un plato y para ver imágenes que no hayas abierto antes.')],
 ];
 
 export function abrirAyuda(clave) {
@@ -134,8 +145,13 @@ export function abrirAyuda(clave) {
         </div>`).join('')}
       <h3 class="seccion">${t('Dudas de todos')}</h3>
       ${preguntas().map(([q, r]) => `<details class="duda"><summary>${q}</summary><p>${r}</p></details>`).join('')}
+      <button class="btn quiet block mt" data-novedades>${t('Ver las novedades')}</button>
       <button class="btn quiet block mt" data-guia>${t('Ver la guía del principio')}</button>`,
   });
+  hoja.el.querySelector('[data-novedades]').onclick = async () => {
+    hoja.close();
+    (await import('./novedades.js')).abrirNovedades();
+  };
   hoja.el.querySelector('[data-guia]').onclick = async () => {
     hoja.close();
     (await import('./guia.js')).abrirGuia();

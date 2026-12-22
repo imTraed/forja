@@ -84,6 +84,7 @@ function pintar() {
     detalleComida: (n) => detalleComida(n.dataset.id),
     escanear: () => { momento = null; abrirEscaner(); },
     buscar: (n) => { momento = n.dataset.momento || null; abrirBuscador(); },
+    foto: () => ctx.ir('/foto'),
     repetir: (n) => { repetirComida(ayerDe(fecha), fecha, n.dataset.momento); pintar(); toast(t('Anotado'), 'ok'); },
     editar: (n) => editarEntrada(n.dataset.id),
     agua: (n) => {
@@ -217,6 +218,10 @@ function tarjetaDiario() {
           ${t('Buscar')}
         </button>
       </div>
+      <button class="btn quiet block" data-act="foto" style="margin-top:8px">
+        <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        ${t('Foto')} <span class="tag warn">Beta</span>
+      </button>
 
       ${MOMENTOS.map((m) => {
     const suyas = entradas.filter((e) => momentoEntrada(e) === m.id);
@@ -509,9 +514,10 @@ function hojaCantidad(producto, { esNuevo = false, entrada = null } = {}) {
 /**
  * Para lo que la base no tiene, que en Ecuador es casi todo lo local. Muchos
  * envases solo traen la tabla por porción, así que se puede copiar tal cual y
- * la app hace la cuenta. `previo` trae lo que ya se sepa del producto.
+ * la app hace la cuenta. `previo` trae lo que ya se sepa del producto y
+ * `alGuardar`, qué hacer con él después: si no se dice, preguntar cuánto.
  */
-function hojaCrearProducto(codigo = null, explicacion = null, previo = null) {
+export function hojaCrearProducto(codigo = null, explicacion = null, previo = null, alGuardar = hojaCantidad) {
   let porPorcion = !previo || ['kcal', 'p', 'c', 'g'].every((k) => previo[k] == null);
   const v = (x) => (x == null ? '' : esc(x));
   const campo = (id, nombre, valor) => `
@@ -578,7 +584,7 @@ function hojaCrearProducto(codigo = null, explicacion = null, previo = null) {
     }
     guardarProducto(producto);
     hoja.close();
-    hojaCantidad(producto);
+    alGuardar(producto);
   };
 }
 

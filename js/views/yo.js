@@ -60,6 +60,7 @@ export async function render(c) {
     ${bloquePerfil()}
     
     <button class="btn quiet block mt" data-act="ajustes">${t('Ajustes')}</button>
+    <p class="center tiny" style="margin:18px 0 0"><a class="faint" href="https://itraed.com" target="_blank" rel="noopener" style="display:inline-block;padding:8px 12px;text-decoration:none">Made by itraed.com</a></p>
     <div style="height:32px"></div>
   `;
 

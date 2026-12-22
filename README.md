@@ -88,6 +88,7 @@ The estimated 1RM uses Epley, counting RIR as reps left: `weight × (1 + (reps +
 There are three ways to log what you eat, and everything is split into breakfast, lunch, snacks and dinner:
 
 - **Scan** the barcode on the package.
+- **Photo** (beta): take a photo of your plate and the app suggests what it is and how much protein, carbs, fat and calories a normal portion has. The photo is analysed on the phone itself with [SigLIP 2](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX) (Google, Apache 2.0) and is never uploaded. The first time it downloads about 60 MB from Hugging Face; after that it works offline. It can't measure portion size and can get dishes wrong: it always offers other options, and remembers your corrections on the phone. If it doesn't recognise the dish, it asks what it is; if it isn't on the list, you add it with your own numbers or those of a similar dish.
 - **Search** by name: over 330 foods and dishes from Spain, the United States and Latin America ship with the app and work offline, with household measures (1 cup, 1 slice, 1 plate). About 200 brand products are built in too (Oreo, Pingüino, Manicho, Toni, Doritos…), nearly all with their label values from Open Food Facts; estimated ones say they're approximate. The **+** button logs one unit with a single tap. When you're online it also searches Open Food Facts and Wikipedia's nutrition tables, with no keys or accounts, and every food says whether it's mostly protein, carbs or fat. Those services only receive what you type in the search box. If it still isn't found, a button looks it up on Google so you can copy the values.
 - **Just the calories**, when you don't know the details.
 
@@ -142,7 +143,7 @@ js/lib/               ui · idioma (ES/EN) · respaldo (IndexedDB) · instalar �
 js/engine/            progression · coach · nutrition · timer · generator · chequeo
 js/views/             one view per tab
 js/data/              exercise catalog, clear names (nombres.js), translations (en.js), foods, splits
-vendor/               ZXing, only for phones without a native reader
+vendor/               ZXing (phones without a native reader) and ONNX Runtime Web (plate photo, MIT)
 tools/build-dataset.mjs   rebuilds the catalog from the original repo
 sw.js                 offline cache
 ```

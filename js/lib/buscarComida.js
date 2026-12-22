@@ -56,6 +56,7 @@ export async function cargarComidas() {
     const todos = Object.values(nombres);
     lista = grupos.flatMap(([grupo, alimentos]) => alimentos.map(([es, en, kcal, p, c, g, medidas, aprox]) => ({
       grupo,
+      clave: es,
       codigo: null,
       nombre: idioma() === 'en' ? en : suyos[es] || es,
       texto: llano([es, en, ...new Set(todos.map((n) => n[es]).filter(Boolean))].join(' ')),
@@ -86,6 +87,9 @@ async function cargarMarcas() {
     }));
   } catch { return []; }
 }
+
+/** Un alimento de la lista por su nombre de `comidas.json`, sea cual sea el idioma. */
+export const porClave = (clave) => lista?.find((x) => x.clave === clave) || null;
 
 const variantes = (palabra) => {
   const grupo = SINONIMOS.find((s) => s.includes(palabra));

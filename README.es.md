@@ -87,6 +87,7 @@ El 1RM estimado sale de Epley contando el RIR como reps que quedaban: `peso × (
 Hay tres formas de apuntar lo que comes, y todo queda repartido en desayuno, almuerzo, entre horas y cena:
 
 - **Escanear** el código de barras del envase.
+- **Foto** (beta): haz una foto al plato y la app propone qué es y cuánta proteína, carbohidratos, grasa y calorías lleva una porción normal. La foto se analiza en el propio teléfono con [SigLIP 2](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX) (Google, Apache 2.0) y no se sube a ningún sitio. La primera vez descarga unos 60 MB desde Hugging Face; después funciona sin conexión. No mide el tamaño del plato y puede confundirse: siempre ofrece otras opciones, y recuerda tus correcciones en el teléfono. Si no reconoce el plato, pregunta qué es; si no está en la lista, lo agregas con tus números o con los de un plato parecido.
 - **Buscar** por nombre: más de 330 alimentos y platos de España, Estados Unidos y Latinoamérica vienen dentro de la app y funcionan sin conexión, con medidas de casa (1 taza, 1 rebanada, 1 plato). También vienen unos 200 productos de marca (Oreo, Pingüino, Manicho, Toni, Doritos…), casi todos con los valores de su etiqueta según Open Food Facts; los estimados avisan de que son aproximados. El botón **+** apunta una unidad con un toque. Con conexión busca además en Open Food Facts y en las tablas nutricionales de Wikipedia, sin claves ni cuentas, y cada alimento dice si es sobre todo proteína, carbohidratos o grasa. A esos servicios solo les llega lo que escribes en el buscador. Si no aparece, un botón lo busca en Google para copiar los datos.
 - **Solo las calorías**, cuando no sabes el detalle.
 
@@ -141,7 +142,7 @@ js/lib/               ui · idioma (ES/EN) · unidades (kg/lb) · ayuda · disco
 js/engine/            progression · coach · nutrition · timer · generator · chequeo
 js/views/             una vista por pestaña
 js/data/              catálogo, nombres claros (nombres.js), traducciones (en.js), alimentos, splits
-vendor/               ZXing, solo para móviles sin lector nativo
+vendor/               ZXing (móviles sin lector nativo) y ONNX Runtime Web (foto del plato, MIT)
 tools/build-dataset.mjs   regenera el catálogo desde el repo original
 sw.js                 caché offline
 ```
