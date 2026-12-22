@@ -116,13 +116,18 @@ async function recuperarSiHaceFalta() {
   }
 }
 
-// El iPhone no hace caso de «user-scalable=no»: el gesto se corta aquí.
-for (const gesto of ['gesturestart', 'gesturechange']) {
-  document.addEventListener(gesto, (e) => e.preventDefault(), { passive: false });
+// El iPhone no hace caso de «user-scalable=no»: el gesto se corta aquí, desde
+// que se apoya el segundo dedo. Si aun así se cuela un zoom, no se bloquea nada
+// hasta quitarlo: cortar también ese gesto dejaba la pantalla ampliada para siempre.
+const vista = window.visualViewport;
+const ampliada = () => !!vista && vista.scale > 1.01;
+for (const gesto of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange']) {
+  document.addEventListener(gesto, (e) => {
+    const pellizco = !e.touches || e.touches.length > 1;
+    if (pellizco && e.cancelable && !ampliada()) e.preventDefault();
+  }, { passive: false, capture: true });
 }
-document.addEventListener('touchmove', (e) => {
-  if (e.touches.length > 1 && e.cancelable) e.preventDefault();
-}, { passive: false });
+vista?.addEventListener('resize', () => document.documentElement.classList.toggle('ampliada', ampliada()));
 
 /** De qué pantalla es la ayuda: entrenando no es la misma que antes de empezar. */
 function claveAyuda() {

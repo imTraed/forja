@@ -84,6 +84,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 /* Se puede desplazar, pero no ampliar: ni pellizcando ni con doble toque. */
 * { -webkit-tap-highlight-color: transparent; touch-action: pan-x pan-y; }
+/* Si se ha colado un zoom, hay que poder deshacerlo con los dedos. */
+.ampliada, .ampliada * { touch-action: auto; }
 
 html, body {
   margin: 0;
