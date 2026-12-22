@@ -1,9 +1,11 @@
 /* Ajustes: perfil, incrementos, descansos, GIFs sin conexión y respaldo. */
-import { S, guardar, exportar, importar, rutinaActiva, reemplazarEstado, modoApp } from '../store.js';
+import { S, guardar, exportar, importar, rutinaActiva, reemplazarEstado, modoApp, ponerMeta } from '../store.js';
 import { estaProtegido, pedirPersistencia, fotos, leerFoto, borrarTodo } from '../lib/respaldo.js';
 import { acts, on, esc, toast, confirmar, sheet } from '../lib/ui.js';
 import { CATEGORIAS_EQUIPO } from '../data/i18n.js';
-import { FACTOR_ACTIVIDAD, OBJETIVOS } from '../engine/nutrition.js';
+import { metasHTML } from '../lib/preguntas.js';
+import { metaDe } from '../data/reps.js';
+import { FACTOR_ACTIVIDAD } from '../engine/nutrition.js';
 import { cargar as cargarCatalogo, ejercicio, gifDe, imagenDe } from '../data/catalog.js';
 import { t, tn, locale, IDIOMAS, idioma, cambiarIdioma } from '../lib/idioma.js';
 import { abrirSelectorModo } from '../lib/modo.js';
@@ -60,7 +62,7 @@ function pintar() {
       </div>
       <div class="field"><label>${t('Objetivo')}</label>
         <select class="input" data-campo="objetivo">
-          ${Object.entries(OBJETIVOS).map(([id, o]) => `<option value="${id}" ${p.objetivo === id ? 'selected' : ''}>${esc(o.nombre)}</option>`).join('')}
+          ${metasHTML(metaDe(p))}
         </select>
       </div>
       <div class="field"><label>${t('¿Te mueves mucho durante el día?')}</label>
@@ -187,6 +189,11 @@ function pintar() {
 function alCambiarCampo(e) {
   const campo = e.target.closest('[data-campo]');
   if (campo) {
+    if (campo.dataset.campo === 'objetivo') {
+      ponerMeta(campo.value);
+      toast(t('Repeticiones ajustadas a tu objetivo'), 'ok');
+      return;
+    }
     const v = campo.type === 'number' ? Number(campo.value) : campo.value;
     S.perfil[campo.dataset.campo] = v;
     guardar();

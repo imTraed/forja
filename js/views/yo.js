@@ -1,7 +1,9 @@
 /* Vista "Yo": Progreso, perfil, ajustes y actualización de datos personales. */
 import {
-  S, semanaPrograma, historial, ejerciciosEntrenados, tendenciaPeso, sesionesDeSemana, pesoActual, registrarPeso, guardar
+  S, semanaPrograma, historial, ejerciciosEntrenados, tendenciaPeso, sesionesDeSemana, pesoActual, registrarPeso, guardar, ponerMeta
 } from '../store.js';
+import { METAS, metasHTML } from '../lib/preguntas.js';
+import { metaDe } from '../data/reps.js';
 import { acts, esc, sheet, num, kg, fechaCorta, duracion, toast, hoyISO } from '../lib/ui.js';
 import {
   volumenSemanal, tonelajeSemanal, informeSemanal, informeCalibracionDisponible,
@@ -85,7 +87,7 @@ function bloquePerfil() {
         <div class="stat"><b>${p.edad || '—'}</b><span>${t('años')}</span></div>
         <div class="stat"><b>${p.altura || '—'}</b><span>cm</span></div>
         <div class="stat" style="grid-column: 1 / -1">
-          <b class="texto">${p.objetivo === 'volumen' ? t('Ganar músculo') : p.objetivo === 'mantener' ? t('Estar en forma') : t('Perder grasa')}</b>
+          <b class="texto">${esc(METAS.find((m) => m.valor === metaDe(p))?.texto || '')}</b>
           <span>${t('objetivo')}</span>
         </div>
       </div>
@@ -299,9 +301,7 @@ function editarPerfil() {
       <div class="field mt">
         <label>${t('Objetivo')}</label>
         <select class="input" id="ed-obj">
-          <option value="volumen" ${p.objetivo === 'volumen' ? 'selected' : ''}>${t('Ganar músculo')}</option>
-          <option value="mantener" ${p.objetivo === 'mantener' ? 'selected' : ''}>${t('Estar en forma')}</option>
-          <option value="definir" ${p.objetivo === 'definir' ? 'selected' : ''}>${t('Perder grasa')}</option>
+          ${metasHTML(metaDe(p))}
         </select>
       </div>
       <button class="btn primary block mt" id="ed-ok" style="margin-top:24px">${t('Guardar cambios')}</button>`,
@@ -310,8 +310,7 @@ function editarPerfil() {
   s.el.querySelector('#ed-ok').onclick = () => {
     S.perfil.edad = Number(s.el.querySelector('#ed-edad').value) || 0;
     S.perfil.altura = Number(s.el.querySelector('#ed-altura').value) || 0;
-    S.perfil.objetivo = s.el.querySelector('#ed-obj').value;
-    guardar();
+    ponerMeta(s.el.querySelector('#ed-obj').value);
     s.close();
     render(ctx);
     toast(t('Perfil guardado'), 'ok');

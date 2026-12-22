@@ -96,8 +96,10 @@ export function comparar(zonas) {
   const previo = ultimoChequeo();
   if (!previo) return [];
   return zonas.map((z) => {
-    const antes = previo.zonas.find((x) => x.exId === z.exId)?.peso;
-    if (!antes) return null;
+    const previa = previo.zonas.find((x) => x.exId === z.exId);
+    const antes = previa?.peso;
+    // Con otras repeticiones el peso no se puede comparar.
+    if (!antes || Math.abs((previa.reps ?? z.reps) - z.reps) > 2) return null;
     return { exId: z.exId, nombre: z.nombre, antes, ahora: z.peso, delta: z.peso - antes };
   }).filter(Boolean);
 }

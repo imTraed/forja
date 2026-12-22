@@ -209,7 +209,7 @@ function editorDia(rid, did) {
     quitar: (n) => { d.ejercicios.splice(Number(n.dataset.i), 1); guardar(); editorDia(rid, did); },
     descanso: (n) => { d.ejercicios[Number(n.dataset.i)].descanso = Number(n.dataset.s); guardar(); editorDia(rid, did); },
     anadir: () => buscadorEjercicios((ex) => {
-      d.ejercicios.push(configDeEjercicio(ex, { tipo: 'hipertrofia', series: 3, repMin: 8, repMax: 12 }));
+      d.ejercicios.push(configDeEjercicio(ex, { tipo: 'hipertrofia', series: 3 }));
       guardar();
       editorDia(rid, did);
       toast(t('Añadido'));

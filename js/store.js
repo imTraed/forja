@@ -6,6 +6,7 @@
 import { hoyISO, diasEntre } from './lib/ui.js';
 import { t } from './lib/idioma.js';
 import { familiaEquipo } from './data/i18n.js';
+import { rangoDe, metaDe } from './data/reps.js';
 import { copiar } from './lib/respaldo.js';
 
 const CLAVE = 'forja.v1';
@@ -60,6 +61,10 @@ function inicial() {
   };
 }
 
+function cadaEjercicio(rutinas, fn) {
+  for (const r of rutinas || []) for (const d of r.dias || []) (d.ejercicios || []).forEach(fn);
+}
+
 /** Rellena claves que falten al cargar un estado de una versión anterior. */
 function migrar(guardado) {
   const base = inicial();
@@ -84,8 +89,19 @@ function migrar(guardado) {
   // reconocía: quien quería definir acababa comiendo para mantener.
   const OBJETIVO_ANTIGUO = { definicion: 'definir', mantenimiento: 'mantener', fuerza: 'volumen' };
   if (s.perfil && OBJETIVO_ANTIGUO[s.perfil.objetivo]) {
+    if (s.perfil.objetivo === 'fuerza') s.perfil.fuerza = true;
     s.perfil.objetivo = OBJETIVO_ANTIGUO[s.perfil.objetivo];
   }
+
+  // Todas las rutinas salían con 12-15 repeticiones, fuera cual fuera el
+  // objetivo. Una sola vez, se ponen las que tocan; lo cambiado a mano se queda.
+  if (guardado.perfil && !guardado.repsPorObjetivo) {
+    const meta = metaDe(s.perfil);
+    cadaEjercicio(s.rutinas, (e) => {
+      if (e.repMin === 12 && e.repMax === 15) [e.repMin, e.repMax] = rangoDe(e, meta, s.perfil.experiencia);
+    });
+  }
+  s.repsPorObjetivo = true;
   return s;
 }
 
@@ -99,35 +115,6 @@ export let S = (() => {
 
 const oyentes = new Set();
 export const alCambiar = (fn) => { oyentes.add(fn); return () => oyentes.delete(fn); };
-
-export async function cargar() {
-  const d = localStorage.getItem('gym_store');
-  if (d) Object.assign(S, JSON.parse(d));
-  
-  // Migración: ajustar todas las rutinas existentes a 12-15 reps
-  if (S.rutinas) {
-    let modificado = false;
-    S.rutinas.forEach(r => r.dias.forEach(dia => dia.ejercicios.forEach(e => {
-      if (e.repMin !== 12 || e.repMax !== 15) {
-        e.repMin = 12;
-        e.repMax = 15;
-        modificado = true;
-      }
-    })));
-    
-    if (S.sesionActiva) {
-      S.sesionActiva.ejercicios.forEach(e => {
-        if (e.repMin !== 12 || e.repMax !== 15) {
-          e.repMin = 12;
-          e.repMax = 15;
-          modificado = true;
-        }
-      });
-    }
-
-    if (modificado) guardar();
-  }
-}
 
 /**
  * Se llama en cada cambio. Lo principal va a localStorage al instante; la
@@ -147,6 +134,24 @@ export function guardar() {
 
 export function reemplazarEstado(nuevo) {
   S = migrar(nuevo);
+  guardar();
+}
+
+/**
+ * Cambia el objetivo y, con él, las repeticiones de las rutinas. Las que se
+ * tocaron a mano no coinciden con las del objetivo anterior y se respetan.
+ */
+export function ponerMeta(meta) {
+  const p = S.perfil;
+  const antes = metaDe(p);
+  p.fuerza = meta === 'fuerza';
+  p.objetivo = p.fuerza ? 'volumen' : meta;
+  if (antes !== meta) {
+    cadaEjercicio(S.rutinas, (e) => {
+      const [min, max] = rangoDe(e, antes, p.experiencia);
+      if (e.repMin === min && e.repMax === max) [e.repMin, e.repMax] = rangoDe(e, meta, p.experiencia);
+    });
+  }
   guardar();
 }
 
@@ -245,6 +250,8 @@ export function historial(exId, limite = 0) {
     out.push({
       fecha: s.fecha,
       sets,
+      repMin: e.repMin,
+      repMax: e.repMax,
       mejor,
       e1rm: mejor.e1,
       volumen: sets.reduce((acc, x) => acc + x.peso * x.reps, 0),

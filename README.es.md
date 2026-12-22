@@ -8,7 +8,7 @@ Entrenador personal en el navegador: rutinas, progresión de pesos, descansos cr
 
 La idea: dejar de preguntarle a una IA genérica qué peso poner. Apuntas tus series y la app decide por ti, siempre con la misma regla y explicando el porqué.
 
-La rutina se hace a tu medida: eliges una o dos zonas que quieras mejorar (glúteos, piernas, abdomen, pecho, espalda, hombros o brazos), los días y minutos que tienes y con qué material. Ves la semana entera antes de usarla.
+La rutina se hace a tu medida: eliges una o dos zonas que quieras mejorar (glúteos, piernas, abdomen, pecho, espalda, hombros o brazos), los días y minutos que tienes y con qué material. Ves la semana entera antes de usarla. Las repeticiones también dependen de tu objetivo: pocas y con más peso para la fuerza, más para perder grasa o estar en forma.
 
 <p align="center">
   <img src="docs/screenshots/es-hoy.jpg" width="240" alt="Pantalla Hoy: tu semana y el entreno que toca">

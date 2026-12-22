@@ -19,6 +19,16 @@ const ORDEN = {
   hombre: ['pecho', 'espalda', 'brazos', 'abdomen', 'hombros', 'piernas', 'gluteos'],
 };
 
+export const METAS = [
+  { valor: 'definir', texto: t('Perder grasa') },
+  { valor: 'volumen', texto: t('Ganar músculo') },
+  { valor: 'fuerza', texto: t('Tener más fuerza') },
+  { valor: 'mantener', texto: t('Estar en forma') },
+];
+
+/** Las mismas metas para un desplegable. */
+export const metasHTML = (actual) => METAS.map((m) => `<option value="${m.valor}" ${actual === m.valor ? 'selected' : ''}>${esc(m.texto)}</option>`).join('');
+
 export const DIAS = [2, 3, 4, 5, 6].map((n) => ({ valor: n, texto: t('{n} días', { n }) }));
 
 export const MINUTOS = [

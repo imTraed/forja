@@ -5,6 +5,7 @@
 import { PLANTILLAS, PATRONES, ZONAS, BASE, SEMANAS } from '../data/splits.js';
 import { porNombre, buscar, ejercicio, esDeFuerza, calidad } from '../data/catalog.js';
 import { equiposDisponibles } from '../data/i18n.js';
+import { rangoDe, metaDe } from '../data/reps.js';
 import { S, uid } from '../store.js';
 
 /** Resuelve un patrón: primera preferencia disponible, o el mejor del músculo. */
@@ -28,16 +29,17 @@ export function resolverPatron(patron, equipos, usados = new Set()) {
 }
 
 /** Configuración de un ejercicio dentro de una rutina. */
-export function configDeEjercicio(ex, patron = {}) {
+export function configDeEjercicio(ex, patron = {}, meta = metaDe(S.perfil), experiencia = S.perfil?.experiencia) {
   const tipo = patron.tipo || 'hipertrofia';
+  const [repMin, repMax] = rangoDe({ equipment: ex.equipment, target: ex.target, tipo }, meta, experiencia);
   return {
     exId: ex.id,
     nombre: ex.name,
     equipment: ex.equipment,
     target: ex.target,
     series: patron.series ?? 3,
-    repMin: patron.repMin ?? 8,
-    repMax: patron.repMax ?? 12,
+    repMin,
+    repMax,
     tipo,
     descanso: S.ajustes.descanso[tipo] ?? 90,
   };
@@ -127,8 +129,9 @@ const limpiarZonas = (zonas) => Object.keys(ZONAS).filter((z) => (zonas || []).i
  * @param {string[]} o.enfoque     hasta dos zonas de ZONAS; vacío es todo por igual
  * @param {number} o.minutos       30, 45 o 60
  * @param {string} o.experiencia   'novato' lleva menos series
+ * @param {string} o.meta          fuerza, volumen, definir o mantener
  */
-export function generarRutina({ dias = 3, categorias = [], enfoque = [], minutos = 60, experiencia = '' } = {}) {
+export function generarRutina({ dias = 3, categorias = [], enfoque = [], minutos = 60, experiencia = '', meta = metaDe(S.perfil) } = {}) {
   const equipos = materialSeguro(categorias);
   const vetados = sinBarraFija(categorias);
   const zonas = limpiarZonas(enfoque);
@@ -142,9 +145,11 @@ export function generarRutina({ dias = 3, categorias = [], enfoque = [], minutos
       const patron = PATRONES[clave];
       const ex = patron && resolverPatron(patron, equipos, usados);
       if (!ex) return false;
-      const cfg = configDeEjercicio(ex, patron);
+      const cfg = configDeEjercicio(ex, patron, meta, experiencia);
       cfg.series = novato && zona?.orden > 0 ? 2 : 3;
-      cfg.descanso = Math.min(cfg.descanso, DESCANSO_MAX[tiempo]);
+      // Levantar pesado pide descansar: ahí no se recorta por debajo de 2 minutos.
+      const pesado = meta === 'fuerza' && cfg.repMax <= 8;
+      cfg.descanso = Math.min(cfg.descanso, pesado ? Math.max(120, DESCANSO_MAX[tiempo]) : DESCANSO_MAX[tiempo]);
       const dura = segundosDe([...elegidos.map((e) => e.cfg), cfg]);
       if (elegidos.length >= (novato ? 7 : 8)) return true;
       if (elegidos.length >= 3 && dura > (tiempo + 3) * 60) return true;

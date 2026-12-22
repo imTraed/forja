@@ -119,6 +119,26 @@ function sugerenciaBase(cfg, hist) {
     };
   }
 
+  // Si cambió el objetivo, el rango de hoy no es el de la última vez y el peso
+  // de entonces ya no vale: se calcula el que corresponde, tirando a prudente.
+  const otroRango = ultima.repMax ? ultima.repMin !== cfg.repMin || ultima.repMax !== cfg.repMax : true;
+  if (!corporal && w > 0 && otroRango && (minReps > cfg.repMax || minReps < cfg.repMin)) {
+    const calculado = 0.95 * w * (1 + minReps / 30) / (1 + cfg.repMin / 30);
+    const nuevo = alPaso(Math.min(w * 1.2, Math.max(w * 0.7, calculado)), inc);
+    const sube = minReps > cfg.repMax;
+    if (nuevo > 0 && (sube ? nuevo > w : nuevo < w)) {
+      return {
+        peso: nuevo,
+        reps: cfg.repMin,
+        series,
+        estado: sube ? 'subir' : 'bajar',
+        motivo: sube
+          ? m('Ahora haces menos repeticiones y con más peso: sube de {de} a {a} y haz de {min} a {max}.', { de: kg(w), a: kg(nuevo), min: cfg.repMin, max: cfg.repMax })
+          : m('Ahora haces más repeticiones y con menos peso: baja de {de} a {a} y haz de {min} a {max}.', { de: kg(w), a: kg(nuevo), min: cfg.repMin, max: cfg.repMax }),
+      };
+    }
+  }
+
   if (enCalibracion()) {
     // Excepción: si el peso se le quedó claramente corto, no tiene sentido
     // "medir" dos semanas con un peso que no supone estímulo.

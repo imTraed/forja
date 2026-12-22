@@ -8,7 +8,7 @@ A personal gym coach that runs in your browser: routines, weight progression, ti
 
 The idea: stop asking a generic AI what weight to use. You log your sets and the app decides for you, always by the same rule, and tells you why.
 
-Your routine is built around you: pick one or two areas to improve (glutes, legs, abs, chest, back, shoulders or arms), how many days and minutes you have, and what equipment. You see the whole week before you start using it.
+Your routine is built around you: pick one or two areas to improve (glutes, legs, abs, chest, back, shoulders or arms), how many days and minutes you have, and what equipment. You see the whole week before you start using it. Reps follow your goal too: few and heavy for strength, more for losing fat or staying fit.
 
 <p align="center">
   <img src="docs/screenshots/en-today.jpg" width="200" alt="Today screen: your week and the workout that is next">

@@ -2,7 +2,7 @@
 import { S, guardar, registrarPeso, guardarRutina } from '../store.js';
 import { acts, esc, toast } from '../lib/ui.js';
 import { cargar as cargarCatalogo } from '../data/catalog.js';
-import { DIAS, MINUTOS, LUGARES, lugarDe, opcionesHTML, zonasHTML, alternarZona } from '../lib/preguntas.js';
+import { METAS, DIAS, MINUTOS, LUGARES, lugarDe, opcionesHTML, zonasHTML, alternarZona } from '../lib/preguntas.js';
 import { generarRutina } from '../engine/generator.js';
 import { t, tn, locale, IDIOMAS, idioma, cambiarIdioma } from '../lib/idioma.js';
 
@@ -46,12 +46,7 @@ const PREGUNTAS = [
   {
     campo: 'objetivo',
     titulo: t('¿Qué quieres conseguir?'),
-    opciones: [
-      { valor: 'definir', texto: t('Perder grasa') },
-      { valor: 'volumen', texto: t('Ganar músculo') },
-      { valor: 'fuerza', texto: t('Tener más fuerza') },
-      { valor: 'mantener', texto: t('Estar en forma') },
-    ],
+    opciones: METAS,
   },
   {
     campo: 'enfoque',
@@ -149,18 +144,18 @@ export async function render(ctx) {
       try {
         await cargarCatalogo();
         
-        // La nutrición solo conoce tres objetivos (definir, mantener, volumen): fuerza va con volumen
-        const objReal = datos.objetivo === 'fuerza' ? 'volumen' : datos.objetivo;
-        datos.objetivo = objReal;
+        // La comida solo conoce tres objetivos: la fuerza va con el músculo.
+        const meta = datos.objetivo;
+        const objetivo = meta === 'fuerza' ? 'volumen' : meta;
 
         // Si no llegó a elegir versión, la deducimos de su experiencia.
         if (!datos.modo) datos.modo = datos.experiencia === 'novato' ? 'lite' : 'pro';
         
-        S.perfil = { ...datos, creado: new Date().toISOString() };
+        S.perfil = { ...datos, objetivo, fuerza: meta === 'fuerza', creado: new Date().toISOString() };
         registrarPeso(datos.peso);
         // La rutina sale ya hecha: quien tenga la suya puede copiarla en Rutinas.
         if (!S.rutinas.length) {
-          const rutina = generarRutina(datos);
+          const rutina = generarRutina({ ...datos, meta });
           guardarRutina(rutina);
           S.rutinaActiva = rutina.id;
         }

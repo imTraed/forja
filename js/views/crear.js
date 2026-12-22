@@ -1,11 +1,12 @@
-/* «Hazme una rutina»: cuatro preguntas, y se enseña la semana antes de usarla. */
-import { S, guardar, guardarRutina, rutinaActiva } from '../store.js';
+/* «Hazme una rutina»: cinco preguntas, y se enseña la semana antes de usarla. */
+import { S, guardar, guardarRutina, rutinaActiva, llevaPeso, ponerMeta } from '../store.js';
 import { acts, esc, toast } from '../lib/ui.js';
 import { cargar as cargarCatalogo, ejercicio, imagenDe, nombreDe } from '../data/catalog.js';
 import { ZONAS } from '../data/splits.js';
+import { metaDe } from '../data/reps.js';
 import { generarRutina, minutosDe } from '../engine/generator.js';
 import { verEjercicio } from '../lib/ejercicio.js';
-import { DIAS, MINUTOS, LUGARES, lugarDe, opcionesHTML, zonasHTML, alternarZona } from '../lib/preguntas.js';
+import { METAS, DIAS, MINUTOS, LUGARES, lugarDe, opcionesHTML, zonasHTML, alternarZona } from '../lib/preguntas.js';
 import { t, tn } from '../lib/idioma.js';
 
 let paso = 0;
@@ -13,6 +14,7 @@ let datos = null;
 let propuesta = null;
 
 const PASOS = [
+  { campo: 'meta', titulo: t('¿Qué quieres conseguir?'), opciones: METAS },
   { campo: 'enfoque', titulo: t('¿Qué quieres mejorar más?'), ayuda: t('Elige una o dos zonas. El resto del cuerpo también se entrena.') },
   { campo: 'dias', titulo: t('¿Cuántos días a la semana puedes entrenar?'), ayuda: t('Si dudas, 3 es un buen comienzo.'), opciones: DIAS },
   { campo: 'minutos', titulo: t('¿Cuánto tiempo tienes cada día?'), opciones: MINUTOS },
@@ -28,7 +30,7 @@ export async function render(ctx) {
   }
   const p = S.perfil;
   datos ??= {
-    enfoque: p.enfoque ?? null, dias: p.dias || null, minutos: p.minutos || null, lugar: lugarDe(p.categorias),
+    meta: metaDe(p), enfoque: p.enfoque ?? null, dias: p.dias || null, minutos: p.minutos || null, lugar: lugarDe(p.categorias),
   };
   if (propuesta) return resultado(ctx, propuesta, false);
   pregunta(ctx);
@@ -48,7 +50,7 @@ function pregunta(ctx) {
     siguiente: () => avanzar(ctx),
     responder: (n) => {
       const { campo, valor } = n.dataset;
-      datos[campo] = campo === 'lugar' ? valor : Number(valor);
+      datos[campo] = campo === 'lugar' || campo === 'meta' ? valor : Number(valor);
       avanzar(ctx);
     },
     atras: () => {
@@ -72,6 +74,7 @@ async function avanzar(ctx) {
   try {
     await cargarCatalogo();
     propuesta = generarRutina({
+      meta: datos.meta,
       dias: datos.dias,
       enfoque: datos.enfoque,
       minutos: datos.minutos,
@@ -93,10 +96,13 @@ function diasDeZona(rutina, zona) {
 
 function resultado(ctx, rutina, enUso) {
   const zonas = rutina.enfoque || [];
+  const fuerza = (enUso ? metaDe(p()) : datos.meta) === 'fuerza';
+  const pesas = rutina.dias.some((d) => d.ejercicios.some(llevaPeso));
   ctx.view.innerHTML = `
     <h2 class="page-title">${t('Esta es tu semana')}</h2>
     ${zonas.length ? `<ul class="resumen">${zonas.map((z) => `<li><b>${esc(t(ZONAS[z].nombre))}</b> ${tn(diasDeZona(rutina, z), '{n} día por semana', '{n} días por semana')}</li>`).join('')}</ul>` : `<p class="page-sub">${t('Todo el cuerpo por igual')}</p>`}
     ${zonas.includes('abdomen') ? `<p class="muted small">${t('Esto fortalece el abdomen. La grasa de la barriga baja sobre todo comiendo bien: mira Comida.')}</p>` : ''}
+    ${fuerza ? `<p class="muted small">${pesas ? t('Pocas repeticiones y con más peso: así se gana fuerza.') : t('Para ganar mucha fuerza ayudan las pesas. Sin ellas, harás más repeticiones.')}</p>` : ''}
     <div class="stack">
       ${rutina.dias.map((d, i) => `
         <div class="card dia" style="margin:0">
@@ -122,6 +128,7 @@ function resultado(ctx, rutina, enUso) {
     cambiar: () => { propuesta = null; paso = 0; pregunta(ctx); scrollTo(0, 0); },
     usar: () => {
       if (!enUso) {
+        ponerMeta(datos.meta);
         Object.assign(S.perfil, {
           enfoque: datos.enfoque,
           dias: datos.dias,

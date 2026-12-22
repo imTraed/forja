@@ -13,89 +13,89 @@
  */
 export const PATRONES = {
   empujeHorizontal: {
-    nombre: 'Empuje horizontal', tipo: 'fuerza', series: 4, repMin: 12, repMax: 15,
+    nombre: 'Empuje horizontal', tipo: 'fuerza', series: 4,
     pref: ['press de banca con barra', 'press de banca con mancuernas', 'prensa de pecho con palanca', 'press de banca smith', 'flexión'],
     target: 'pectorals',
   },
   empujeInclinado: {
-    nombre: 'Pecho superior', tipo: 'hipertrofia', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Pecho superior', tipo: 'hipertrofia', series: 3,
     pref: ['press de banca inclinado con mancuernas', 'press de banca inclinado con barra', 'press de pecho inclinado con palanca', 'flexión inclinada'],
     target: 'pectorals',
   },
   aperturaPecho: {
-    nombre: 'Apertura de pecho', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Apertura de pecho', tipo: 'accesorio', series: 3,
     pref: ['mosca media del cable', 'mosca con mancuernas', 'mosca sentada con palanca', 'cable de vuelo bajo', 'flexión de mano ancha hacia arriba'],
     target: 'pectorals',
   },
   empujeVertical: {
-    nombre: 'Empuje vertical', tipo: 'fuerza', series: 4, repMin: 12, repMax: 15,
+    nombre: 'Empuje vertical', tipo: 'fuerza', series: 4,
     pref: ['press de hombros sentado con mancuernas', 'press de hombros sentado con barra', 'press de hombros con palanca', 'press de hombros de pie con mancuernas', 'flexión de hombros'],
     target: 'delts',
   },
   traccionVertical: {
-    nombre: 'Tracción vertical', tipo: 'hipertrofia', series: 4, repMin: 12, repMax: 15,
+    nombre: 'Tracción vertical', tipo: 'hipertrofia', series: 4,
     pref: ['cable desplegable', 'remo en cuclillas con peso corporal (con toalla)', 'levantarse', 'dominadas', 'dominadas asistidas', 'palanca de agarre inverso fila vertical'],
     target: 'lats',
   },
   traccionHorizontal: {
-    nombre: 'Remo', tipo: 'hipertrofia', series: 4, repMin: 12, repMax: 15,
+    nombre: 'Remo', tipo: 'hipertrofia', series: 4,
     pref: ['barra inclinada sobre remo', 'mancuerna inclinada sobre la fila', 'fila baja sentada con cable', 'palanca de agarre estrecho fila sentada', 'remo de pie con peso corporal (con toalla)', 'fila invertida', 'fila invertida en banco'],
     target: 'upper back',
   },
   sentadilla: {
-    nombre: 'Sentadilla', tipo: 'fuerza', series: 4, repMin: 12, repMax: 15,
+    nombre: 'Sentadilla', tipo: 'fuerza', series: 4,
     pref: ['sentadilla completa con barra', 'sentadilla completa smith', 'prensa de piernas en trineo a 45°', 'prensa de piernas smith', 'sentadilla con mancuernas', 'sentadillas divididas'],
   },
   bisagra: {
-    nombre: 'Bisagra de cadera', tipo: 'fuerza', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Bisagra de cadera', tipo: 'fuerza', series: 3,
     pref: ['peso muerto rumano con barra', 'peso muerto rumano con mancuernas', 'peso muerto con barra', 'peso muerto con pierna recta y barra', 'puente bajo de glúteos en el suelo.', 'marcha del puente de glúteos', 'extensión de cadera en banco'],
     target: 'glutes',
   },
   zancada: {
-    nombre: 'Zancada', tipo: 'hipertrofia', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Zancada', tipo: 'hipertrofia', series: 3,
     pref: ['estocada con mancuernas', 'estocada con barra', 'estocada trasera con mancuernas', 'estocada caminando'],
     target: 'quads',
   },
   extensionRodilla: {
-    nombre: 'Extensión de rodilla', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Extensión de rodilla', tipo: 'accesorio', series: 3,
     pref: ['extensión de pierna de palanca', 'extensión de pierna con banda de resistencia', 'sentadillas divididas', 'sentadilla mariquita'],
   },
   curlFemoral: {
-    nombre: 'Curl femoral', tipo: 'hipertrofia', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Curl femoral', tipo: 'hipertrofia', series: 3,
     pref: ['curl de piernas sentado con palanca', 'curl de piernas acostado con palanca', 'curl de piernas arrodillado con palanca', 'curl de piernas inverso autoasistido (en el suelo)'],
     target: 'hamstrings',
   },
   gemelo: {
-    nombre: 'Gemelo', tipo: 'accesorio', series: 4, repMin: 12, repMax: 15,
+    nombre: 'Gemelo', tipo: 'accesorio', series: 4,
     pref: ['elevación de pantorrilla sentado con palanca', 'elevación de pantorrilla de pie con palanca', 'elevación de pantorrilla de pie con mancuernas', 'elevación de pantorrilla de pie con barra', 'levantamiento de pantorrillas de pie con peso corporal'],
     target: 'calves',
   },
   lateral: {
-    nombre: 'Elevación lateral', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Elevación lateral', tipo: 'accesorio', series: 3,
     pref: ['elevación lateral con mancuernas', 'elevación lateral del cable', 'elevación lateral de la palanca', 'flexión de hombros'],
     target: 'delts',
   },
   deltoidePosterior: {
-    nombre: 'Deltoide posterior', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Deltoide posterior', tipo: 'accesorio', series: 3,
     pref: ['remo delt trasero con cable (con cuerda)', 'remo delt trasero con mancuernas hombro', 'cable cruzado invertido volar', 'mosca inversa de banda'],
     target: 'delts',
   },
   biceps: {
-    nombre: 'Bíceps', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Bíceps', tipo: 'accesorio', series: 3,
     pref: ['curl con barra', 'curl de bíceps con mancuernas', 'curl con barra ez', 'enrollamiento del cable', 'curl de concentración de piernas con bíceps', 'dominadas de bíceps'],
     target: 'biceps',
   },
   triceps: {
-    nombre: 'Tríceps', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Tríceps', tipo: 'accesorio', series: 3,
     pref: ['empuje del cable', 'extensión de tríceps tumbado con mancuernas', 'extensión de tríceps tumbado con barra', 'flexión de diamantes', 'flexión de brazos con agarre cerrado'],
     target: 'triceps',
   },
   trapecio: {
-    nombre: 'Trapecio', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Trapecio', tipo: 'accesorio', series: 3,
     pref: ['encogimiento de hombros con barra', 'encogimiento de hombros con mancuernas', 'encogimiento de hombros'],
   },
   core: {
-    nombre: 'Core', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Core', tipo: 'accesorio', series: 3,
     pref: ['crujido de cable de rodillas', 'piso crujiente', 'insecto muerto', 'elevación de piernas colgando', 'tabla frontal ponderada'],
     target: 'abs',
   },
@@ -103,79 +103,79 @@ export const PATRONES = {
   // Extra para quien quiere mejorar una zona. Van por id del catálogo y sin
   // respaldo: si no hay material para ninguno, ese hueco lo ocupa otro patrón.
   puenteGluteo: {
-    nombre: 'Puente de glúteos', tipo: 'hipertrofia', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Puente de glúteos', tipo: 'hipertrofia', series: 3,
     pref: ['1409', '3013', '3561'],
   },
   patadaGluteo: {
-    nombre: 'Patada de glúteo', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Patada de glúteo', tipo: 'accesorio', series: 3,
     pref: ['0228', '2286', '3645'],
   },
   abduccion: {
-    nombre: 'Abrir piernas', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Abrir piernas', tipo: 'accesorio', series: 3,
     pref: ['0597', '3006', '0710'],
   },
   subidaBanco: {
-    nombre: 'Subir a un banco', tipo: 'hipertrofia', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Subir a un banco', tipo: 'hipertrofia', series: 3,
     pref: ['0431', '0114', '3769'],
   },
   unaPierna: {
-    nombre: 'Sentadilla a una pierna', tipo: 'hipertrofia', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Sentadilla a una pierna', tipo: 'hipertrofia', series: 3,
     pref: ['0410', '2368'],
   },
   sumo: {
-    nombre: 'Sumo', tipo: 'hipertrofia', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Sumo', tipo: 'hipertrofia', series: 3,
     pref: ['2808', '0117', '3769'],
   },
   pechoExtra: {
-    nombre: 'Pecho extra', tipo: 'hipertrofia', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Pecho extra', tipo: 'hipertrofia', series: 3,
     pref: ['0577', '0289', '0279'],
   },
   remoUnBrazo: {
-    nombre: 'Remo a un brazo', tipo: 'hipertrofia', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Remo a un brazo', tipo: 'hipertrofia', series: 3,
     pref: ['0292', '0588', '0180'],
   },
   espaldaBrazosRectos: {
-    nombre: 'Jalón con brazos rectos', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Jalón con brazos rectos', tipo: 'accesorio', series: 3,
     pref: ['0238'],
   },
   hombroFrontal: {
-    nombre: 'Hombro delantero', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Hombro delantero', tipo: 'accesorio', series: 3,
     pref: ['2137', '0310', '0162'],
   },
   bicepsMartillo: {
-    nombre: 'Curl martillo', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Curl martillo', tipo: 'accesorio', series: 3,
     pref: ['0313', '0165'],
   },
   bicepsInclinado: {
-    nombre: 'Curl inclinado', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Curl inclinado', tipo: 'accesorio', series: 3,
     pref: ['0318', '0868'],
   },
   tricepsCabeza: {
-    nombre: 'Tríceps sobre la cabeza', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Tríceps sobre la cabeza', tipo: 'accesorio', series: 3,
     pref: ['0194', '0333', '0259'],
   },
   tricepsFondos: {
-    nombre: 'Fondos', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Fondos', tipo: 'accesorio', series: 3,
     pref: ['0351', '0061', '1399'],
   },
   coreBajo: {
-    nombre: 'Abdomen bajo', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Abdomen bajo', tipo: 'accesorio', series: 3,
     pref: ['0872'],
   },
   coreGiro: {
-    nombre: 'Abdomen lateral', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Abdomen lateral', tipo: 'accesorio', series: 3,
     pref: ['0003', '0687'],
   },
   coreEstable: {
-    nombre: 'Abdomen profundo', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Abdomen profundo', tipo: 'accesorio', series: 3,
     pref: ['0276'],
   },
   coreSubida: {
-    nombre: 'Subida de piernas', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Subida de piernas', tipo: 'accesorio', series: 3,
     pref: ['0865'],
   },
   coreOblicuo: {
-    nombre: 'Oblicuos', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
+    nombre: 'Oblicuos', tipo: 'accesorio', series: 3,
     pref: ['0635'],
   },
 };
