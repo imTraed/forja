@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#11100e"/>
-  <path d="M150 112h70l-26 288h-70z" fill="#ff4b2b"/>
-  <path d="M236 112h150l-6 64h-150z M222 216h126l-6 64h-126z" fill="#ece6dc"/>
-  <path d="M214 316h56l-7 84h-56z" fill="#ece6dc"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#ff4b2b"/><polygon points="150.9,94.7 406.3,94.7 394.0,182.1 230.5,182.1 225.2,220.2 343.9,220.2 332.9,298.6 214.2,298.6 197.6,417.3 105.7,417.3" fill="#11100e"/></svg>

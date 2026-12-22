@@ -25,16 +25,16 @@ export const alimento = (id) => BD?.mapa.get(id) || null;
 export const alimentos = () => BD?.alimentos || [];
 
 export const FACTOR_ACTIVIDAD = {
-  sedentario: { f: 1.2, nombre: t('Sedentario'), desc: t('Trabajo sentado y poco más') },
-  ligero: { f: 1.375, nombre: t('Ligero'), desc: t('Algo de movimiento diario') },
-  moderado: { f: 1.55, nombre: t('Moderado'), desc: t('Entreno 3-5 días y vida activa') },
-  alto: { f: 1.725, nombre: t('Alto'), desc: t('Entreno duro casi a diario') },
-  muy_alto: { f: 1.9, nombre: t('Muy alto'), desc: t('Trabajo físico + entreno') },
+  sedentario: { f: 1.2, nombre: t('Poco'), desc: t('Trabajo sentado y poco más') },
+  ligero: { f: 1.375, nombre: t('Algo'), desc: t('Algo de movimiento diario') },
+  moderado: { f: 1.55, nombre: t('Bastante'), desc: t('Entreno 3-5 días y vida activa') },
+  alto: { f: 1.725, nombre: t('Mucho'), desc: t('Entreno duro casi a diario') },
+  muy_alto: { f: 1.9, nombre: t('Muchísimo'), desc: t('Trabajo físico + entreno') },
 };
 
 export const OBJETIVOS = {
-  definir: { nombre: t('Definir'), ajuste: -0.15, ritmo: [-0.7, -0.3], desc: t('Perder grasa manteniendo músculo') },
-  mantener: { nombre: t('Mantener'), ajuste: 0, ritmo: [-0.15, 0.15], desc: t('Recomposición, sin prisa') },
+  definir: { nombre: t('Perder grasa'), ajuste: -0.15, ritmo: [-0.7, -0.3], desc: t('Perder grasa manteniendo músculo') },
+  mantener: { nombre: t('Estar en forma'), ajuste: 0, ritmo: [-0.15, 0.15], desc: t('Recomposición, sin prisa') },
   volumen: { nombre: t('Ganar músculo'), ajuste: 0.1, ritmo: [0.15, 0.4], desc: t('Superávit controlado') },
 };
 

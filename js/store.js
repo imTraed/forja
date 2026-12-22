@@ -306,9 +306,13 @@ export function ejerciciosEntrenados() {
 
 export const ultimoChequeo = () => S.chequeos.at(-1) || null;
 
+/** Con flexiones o bandas no hay kilos que preguntar. */
+export const llevaPeso = (ej) => /barbell|dumbbell|kettlebell|machine|cable/.test(ej.equipment || '');
+export const rutinaConPesos = () => !!rutinaActiva()?.dias?.some((d) => d.ejercicios.some(llevaPeso));
+
 /** Toca chequeo si nunca lo has hecho o si ha pasado una semana del último. */
 export function chequeoPendiente() {
-  if (!esLite() || !S.perfil) return false;
+  if (!esLite() || !S.perfil || !rutinaConPesos()) return false;
   const u = ultimoChequeo();
   if (!u) return S.sesiones.length > 0;
   return diasEntre(u.fecha, hoyISO()) >= 7;
@@ -372,7 +376,7 @@ export function exportar() {
 export async function importar(file) {
   const texto = await file.text();
   const datos = JSON.parse(texto);
-  if (!datos || typeof datos !== 'object' || !('v' in datos)) throw new Error(t('Ese archivo no es un respaldo de FORJA'));
+  if (!datos || typeof datos !== 'object' || !('v' in datos)) throw new Error(t('Ese archivo no es una copia de FORJA'));
   reemplazarEstado(datos);
 }
 

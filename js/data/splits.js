@@ -34,12 +34,12 @@ export const PATRONES = {
   },
   traccionVertical: {
     nombre: 'Tracción vertical', tipo: 'hipertrofia', series: 4, repMin: 12, repMax: 15,
-    pref: ['cable desplegable', 'levantarse', 'dominadas', 'dominadas asistidas', 'palanca de agarre inverso fila vertical'],
+    pref: ['cable desplegable', 'remo en cuclillas con peso corporal (con toalla)', 'levantarse', 'dominadas', 'dominadas asistidas', 'palanca de agarre inverso fila vertical'],
     target: 'lats',
   },
   traccionHorizontal: {
     nombre: 'Remo', tipo: 'hipertrofia', series: 4, repMin: 12, repMax: 15,
-    pref: ['barra inclinada sobre remo', 'mancuerna inclinada sobre la fila', 'fila baja sentada con cable', 'palanca de agarre estrecho fila sentada', 'fila invertida', 'fila invertida en banco', 'remo de pie con peso corporal (con toalla)'],
+    pref: ['barra inclinada sobre remo', 'mancuerna inclinada sobre la fila', 'fila baja sentada con cable', 'palanca de agarre estrecho fila sentada', 'remo de pie con peso corporal (con toalla)', 'fila invertida', 'fila invertida en banco'],
     target: 'upper back',
   },
   sentadilla: {
@@ -49,7 +49,7 @@ export const PATRONES = {
   },
   bisagra: {
     nombre: 'Bisagra de cadera', tipo: 'fuerza', series: 3, repMin: 12, repMax: 15,
-    pref: ['peso muerto rumano con barra', 'peso muerto rumano con mancuernas', 'peso muerto con barra', 'peso muerto con pierna recta y barra', 'elevación de glúteos', 'extensión de cadera en banco', 'marcha del puente de glúteos'],
+    pref: ['peso muerto rumano con barra', 'peso muerto rumano con mancuernas', 'peso muerto con barra', 'peso muerto con pierna recta y barra', 'puente bajo de glúteos en el suelo.', 'elevación de glúteos', 'extensión de cadera en banco', 'marcha del puente de glúteos'],
     target: 'glutes',
   },
   zancada: {
@@ -59,7 +59,7 @@ export const PATRONES = {
   },
   extensionRodilla: {
     nombre: 'Extensión de rodilla', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
-    pref: ['extensión de pierna de palanca', 'extensión de pierna con banda de resistencia', 'sentadilla mariquita'],
+    pref: ['extensión de pierna de palanca', 'extensión de pierna con banda de resistencia', 'sentadillas divididas', 'sentadilla mariquita'],
     target: 'cuádriceps',
   },
   curlFemoral: {
@@ -74,7 +74,7 @@ export const PATRONES = {
   },
   lateral: {
     nombre: 'Elevación lateral', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
-    pref: ['elevación lateral con mancuernas', 'elevación lateral del cable', 'elevación lateral de la palanca'],
+    pref: ['elevación lateral con mancuernas', 'elevación lateral del cable', 'elevación lateral de la palanca', 'flexión de hombros'],
     target: 'delts',
   },
   deltoidePosterior: {
@@ -84,7 +84,7 @@ export const PATRONES = {
   },
   biceps: {
     nombre: 'Bíceps', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
-    pref: ['curl con barra', 'curl de bíceps con mancuernas', 'curl con barra ez', 'enrollamiento del cable', 'dominadas de bíceps'],
+    pref: ['curl con barra', 'curl de bíceps con mancuernas', 'curl con barra ez', 'enrollamiento del cable', 'curl de concentración de piernas con bíceps', 'dominadas de bíceps'],
     target: 'biceps',
   },
   triceps: {
@@ -99,7 +99,7 @@ export const PATRONES = {
   },
   core: {
     nombre: 'Core', tipo: 'accesorio', series: 3, repMin: 12, repMax: 15,
-    pref: ['crujido de cable de rodillas', 'elevación de piernas colgando', 'piso crujiente', 'tabla frontal ponderada', 'plancha completa', 'insecto muerto'],
+    pref: ['crujido de cable de rodillas', 'piso crujiente', 'insecto muerto', 'elevación de piernas colgando', 'tabla frontal ponderada'],
     target: 'abs',
   },
 };

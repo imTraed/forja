@@ -2,7 +2,7 @@
 
 **English** · [Español](README.es.md)
 
-**Live:** [forja-peach.vercel.app](https://forja-peach.vercel.app) · mirror at [imtraed.github.io/forja](https://imtraed.github.io/forja/)
+**Live:** [itraed.com/forja](https://itraed.com/forja/)
 
 A personal gym coach that runs in your browser: routines, weight progression, timed rest and meals with exact amounts. Free and open source, with no accounts, no server and no ads. It works in English and Spanish and keeps working offline.
 
@@ -19,7 +19,7 @@ The idea: stop asking a generic AI what weight to use. You log your sets and the
 
 FORJA is a web app (PWA): you install it from the browser, with no app store. Once installed it opens full screen, works without internet and your progress is safer, because the phone treats it as an app and doesn't clear its data.
 
-Open **[forja-peach.vercel.app](https://forja-peach.vercel.app)** on your phone, then:
+Open **[itraed.com/forja](https://itraed.com/forja/)** on your phone, then:
 
 **Android (Chrome, Edge, Samsung Internet)**
 
@@ -65,7 +65,7 @@ The estimated 1RM uses Epley, counting RIR as reps left: `weight × (1 + (reps +
 
 **Volume.** Each set counts fully for the target muscle and half for its two main secondary muscles, compared against a weekly range per group. That way a squat also counts for quads, not just glutes.
 
-**Lite and Pro.** Both have the same features. In **Lite** you just follow the exercises and tick off sets; once a week it asks you for four weights. In **Pro** you log every set with its weight and effort. You can switch any time from the Today screen.
+**Two ways to train.** With **Just follow the exercises** you tick off sets and that's it. With **Log my weights** you log every set and the app tells you when to go up. You can switch any time from the Today screen.
 
 **Food.** Energy expenditure from Mifflin-St Jeor × activity factor, adjusted for your goal. Protein 2 g/kg (2.2 when cutting), fat 0.8 g/kg, the rest carbs. The plan splits those macros across your meals with exact grams. With several weeks of body weight data, it adjusts calories on its own if the trend isn't going where it should.
 
@@ -114,7 +114,7 @@ js/store.js           state, saving and history queries
 js/lib/               ui · idioma (ES/EN) · respaldo (IndexedDB) · instalar · escaner · modo
 js/engine/            progression · coach · nutrition · timer · generator · chequeo
 js/views/             one view per tab
-js/data/              exercise catalog, English names, translations (en.js), foods, splits
+js/data/              exercise catalog, clear names (nombres.js), translations (en.js), foods, splits
 vendor/               ZXing, only for phones without a native reader
 tools/build-dataset.mjs   rebuilds the catalog from the original repo
 sw.js                 offline cache

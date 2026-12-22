@@ -6,7 +6,7 @@ import {
   marcarComida, comidasHechas, ingeridoHoy, revisarAjuste, aplicarAjuste, macrosDe,
   diarioDe, anotarEnDiario, borrarDelDiario, macrosDelDiario,
   guardarProducto, productoGuardado, misProductos,
-  FACTOR_ACTIVIDAD, OBJETIVOS,
+  OBJETIVOS,
 } from '../engine/nutrition.js';
 import { buscarCodigo, codigoValido, macrosDe as macrosProducto } from '../data/off.js';
 import { escanear, contextoSeguro, controlValido } from '../lib/escaner.js';
@@ -28,31 +28,33 @@ function pintar() {
 
   ctx.view.innerHTML = `
     <h2 class="page-title">${t('Comida')}</h2>
-    <p class="page-sub">${(OBJETIVOS[S.perfil.objetivo] ?? OBJETIVOS.mantener).nombre} · ${t('{n} kcal al día', { n: obj.kcal })}${obj.ajusteManual ? ` (${t('{n} ajustadas', { n: (obj.ajusteManual > 0 ? '+' : '') + obj.ajusteManual })})` : ''}</p>
+    <p class="page-sub">${t('Para tu objetivo, come unas {n} calorías al día.', { n: obj.kcal })}</p>
 
     ${tarjetaMacros(obj, comido)}
     ${tarjetaDiario()}
 
     ${plan ? planDelDia(plan, hecho) : `
       <div class="card accent">
-        <h3>${t('Sin plan de comidas')}</h3>
-        <p class="muted small">${t('Te monto las comidas del día con cantidades concretas para cuadrar esos macros. Puedes cambiar cualquier alimento después.')}</p>
+        <h3>${t('¿No sabes qué comer?')}</h3>
+        <p class="muted small">${t('Te propongo las comidas del día con sus cantidades. Puedes cambiar lo que no te guste.')}</p>
         <button class="btn primary block" data-act="generar">${t('Crear mi plan')}</button>
       </div>`}
 
-    <div class="card">
-      <div class="card-head"><h3>${t('Cómo salen estos números')}</h3></div>
+    <details class="mas">
+      <summary>${t('De dónde salen estos números')}</summary>
+      <div class="card">
       <div class="stack" style="gap:6px">
-        <div class="row small" style="justify-content:space-between"><span class="muted">${t('Metabolismo basal')}</span><span class="mono">${obj.basal} kcal</span></div>
-        <div class="row small" style="justify-content:space-between"><span class="muted">${t('Gasto con actividad')} ${esc(FACTOR_ACTIVIDAD[S.perfil.actividad].nombre.toLowerCase())}</span><span class="mono">${obj.gasto} kcal</span></div>
+        <div class="row small" style="justify-content:space-between"><span class="muted">${t('Lo que gastas en reposo')}</span><span class="mono">${obj.basal} kcal</span></div>
+        <div class="row small" style="justify-content:space-between"><span class="muted">${t('Lo que gastas en un día')}</span><span class="mono">${obj.gasto} kcal</span></div>
         <div class="row small" style="justify-content:space-between"><span class="muted">${t('Objetivo')} ${esc((OBJETIVOS[S.perfil.objetivo] ?? OBJETIVOS.mantener).nombre.toLowerCase())}</span><span class="mono">${obj.objetivo.ajuste > 0 ? '+' : ''}${Math.round(obj.objetivo.ajuste * 100)} %</span></div>
         <div class="row small" style="justify-content:space-between"><span class="muted">${t('Peso usado')}</span><span class="mono">${num(obj.peso)} kg</span></div>
       </div>
-      <button class="btn ghost block mt" data-act="revisar">${t('Revisar mis calorías')}</button>
+      <button class="btn ghost block mt" data-act="revisar">${t('¿Debo comer más o menos?')}</button>
     </div>
+    </details>
 
-    ${plan ? `<button class="btn quiet block" data-act="compra">${t('Lista de la compra semanal')}</button>` : ''}
-    <button class="btn quiet block mt" data-act="regenerar" ${plan ? '' : 'hidden'}>${t('Rehacer el plan')}</button>`;
+    ${plan ? `<button class="btn quiet block" data-act="compra">${t('Lista de la compra')}</button>` : ''}
+    <button class="btn quiet block mt" data-act="regenerar" ${plan ? '' : 'hidden'}>${t('Hacer otro plan')}</button>`;
 
   acts(ctx.view, {
     generar: () => elegirComidas(),
@@ -115,7 +117,7 @@ function planDelDia(plan, hecho) {
             <div class="row" style="justify-content:space-between;align-items:center">
               <div>
                 <b class="small">${esc(nombreComida(c))}</b>
-                <div class="tiny faint">${esc(c.hora)} · ${Math.round(c.macros.kcal)} kcal · ${Math.round(c.macros.p)} g prot.</div>
+                <div class="tiny faint">${esc(c.hora)} · ${Math.round(c.macros.kcal)} kcal · ${t('{n} g de proteína', { n: Math.round(c.macros.p) })}</div>
               </div>
               <button class="icon-btn" data-act="marcar" data-id="${c.id}"
                       style="${hecho[c.id] ? 'border-color:var(--ok);color:var(--ok)' : ''}">
@@ -132,8 +134,8 @@ function planDelDia(plan, hecho) {
   }).join('')}
             </div>
             <div class="row wrap" style="gap:6px;margin-top:10px">
-              <button class="btn sm quiet" data-act="cambiarAlimento" data-comida="${c.id}" data-rol="proteina">${t('Cambiar proteína')}</button>
-              <button class="btn sm quiet" data-act="cambiarAlimento" data-comida="${c.id}" data-rol="carbo">${t('Cambiar carbo')}</button>
+              <button class="btn sm quiet" data-act="cambiarAlimento" data-comida="${c.id}" data-rol="proteina">${t('Cambiar carne, huevo…')}</button>
+              <button class="btn sm quiet" data-act="cambiarAlimento" data-comida="${c.id}" data-rol="carbo">${t('Cambiar arroz, pasta…')}</button>
             </div>
           </div>`).join('')}
       </div>
@@ -181,13 +183,13 @@ function tarjetaDiario() {
             <div class="row small" style="justify-content:space-between;align-items:center;gap:10px">
               <div style="min-width:0;flex:1">
                 <b class="truncate" style="display:block">${esc(e.nombre)}</b>
-                <small class="faint">${e.gramos} g${e.marca ? ` · ${esc(e.marca)}` : ''} · ${Math.round(e.macros.kcal)} kcal · ${Math.round(e.macros.p)} g prot.</small>
+                <small class="faint">${e.gramos} g${e.marca ? ` · ${esc(e.marca)}` : ''} · ${Math.round(e.macros.kcal)} kcal · ${t('{n} g de proteína', { n: Math.round(e.macros.p) })}</small>
               </div>
               <button class="icon-btn" data-act="borrarEntrada" data-id="${e.id}" style="flex:none;width:34px;height:34px">×</button>
             </div>`).join('')}
         </div>`
     : `<p class="tiny faint" style="margin:12px 0 0">
-         ${t('Apunta el código de barras de lo que comas y te saco las calorías solo. Lo que no esté en la base lo creas una vez y queda guardado.')}
+         ${t('Enfoca el código de barras con la cámara y te digo las calorías.')}
        </p>`}
     </div>`;
 }
@@ -263,7 +265,7 @@ function hojaCodigoManual(explicacion) {
   });
   hoja.el.querySelector('#cod-ok').onclick = () => {
     const v = hoja.el.querySelector('#cod').value.replace(/\D/g, '');
-    if (!codigoValido(v)) return toast(t('Ese código no tiene pinta de EAN o UPC'), 'bad');
+    if (!codigoValido(v)) return toast(t('Ese código no parece correcto'), 'bad');
     if (!controlValido(v)) return toast(t('Algún número está mal: revisa el código'), 'bad');
     hoja.close();
     resolverCodigo(v);
@@ -281,7 +283,7 @@ async function resolverCodigo(codigo) {
 
   const hoja = sheet({
     title: t('Buscando…'),
-    body: `<p class="muted small center" style="padding:20px 0">${t('Consultando Open Food Facts para el código')} <b class="mono">${esc(codigo)}</b>.</p>`,
+    body: `<p class="muted small center" style="padding:20px 0">${t('Buscando el código')} <b class="mono">${esc(codigo)}</b>.</p>`,
   });
 
   const { estado, producto } = await buscarCodigo(codigo);
@@ -290,8 +292,8 @@ async function resolverCodigo(codigo) {
   if (estado === 'ok') return hojaCantidad(producto, true);
 
   const motivo = {
-    'no-encontrado': t('Ese producto no está en la base. Es normal con marcas de aquí: créalo una vez y ya se queda guardado para siempre.'),
-    'sin-datos': t('El producto está en la base pero sin la información nutricional. Métela tú una vez y listo.'),
+    'no-encontrado': t('No conozco este producto. Añádelo una vez y ya lo tendrás siempre.'),
+    'sin-datos': t('Conozco el producto, pero no sus calorías. Cópialas del envase una vez.'),
     'sin-red': t('No he podido conectarme. Puedes meter los datos a mano ahora y seguir.'),
   }[estado];
 
@@ -308,7 +310,7 @@ function hojaCantidad(producto, esNuevo = false) {
         ${producto.imagen ? `<img src="${esc(producto.imagen)}" alt="" style="width:56px;height:56px;object-fit:contain;background:#fff;border-radius:var(--r-sm);flex:none">` : ''}
         <div style="min-width:0">
           ${producto.marca ? `<div class="tiny faint">${esc(producto.marca)}</div>` : ''}
-          <div class="tiny faint">${producto.kcal} kcal · ${num(producto.p)} P / ${num(producto.c)} C / ${num(producto.g)} G por 100 g</div>
+          <div class="tiny faint">${producto.kcal} kcal · ${t('{n} g de proteína', { n: num(producto.p) })} ${t('por 100 g')}</div>
         </div>
       </div>
 
@@ -324,7 +326,7 @@ function hojaCantidad(producto, esNuevo = false) {
 
       <div id="previo" class="stat-grid" style="margin-bottom:14px"></div>
       <button class="btn primary block lg" id="anadir">${t('Añadir a lo que he comido')}</button>
-      ${esNuevo ? `<p class="tiny faint center mt">${t('Se guarda en tus productos: el próximo escaneo será instantáneo y sin conexión.')}</p>` : ''}`,
+      ${esNuevo ? `<p class="tiny faint center mt">${t('Queda guardado en Mis productos.')}</p>` : ''}`,
   });
 
   const campo = hoja.el.querySelector('#gramos');
@@ -426,7 +428,7 @@ function abrirDespensa() {
       <button class="list-item" data-codigo="${esc(p.codigo || p.nombre)}" style="margin:0">
         <div class="body">
           <b class="truncate" style="display:block">${esc(p.nombre)}</b>
-          <small>${p.kcal} kcal · ${num(p.p)} P / ${num(p.c)} C / ${num(p.g)} G por 100 g</small>
+          <small>${p.kcal} kcal · ${t('{n} g de proteína', { n: num(p.p) })} ${t('por 100 g')}</small>
         </div>
       </button>`).join('') : `<p class="faint small center">${t('Nada con ese nombre.')}</p>`;
   };
@@ -448,7 +450,7 @@ function elegirComidas() {
   const hoja = sheet({
     title: t('¿Cuántas comidas haces al día?'),
     body: `
-      <p class="muted small">${t('Da igual el número mientras cuadren los macros del día. Elige el que encaje con tus horarios.')}</p>
+      <p class="muted small">${t('Elige lo que te venga mejor.')}</p>
       <div class="chips" style="margin:14px 0">
         ${[2, 3, 4, 5].map((n) => `<button class="chip ${n === actual ? 'on' : ''}" data-n="${n}">${t('{n} comidas', { n })}</button>`).join('')}
       </div>`,
@@ -473,13 +475,13 @@ function cambiarAlimento(comidaId, rol) {
   const hoja = sheet({
     title: `${nombreComida(comida)}: ${rol === 'proteina' ? t('proteína') : t('carbohidrato')}`,
     body: `
-      <p class="muted small">${t('Al cambiarlo recalculo las cantidades para que los macros sigan cuadrando.')}</p>
+      <p class="muted small">${t('Las cantidades se ajustan solas.')}</p>
       <div class="stack" style="gap:8px;margin-top:12px">
         ${opciones.map((a) => `
           <button class="list-item" data-id="${a.id}" style="${comida.elegidos[rol] === a.id ? 'border-color:var(--accent)' : ''}">
             <div class="body">
               <b>${esc(t(a.nombre))}</b>
-              <small>${a.kcal} kcal · ${num(a.p)} P / ${num(a.c)} C / ${num(a.g)} G ${t('por 100 g')}</small>
+              <small>${a.kcal} kcal · ${t('{n} g de proteína', { n: num(a.p) })} ${t('por 100 g')}</small>
             </div>
           </button>`).join('')}
       </div>`,
@@ -501,12 +503,12 @@ function revisarCalorias() {
   const puedeAjustar = r.estado === 'subir' || r.estado === 'bajar';
 
   const hoja = sheet({
-    title: t('Revisión de calorías'),
+    title: t('¿Debo comer más o menos?'),
     body: `
       <p class="small">${esc(r.texto)}</p>
       ${puedeAjustar ? `
-        <button class="btn primary block mt" data-aplicar>Aplicar ${r.delta > 0 ? '+' : ''}${r.delta} kcal</button>` : ''}
-      <p class="tiny faint mt">${t('Reviso la tendencia de tu peso, no el número de un día. Por eso hace falta pesarse varias veces por semana.')}</p>`,
+        <button class="btn primary block mt" data-aplicar>${t('Aplicar {n} calorías al día', { n: (r.delta > 0 ? '+' : '') + r.delta })}</button>` : ''}
+      <p class="tiny faint mt">${t('Lo calculo con lo que pesas a lo largo de las semanas. Pésate varios días.')}</p>`,
   });
   hoja.el.addEventListener('click', (e) => {
     if (!e.target.closest('[data-aplicar]')) return;
@@ -533,7 +535,7 @@ function listaCompra() {
   sheet({
     title: t('Compra para 7 días'),
     body: `
-      <p class="muted small">${t('Cantidades del plan multiplicadas por siete. Redondea al alza en la tienda.')}</p>
+      <p class="muted small">${t('Lo que necesitas para una semana.')}</p>
       <div class="stack" style="gap:7px;margin-top:12px">
         ${filas.map((f) => `
           <div class="row small" style="justify-content:space-between">

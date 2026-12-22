@@ -25,43 +25,45 @@ function listado() {
   const activa = S.rutinaActiva;
   ctx.view.innerHTML = `
     <h2 class="page-title">${t('Rutinas')}</h2>
-    <p class="page-sub">${t('La rutina activa es la que manda en la pestaña de entreno.')}</p>
+    <p class="page-sub">${t('La marcada como «En uso» es la que sale en Hoy.')}</p>
 
     <div class="stack">
       ${S.rutinas.length ? S.rutinas.map((r) => `
         <div class="card ${r.id === activa ? 'accent' : ''}" style="margin:0">
           <div class="card-head">
             <h3>${esc(t(r.nombre))}</h3>
-            ${r.id === activa ? `<span class="tag accent">${t('Activa')}</span>` : ''}
+            ${r.id === activa ? `<span class="tag accent">${t('En uso')}</span>` : ''}
           </div>
           <p class="muted tiny">${tn(r.dias.length, '{n} día', '{n} días')} · ${tn(r.dias.reduce((acc, d) => acc + d.ejercicios.length, 0), '{n} ejercicio', '{n} ejercicios')}</p>
           <div class="row wrap" style="gap:8px">
             <button class="btn sm ghost" data-act="abrir" data-id="${r.id}">${t('Editar')}</button>
-            ${r.id !== activa ? `<button class="btn sm quiet" data-act="activar" data-id="${r.id}">${t('Activar')}</button>` : ''}
+            ${r.id !== activa ? `<button class="btn sm quiet" data-act="activar" data-id="${r.id}">${t('Usar esta')}</button>` : ''}
             <button class="btn sm danger" data-act="borrar" data-id="${r.id}">${t('Borrar')}</button>
           </div>
         </div>`).join('') : `
         <div class="empty">
           <h3>${t('Todavía no hay rutinas')}</h3>
-          <p class="small">${t('Genera una en dos toques o móntala tú desde cero.')}</p>
+          <p class="small">${t('Te hago una en un momento.')}</p>
         </div>`}
     </div>
 
     <div class="stack mt-lg">
-      <button class="btn primary block lg" data-act="generar">${t('Generarme una rutina')}</button>
-      <button class="btn ghost block" data-act="vacia">${t('Crear una a mano')}</button>
+      <button class="btn primary block lg" data-act="generar">${t('Hazme una rutina')}</button>
+      <button class="btn ghost block" data-act="copiar">${t('Copiar la que ya hago')}</button>
+      <button class="btn quiet block" data-act="vacia">${t('Hacerla yo')}</button>
     </div>`;
 
   acts(ctx.view, {
     abrir: (n) => ctx.ir(`/rutinas/r/${n.dataset.id}`),
-    activar: (n) => { S.rutinaActiva = n.dataset.id; guardar(); listado(); toast(t('Rutina activa cambiada'), 'ok'); },
+    activar: (n) => { S.rutinaActiva = n.dataset.id; guardar(); listado(); toast(t('Rutina cambiada'), 'ok'); },
     borrar: async (n) => {
       const r = S.rutinas.find((x) => x.id === n.dataset.id);
-      if (!await confirmar(t('Borrar rutina'), t('Se borra «{x}». Las sesiones ya guardadas se conservan.', { x: t(r.nombre) }), t('Borrar'))) return;
+      if (!await confirmar(t('Borrar rutina'), t('Se borra «{x}». Tus entrenos hechos no se pierden.', { x: t(r.nombre) }), t('Borrar'))) return;
       borrarRutina(n.dataset.id);
       listado();
     },
     generar: () => hojaGenerar(),
+    copiar: () => ctx.ir('/wizard'),
     vacia: () => {
       const r = rutinaVacia();
       guardarRutina(r);
@@ -86,14 +88,14 @@ function hojaGenerar() {
       <p class="muted small mb0">${esc(t(PLANTILLAS[dias].descripcion))}</p>
     </div>
     <div class="field">
-      <label>${t('Material')}</label>
+      <label>${t('Con qué entrenas')}</label>
       <div class="chips">
         ${CATEGORIAS_EQUIPO.map((c) => `<button class="chip ${cats.includes(c.id) ? 'on' : ''}" data-cat="${c.id}">${esc(t(c.nombre))}</button>`).join('')}
       </div>
     </div>
-    <button class="btn primary block lg" data-crear>${t('Generar')}</button>`;
+    <button class="btn primary block lg" data-crear>${t('Crear')}</button>`;
 
-  const hoja = sheet({ title: t('Generar rutina'), body: cuerpo() });
+  const hoja = sheet({ title: t('Hazme una rutina'), body: cuerpo() });
   const repintar = () => { hoja.body.innerHTML = cuerpo(); };
 
   hoja.el.addEventListener('click', (e) => {
@@ -113,7 +115,7 @@ function hojaGenerar() {
       guardar();
       hoja.close();
       ctx.ir(`/rutinas/r/${r.id}`);
-      toast(t('Rutina generada'), 'ok');
+      toast(t('Rutina lista'), 'ok');
     }
   });
 }
@@ -148,7 +150,7 @@ function editorRutina(rid) {
     <button class="btn ghost block mt" data-act="anadirDia">${t('Añadir día')}</button>
     <div class="divider"></div>
     <button class="btn quiet block" data-act="activar" ${S.rutinaActiva === r.id ? 'disabled' : ''}>
-      ${S.rutinaActiva === r.id ? t('Es tu rutina activa') : t('Usar esta rutina')}
+      ${S.rutinaActiva === r.id ? t('Es la que estás usando') : t('Usar esta rutina')}
     </button>`;
 
   const guardarNombre = () => {
@@ -171,7 +173,7 @@ function editorRutina(rid) {
       guardar();
       editorRutina(rid);
     },
-    activar: () => { S.rutinaActiva = r.id; guardar(); toast(t('Rutina activada'), 'ok'); editorRutina(rid); },
+    activar: () => { S.rutinaActiva = r.id; guardar(); toast(t('Rutina cambiada'), 'ok'); editorRutina(rid); },
   });
 }
 
@@ -197,7 +199,7 @@ function editorDia(rid, did) {
           <div class="row" style="gap:11px;align-items:flex-start">
             <img class="thumb" src="${gifDe(ex)}" alt="" loading="lazy" onerror="this.className='thumb ph'">
             <div class="body" style="min-width:0;flex:1">
-              <b class="truncate" style="display:block;text-transform:capitalize">${esc(nombreDe(e))}</b>
+              <b class="truncate" style="display:block">${esc(nombreDe(e))}</b>
               <small class="faint">${esc(tTarget(e.target))} · ${esc(tEquipo(e.equipment))}</small>
             </div>
             <div class="row" style="gap:4px;flex:none">
@@ -287,7 +289,7 @@ export function buscadorEjercicios(alElegir) {
     <button class="list-item" data-id="${o.id}">
       <img class="thumb" src="${gifDe(o)}" alt="" loading="lazy" onerror="this.className='thumb ph'">
       <div class="body">
-        <b class="truncate" style="display:block;text-transform:capitalize">${esc(o.name)}</b>
+        <b class="truncate" style="display:block">${esc(o.name)}</b>
         <small>${esc(tTarget(o.target))} · ${esc(tEquipo(o.equipment))}</small>
       </div>
     </button>`;

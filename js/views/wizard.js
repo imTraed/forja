@@ -1,7 +1,7 @@
 /* Asistente para calcar la rutina actual del usuario día a día. */
 import { S, guardarRutina, guardar } from '../store.js';
 import { acts, toast } from '../lib/ui.js';
-import { generarRutinaCustom, generarRutina } from '../engine/generator.js';
+import { generarRutinaCustom } from '../engine/generator.js';
 import { cargar as cargarCatalogo } from '../data/catalog.js';
 import { t, tn, locale } from '../lib/idioma.js';
 
@@ -14,38 +14,19 @@ const MUSCULOS = [
   { id: 'pierna', nombre: t('Pierna') },
   { id: 'hombro', nombre: t('Hombro') },
   { id: 'brazos', nombre: t('Brazos') },
-  { id: 'core', nombre: t('Core / Abs') },
+  { id: 'core', nombre: t('Abdomen') },
 ];
 
 let seleccion = [[], [], [], [], [], [], []]; // Lunes a Domingo
-let paso = 0; // 0 = verificando, 1 = wizard, 2 = novato
 
 export async function render(c) {
   ctx = c;
   const p = S.perfil;
 
-  if (paso === 0) {
-    if (p.experiencia === 'novato') {
-      paso = 2; // Mostrar pantalla de novato
-    } else {
-      paso = 1; // Mostrar wizard
-    }
-  }
-
-  if (paso === 2) {
-    ctx.view.innerHTML = `
-      <div class="card accent glow mt-lg">
-        <div class="eyebrow">${t('Tu primera rutina')}</div>
-        <h2 class="page-title" style="margin-bottom:12px">${t('Lista para empezar')}</h2>
-        <p class="muted">${t('Como nos dijiste que eres novato, he preparado la rutina ideal para ti. Está adaptada a los {n} días que tienes disponibles.', { n: p.dias })}</p>
-        <button class="btn primary block lg mt-lg" data-act="generarNovato">${t('Empezar a entrenar')}</button>
-      </div>
-    `;
-  } else if (paso === 1) {
     ctx.view.innerHTML = `
       <div class="eyebrow mt">${t('Tu rutina actual')}</div>
-      <h2 class="page-title" style="margin-bottom:8px">${t('Calquemos tu semana')}</h2>
-      <p class="page-sub">${t('Selecciona qué músculos entrenas cada día. Deja en blanco los días de descanso.')}</p>
+      <h2 class="page-title" style="margin-bottom:8px">${t('¿Qué entrenas cada día?')}</h2>
+      <p class="page-sub">${t('Toca los músculos de cada día. Los que dejes vacíos son de descanso.')}</p>
 
       <div class="stack mt-lg" style="gap:16px; margin-bottom: 24px">
         ${DIAS.map((d, i) => `
@@ -65,7 +46,6 @@ export async function render(c) {
       <button class="btn primary block lg" data-act="generarWizard">${t('Crear mi rutina')}</button>
       <div style="height:32px"></div>
     `;
-  }
 
   acts(ctx.view, {
     toggle: (n) => {
@@ -76,25 +56,9 @@ export async function render(c) {
       else seleccion[dia].push(musculo);
       render(ctx);
     },
-    generarNovato: async (n) => {
-      n.disabled = true;
-      n.textContent = t('Creando...');
-      try {
-        await cargarCatalogo();
-        const rutina = generarRutina({ dias: p.dias, categorias: p.categorias });
-        guardarRutina(rutina);
-        S.rutinaActiva = rutina.id;
-        guardar();
-        ctx.ir('/hoy', true);
-        location.reload();
-      } catch (e) {
-        n.disabled = false;
-        toast(e.message, 'bad');
-      }
-    },
     generarWizard: async (n) => {
       const diasActivos = seleccion.filter(s => s.length > 0).length;
-      if (diasActivos === 0) return toast(t('Selecciona al menos un día de entreno'), 'bad');
+      if (diasActivos === 0) return toast(t('Elige al menos un día'), 'bad');
 
       n.disabled = true;
       n.textContent = t('Creando...');
@@ -115,6 +79,5 @@ export async function render(c) {
 }
 
 export function salir() {
-  paso = 0;
   seleccion = [[], [], [], [], [], [], []];
 }

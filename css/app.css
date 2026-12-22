@@ -179,14 +179,9 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square;
   background: var(--well);
   border-top: 1px solid var(--line);
 }
-/**
- * En Lite la barra baja a tres: Hoy, Entrenar y Yo. Rutinas y Comida no
- * desaparecen de la app — siguen en el menú del botón +, que es donde se
- * eligen las cosas puntuales.
- */
-.tabbar.lite { grid-template-columns: repeat(3, 1fr); }
-.tabbar.lite [data-tab='rutinas'],
-.tabbar.lite [data-tab='comida'] { display: none; }
+/* En el modo fácil no hay pestaña de Rutinas: se entra desde Entrenar. */
+.tabbar.lite { grid-template-columns: repeat(4, 1fr); }
+.tabbar.lite [data-tab='rutinas'] { display: none; }
 
 .tabbar a {
   position: relative;
@@ -623,7 +618,7 @@ img[src*=".gif"] {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 230px;
+  height: 180px;
   background: var(--well);
   border-bottom: 1px solid var(--line);
   cursor: zoom-in;
@@ -866,7 +861,7 @@ img[src*=".gif"] {
   justify-content: center;
   background: var(--bg);
 }
-.boot.gone { animation: fadeout 0.3s forwards; }
+.boot.gone { animation: fadeout 0.15s forwards; }
 @keyframes fadeout { to { opacity: 0; visibility: hidden; } }
 .boot-glow {
   position: absolute;
@@ -910,7 +905,28 @@ img[src*=".gif"] {
 }
 .boot-mark span { display: none; }
 
+/* ---------- Opciones recogidas ---------- */
+.mas { margin: 4px 0 12px; }
+.mas > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.mas > summary::-webkit-details-marker { display: none; }
+.mas > summary::after { content: '+'; font-size: 1.4rem; color: var(--accent); }
+.mas[open] > summary { margin-bottom: 12px; }
+.mas[open] > summary::after { content: '−'; }
+
 /* ---------- Utilidades ---------- */
+.may::first-letter { text-transform: uppercase; }
 [hidden] { display: none !important; }
 .mt { margin-top: 14px; }
 .mt-lg { margin-top: 26px; }

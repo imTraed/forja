@@ -1,56 +1,52 @@
 /* Pantalla de inicio: qué toca hoy, qué dice el entrenador y los pendientes. */
 import {
-  S, rutinaActiva, siguienteDia, semanaPrograma, enCalibracion, enDeload,
-  historial, SEMANAS_CALIBRACION,
+  S, guardar, guardarRutina, rutinaActiva, siguienteDia, enDeload, historial,
   chequeoPendiente, ultimoChequeo, modoApp,
 } from '../store.js';
-import { acts, esc, num, hoyISO, diasEntre } from '../lib/ui.js';
+import { acts, esc, kg, toast, hoyISO, diasEntre } from '../lib/ui.js';
 import { consejosDelDia, informeCalibracionDisponible, generarInformeCalibracion } from '../engine/coach.js';
 import { sugerencia } from '../engine/progression.js';
+import { generarRutina } from '../engine/generator.js';
 import { cargar as cargarCatalogo } from '../data/catalog.js';
 import { abrirSelectorModo } from '../lib/modo.js';
 import { t, tn, locale } from '../lib/idioma.js';
 import { ofrecerInstalar, instalar } from '../lib/instalar.js';
 import { nombreDe } from '../data/catalog.js';
 
-let timerConsejo = null;
-
 export async function render(ctx) {
   const rutina = rutinaActiva();
   const dia = siguienteDia(rutina);
-  const sem = semanaPrograma();
-  const consejos = consejosDelDia();
+  const consejo = consejosDelDia()[0];
   const activa = S.sesionActiva;
+  // Lo primero que se ve es lo que hay que hacer. Lo demás, debajo.
   ctx.view.innerHTML = `
-    <style>
-      #carrusel-scroll::-webkit-scrollbar { display: none; }
-    </style>
-    ${cabecera(sem)}
+    ${cabecera()}
+    ${activa ? tarjetaEnCurso(activa) : tarjetaSesion(rutina, dia)}
     ${informeCalibracionDisponible() ? bannerInforme() : ''}
     ${chequeoPendiente() ? bannerChequeo() : ''}
-    <div id="carrusel-consejos" style="margin-bottom: 16px;">
-      <div id="carrusel-scroll" style="display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -ms-overflow-style: none; gap: 16px; padding-bottom: 4px;">
-        ${consejos.map((c) => `
-          <div style="flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always;">
-            ${tarjetaConsejo(c)}
-          </div>
-        `).join('')}
-      </div>
-      ${consejos.length > 1 ? `
-        <div id="carrusel-dots" class="puntos">
-          ${consejos.map((c, i) => `<div class="dot ${i === 0 ? 'on' : ''}"></div>`).join('')}
-        </div>
-      ` : ''}
-    </div>
-    ${activa ? tarjetaEnCurso(activa) : tarjetaSesion(rutina, dia)}
-    ${tarjetaVersion()}
+    ${consejo ? tarjetaConsejo(consejo) : ''}
     ${tarjetaInstalar()}
+    ${filaModo()}
     <div style="height:24px"></div>`;
 
   acts(ctx.view, {
     entrenar: () => ctx.ir('/entreno/hoy'),
-    rutinas: () => ctx.ir('/rutinas'),
     wizard: () => ctx.ir('/wizard'),
+    crearRutina: async (n) => {
+      n.disabled = true;
+      try {
+        await cargarCatalogo();
+        const p = S.perfil;
+        const nueva = generarRutina({ dias: p.dias || 3, categorias: p.categorias || [] });
+        guardarRutina(nueva);
+        S.rutinaActiva = nueva.id;
+        guardar();
+        render(ctx);
+      } catch (e) {
+        n.disabled = false;
+        toast(e.message, 'bad');
+      }
+    },
     chequeo: () => ctx.ir('/chequeo'),
     cambiarVersion: () => abrirSelectorModo(),
     instalar: () => instalar(),
@@ -61,69 +57,32 @@ export async function render(ctx) {
   // El detalle de la sesión necesita el catálogo; se carga después
   // de pintar para que la pantalla aparezca al instante.
   pintarDetalleSesion(ctx, rutina, dia);
-
-  if (timerConsejo) clearInterval(timerConsejo);
-  if (consejos.length > 1) {
-    // Al esperar que se pinte la vista, enganchamos los listeners
-    setTimeout(() => {
-      const scrollEl = ctx.view.querySelector('#carrusel-scroll');
-      const dots = ctx.view.querySelectorAll('#carrusel-dots .dot');
-      if (!scrollEl) return;
-      
-      let idxActual = 0;
-      scrollEl.addEventListener('scroll', () => {
-        const newIdx = Math.round(scrollEl.scrollLeft / scrollEl.clientWidth);
-        if (newIdx !== idxActual) {
-          idxActual = newIdx;
-          dots.forEach((d, i) => d.classList.toggle('on', i === idxActual));
-        }
-      });
-
-      timerConsejo = setInterval(() => {
-        idxActual = (idxActual + 1) % consejos.length;
-        scrollEl.scrollTo({ left: scrollEl.clientWidth * idxActual, behavior: 'smooth' });
-      }, 15000);
-    }, 0);
-  }
 }
 
 /* ---------- Bloques ---------- */
 
-function cabecera(sem) {
+function cabecera() {
   const nombre = S.perfil?.nombre?.trim();
-  const etiqueta = enDeload() ? `<span class="tag warn">${t('Descarga')}</span>`
-    : enCalibracion() ? `<span class="tag accent">${t('Calibración {a}/{b}', { a: Math.max(1, sem), b: SEMANAS_CALIBRACION })}</span>`
-      : `<span class="tag">${t('Semana {n}', { n: sem })}</span>`;
   return `
-    <div class="row" style="align-items:flex-start;justify-content:space-between">
+    <div class="row" style="align-items:flex-start;justify-content:space-between;margin-bottom:16px">
       <div>
         <h2 class="page-title">${t('Hola')}${nombre ? `, ${esc(nombre)}` : ''}</h2>
-        <p class="page-sub mb0 mono" style="text-transform:uppercase;letter-spacing:.06em;font-size:.74rem;margin-top:4px">${new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+        <p class="muted small mb0 may">${new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       </div>
-      ${etiqueta}
-    </div>
-    <div style="height:16px"></div>`;
+      ${enDeload() ? `<span class="tag warn">${t('Semana suave')}</span>` : ''}
+    </div>`;
 }
 
-/**
- * El único sitio desde donde se cambia de versión. Va aquí y no en Ajustes
- * porque es una decisión de cómo usar la app, no una preferencia escondida.
- */
-function tarjetaVersion() {
-  const lite = modoApp() === 'lite';
+/** Desde aquí se cambia entre solo seguir los ejercicios o apuntar los pesos. */
+function filaModo() {
   return `
-    <div class="card">
-      <div class="card-head">
-        <h3>${t('Versión {v}', { v: lite ? 'Lite' : 'Pro' })}</h3>
-        <span class="tag accent">${lite ? 'LITE' : 'PRO'}</span>
+    <button class="list-item" data-act="cambiarVersion" style="margin-top:12px">
+      <div class="body">
+        <b>${modoApp() === 'lite' ? t('Solo sigo los ejercicios') : t('Apunto mis pesos')}</b>
+        <small>${t('Cómo entrenas')}</small>
       </div>
-      <p class="muted small">
-        ${lite
-    ? t('Te guío ejercicio a ejercicio y una vez por semana te pregunto cuatro pesos. Si quieres anotar cada serie, cámbiate a Pro.')
-    : t('Anotas cada serie con su peso y su esfuerzo. Si te resulta pesado, en Lite solo tienes que seguir los ejercicios.')}
-      </p>
-      <button class="btn ghost block" data-act="cambiarVersion">${t('Cambiar a {v}', { v: lite ? 'Pro' : 'Lite' })}</button>
-    </div>`;
+      <span class="tag">${t('Cambiar modo')}</span>
+    </button>`;
 }
 
 /** Instalada, la app abre a pantalla completa, va sin conexión y no pierde datos. */
@@ -144,12 +103,12 @@ function bannerChequeo() {
   const primero = !ultimoChequeo();
   return `
     <button class="card accent glow" data-act="chequeo" style="width:100%;text-align:left">
-      <div class="eyebrow">${t('Toca chequeo')}</div>
-      <h3>${primero ? t('Dime con cuánto peso vas') : t('Chequeo semanal')}</h3>
+      <div class="eyebrow">${t('Una vez por semana')}</div>
+      <h3>${primero ? t('¿Cuánto peso levantas?') : t('¿Vas a más?')}</h3>
       <p class="muted small mb0">
         ${primero
-    ? t('Cuatro números y ya puedo medir si progresas, sin que tengas que anotar serie a serie.')
-    : t('Ha pasado una semana. Cuatro números y te digo en qué has subido.')}
+    ? t('Apunta el peso de unos pocos ejercicios y verás si mejoras.')
+    : t('Apunta tus pesos de esta semana y te digo si has mejorado.')}
       </p>
     </button>`;
 }
@@ -157,17 +116,16 @@ function bannerChequeo() {
 function bannerInforme() {
   return `
     <button class="card accent glow" data-act="verInforme" style="width:100%;text-align:left">
-      <div class="eyebrow">${t('Ya tengo tus números')}</div>
-      <h3>${t('Informe de calibración listo')}</h3>
-      <p class="muted small mb0">${t('Terminaron las dos semanas de medición. Toca para ver de qué eres capaz y cómo voy a subirte a partir de ahora.')}</p>
+      <div class="eyebrow">${t('Dos semanas hechas')}</div>
+      <h3>${t('Tu resumen está listo')}</h3>
+      <p class="muted small mb0">${t('Ya conozco tu nivel. Desde ahora te iré diciendo cuándo subir de peso.')}</p>
     </button>`;
 }
 
 function tarjetaConsejo(c) {
-  const isInfo = c.tono === 'info';
   return `
-    <div class="card consejo ${isInfo ? 'info' : 'accent'}">
-      <div class="eyebrow">${t('El entrenador dice')} <span class="tag">${isInfo ? t('Info') : t('Consejo')}</span></div>
+    <div class="card consejo info">
+      <div class="eyebrow">${t('Consejo')}</div>
       <h3>${esc(c.titulo)}</h3>
       <p class="small mb0">${esc(c.texto)}</p>
     </div>`;
@@ -175,15 +133,12 @@ function tarjetaConsejo(c) {
 
 function tarjetaSesion(rutina, dia) {
   if (!rutina || !dia) {
-    const esNovato = S.perfil?.experiencia === 'novato';
     return `
       <div class="card accent glow">
-        <div class="eyebrow">${t('Primer paso')}</div>
-        <h3>${esNovato ? t('Tu rutina lista') : t('Configurar rutina')}</h3>
-        <p class="muted small">${esNovato
-    ? t('Como nos dijiste que eres nuevo, he preparado una rutina desde cero para ti.')
-    : t('Vamos a configurar la rutina que ya haces o, si eres nuevo, crear una para ti.')}</p>
-        <button class="btn primary block lg mt" data-act="wizard">${esNovato ? t('Empezar a entrenar') : t('Configurar entreno')}</button>
+        <h3>${t('Aún no tienes rutina')}</h3>
+        <p class="muted small">${t('Te hago una en un momento.')}</p>
+        <button class="btn primary block lg mt" data-act="crearRutina">${t('Hazme una rutina')}</button>
+        <button class="btn quiet block mt" data-act="wizard">${t('Ya tengo la mía')}</button>
       </div>`;
   }
   const ultima = S.sesiones.filter((s) => s.diaId === dia.id).at(-1);
@@ -196,17 +151,17 @@ function tarjetaSesion(rutina, dia) {
       </div>
       <h3 style="font-size:2.3rem;margin-top:6px">${esc(t(dia.nombre))}</h3>
       <p class="muted tiny" style="margin:6px 0 12px">
-        ${esc(t(rutina.nombre))} · ${desde != null ? tn(desde, 'última vez hace {n} día', 'última vez hace {n} días') : t('primera vez')}
+        ${desde === 0 ? t('ya lo has hecho hoy') : desde != null ? tn(desde, 'última vez hace {n} día', 'última vez hace {n} días') : t('primera vez')}
       </p>
       <div id="detalle-sesion" class="stack" style="gap:7px;margin-bottom:14px">
         ${dia.ejercicios.slice(0, 4).map((e) => `
           <div class="row small" style="justify-content:space-between">
-            <span class="truncate" style="text-transform:capitalize">${esc(nombreDe(e))}</span>
-            <span class="faint mono">${e.series}×${e.repMin}-${e.repMax}</span>
+            <span class="truncate">${esc(nombreDe(e))}</span>
+            <span class="faint" style="flex:none">${tn(e.series, '{n} serie', '{n} series')}</span>
           </div>`).join('')}
         ${dia.ejercicios.length > 4 ? `<span class="faint tiny">${t('y {n} más…', { n: dia.ejercicios.length - 4 })}</span>` : ''}
       </div>
-      <button class="btn primary block lg" data-act="entrenar">${t('Empezar entreno')}</button>
+      <button class="btn primary block lg" data-act="entrenar">${t('Empezar')}</button>
     </div>`;
 }
 
@@ -222,11 +177,11 @@ function tarjetaEnCurso(sesion) {
     : sesion.ejercicios.reduce((acc, e) => acc + e.series, 0);
   return `
     <div class="card accent glow">
-      <div class="eyebrow">${t('Sesión en curso')}</div>
+      <div class="eyebrow">${t('Entreno a medias')}</div>
       <h3>${esc(t(sesion.nombre))}</h3>
-      <p class="muted small">${t(esSimple ? '{a} de {b} ejercicios hechos.' : '{a} de {b} series hechas.', { a: hechas, b: total })}</p>
+      <p class="muted small">${t(esSimple ? '{a} de {b} ejercicios hechos' : '{a} de {b} series hechas', { a: hechas, b: total })}</p>
       <div class="bar" style="margin-bottom:14px"><i style="width:${total ? (hechas / total) * 100 : 0}%"></i></div>
-      <button class="btn primary block lg" data-act="entrenar">${t('Continuar entreno')}</button>
+      <button class="btn primary block lg" data-act="entrenar">${t('Seguir')}</button>
     </div>`;
 }
 
@@ -243,9 +198,9 @@ async function pintarDetalleSesion(ctx, rutina, dia) {
     const s = sugerencia(e, historial(e.exId));
     return `
       <div class="row small" style="justify-content:space-between;gap:10px">
-        <span class="truncate" style="text-transform:capitalize">${esc(nombreDe(e))}</span>
-        <span class="mono" style="flex:none;color:${s.peso ? 'var(--accent)' : 'var(--faint)'}">
-          ${s.peso ? `${num(s.peso)}×${s.reps}` : `${e.repMin}-${e.repMax}`}
+        <span class="truncate">${esc(nombreDe(e))}</span>
+        <span style="flex:none;color:${s.peso ? 'var(--accent)' : 'var(--faint)'}">
+          ${s.peso ? kg(s.peso) : tn(e.series, '{n} serie', '{n} series')}
         </span>
       </div>`;
   }).join('');

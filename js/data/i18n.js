@@ -161,7 +161,7 @@ export const CATEGORIAS_EQUIPO = [
   { id: 'mancuernas', nombre: 'Mancuernas', equipos: ['dumbbell', 'kettlebell'] },
   { id: 'maquinas', nombre: 'Máquinas y poleas', equipos: ['cable', 'leverage machine', 'sled machine', 'assisted', 'hammer', 'rope'] },
   { id: 'bandas', nombre: 'Bandas', equipos: ['band', 'resistance band'] },
-  { id: 'corporal', nombre: 'Peso corporal', equipos: ['body weight', 'weighted', 'stability ball', 'bosu ball', 'medicine ball', 'roller', 'wheel roller'] },
+  { id: 'corporal', nombre: 'Sin material', equipos: ['body weight', 'weighted', 'stability ball', 'bosu ball', 'medicine ball', 'roller', 'wheel roller'] },
 ];
 
 /** Conjunto de equipment del dataset disponibles según las categorías elegidas. */

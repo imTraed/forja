@@ -11,7 +11,7 @@
  * repartir un número entre todos los ejercicios de una zona sería inventarse
  * datos, y un dato inventado es peor que ninguno.
  */
-import { rutinaActiva, historial, ultimoChequeo } from '../store.js';
+import { rutinaActiva, historial, ultimoChequeo, llevaPeso } from '../store.js';
 import { grupoDe } from '../data/i18n.js';
 
 export const ZONAS = [
@@ -34,7 +34,7 @@ export function ejercicioClave(zona, rutina = rutinaActiva()) {
   const candidatos = new Map();
   for (const dia of rutina.dias) {
     for (const ej of dia.ejercicios) {
-      if (!zona.grupos.includes(grupoDe(ej.target))) continue;
+      if (!llevaPeso(ej) || !zona.grupos.includes(grupoDe(ej.target))) continue;
       const previo = candidatos.get(ej.exId);
       if (previo) previo.veces++;
       else candidatos.set(ej.exId, { ...ej, veces: 1 });
@@ -98,6 +98,6 @@ export function comparar(zonas) {
   return zonas.map((z) => {
     const antes = previo.zonas.find((x) => x.exId === z.exId)?.peso;
     if (!antes) return null;
-    return { nombre: z.nombre, antes, ahora: z.peso, delta: z.peso - antes };
+    return { exId: z.exId, nombre: z.nombre, antes, ahora: z.peso, delta: z.peso - antes };
   }).filter(Boolean);
 }

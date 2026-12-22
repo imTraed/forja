@@ -5,17 +5,11 @@
  */
 import { tEquipo, tTarget, familiaEquipo } from './i18n.js';
 import { enIngles, t } from '../lib/idioma.js';
+import { nombreClaro, nombreIngles } from './nombres.js';
 
 const RAW = 'https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/';
 
-/**
- * Traducciones del dataset que se entienden mal («pull-up» salió como
- * «levantarse»). Solo cambian el nombre que se ve: `nameEs` conserva el
- * original, que es el que usan las plantillas para buscar ejercicios.
- */
-const ARREGLOS_ES = {
-  '0652': 'dominada',
-};
+export const mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 let cache = null;
 let cargando = null;
@@ -38,10 +32,10 @@ export function cargar() {
       .then(([datos, en]) => {
         for (const e of datos) {
           e.nameEs = e.name;
-          if (ARREGLOS_ES[e.id]) e.name = ARREGLOS_ES[e.id];
+          e.name = mayus(nombreClaro(e));
           const trad = en?.[e.id];
           if (trad) {
-            e.name = trad[0];
+            e.name = mayus(nombreIngles(trad[0]));
             if (trad[1]?.length) e.steps = trad[1];
           }
         }
@@ -148,4 +142,4 @@ export function alternativas(ex, equipos = null, limite = 8) {
  * el nombre del momento en que se crearon; si el catálogo está cargado, manda
  * el del catálogo, que va en el idioma elegido.
  */
-export const nombreDe = (cfg) => ejercicio(cfg?.exId)?.name || cfg?.nombre || '';
+export const nombreDe = (cfg) => ejercicio(cfg?.exId)?.name || mayus(cfg?.nombre || '');

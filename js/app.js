@@ -5,18 +5,22 @@ import { $, $$, toast } from './lib/ui.js';
 import { EVENTO_MODO } from './lib/modo.js';
 import { prepararAudio } from './engine/timer.js';
 
-import * as onboarding from './views/onboarding.js';
-import * as hoy from './views/hoy.js';
-import * as rutinas from './views/rutinas.js';
-import * as entreno from './views/entreno.js';
-import * as yo from './views/yo.js';
-import * as comida from './views/comida.js';
-import * as ajustes from './views/ajustes.js';
-import * as wizard from './views/wizard.js';
-import * as chequeo from './views/chequeo.js';
-import { t, tn, locale } from './lib/idioma.js';
+import { t, enIngles } from './lib/idioma.js';
 
-const VISTAS = { hoy, rutinas, entreno, yo, comida, ajustes, wizard, chequeo };
+/**
+ * Cada pantalla se baja cuando hace falta: para arrancar basta con una. Las
+ * demás se traen por detrás en cuanto la primera está pintada.
+ */
+const VISTAS = {
+  hoy: () => import('./views/hoy.js'),
+  entreno: () => import('./views/entreno.js'),
+  comida: () => import('./views/comida.js'),
+  yo: () => import('./views/yo.js'),
+  rutinas: () => import('./views/rutinas.js'),
+  chequeo: () => import('./views/chequeo.js'),
+  wizard: () => import('./views/wizard.js'),
+  ajustes: () => import('./views/ajustes.js'),
+};
 const view = $('#view');
 
 export function ir(ruta, reemplazar = false) {
@@ -30,13 +34,16 @@ function partesDeRuta() {
 }
 
 let vistaActual = null;
+let turno = 0;
 
 async function pintar() {
+  const mio = ++turno;
   const partes = partesDeRuta();
-  const nombre = partes[0] || 'hoy';
+  const nombre = VISTAS[partes[0]] ? partes[0] : 'hoy';
 
   // Sin perfil no hay app: primero el onboarding.
   if (!S.perfil) {
+    const onboarding = await import('./views/onboarding.js');
     vistaActual?.salir?.();
     vistaActual = onboarding;
     $('#tabbar').hidden = true;
@@ -48,30 +55,33 @@ async function pintar() {
   $('#tabbar').hidden = false;
   $('#topbar').hidden = false;
 
-  const vista = VISTAS[nombre] || hoy;
-  if (vistaActual && vistaActual !== vista) vistaActual.salir?.();
-  vistaActual = vista;
+  marcarTab(nombre);
 
-  view.scrollTop = 0;
-  window.scrollTo(0, 0);
   try {
+    const vista = await VISTAS[nombre]();
+    // Si mientras bajaba has tocado otra pestaña, manda la última.
+    if (mio !== turno) return;
+    if (vistaActual && vistaActual !== vista) vistaActual.salir?.();
+    vistaActual = vista;
+
+    view.scrollTop = 0;
+    window.scrollTo(0, 0);
     await vista.render({ view, ir, params: partes.slice(1) });
   } catch (e) {
     console.error(e);
     view.innerHTML = `<div class="card"><h3>${t('Algo ha fallado')}</h3><p class="muted small">${e.message}</p></div>`;
   }
-  marcarTab(VISTAS[nombre] ? nombre : 'hoy');
 }
 
-/** Pestañas ocultas en Lite: se llega a ellas desde el menú del botón +. */
-const OCULTAS_EN_LITE = ['rutinas', 'comida'];
+/** Pestañas ocultas en el modo fácil: se llega a ellas desde Entrenar. */
+const OCULTAS_EN_LITE = ['rutinas'];
 
 function marcarTab(nombre) {
   const lite = modoApp() === 'lite';
   $('#tabbar').classList.toggle('lite', lite);
 
-  // En Lite, Rutinas y Comida no tienen pestaña propia: mientras estés en
-  // ellas se queda marcado el +, que es desde donde se entra.
+  // En el modo fácil Rutinas no tiene pestaña propia: mientras estés en ella
+  // se queda marcado Entrenar, que es desde donde se entra.
   const activa = lite && OCULTAS_EN_LITE.includes(nombre) ? 'entreno' : nombre;
   $$('#tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === activa));
 }
@@ -116,7 +126,10 @@ async function arrancar() {
   $('#app').hidden = false;
   const boot = $('#boot');
   boot.classList.add('gone');
-  setTimeout(() => boot.remove(), 400);
+  setTimeout(() => boot.remove(), 200);
+
+  // Con la primera pantalla ya puesta, se traen las demás.
+  setTimeout(() => Object.values(VISTAS).forEach((traer) => traer().catch(() => null)), 600);
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     try {
@@ -131,7 +144,14 @@ async function arrancar() {
         location.reload();
       });
       const reg = await navigator.serviceWorker.register('sw.js');
-      reg.update();
+      reg.update().catch(() => null);
+      // Los catálogos pesan: se guardan para usar sin conexión cuando la app
+      // ya está abierta, no antes.
+      const listo = await navigator.serviceWorker.ready;
+      setTimeout(() => listo.active?.postMessage({
+        tipo: 'guardar',
+        archivos: ['js/data/exercises.min.json', ...(enIngles() ? ['js/data/exercises.en.json'] : [])],
+      }), 1500);
     } catch { /* sin service worker la app sigue funcionando, pero sin offline */ }
   }
 }

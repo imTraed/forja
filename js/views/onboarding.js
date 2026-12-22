@@ -1,4 +1,4 @@
-/* Alta inicial: 7 preguntas + formulario final y sales con perfil y rutina generada. */
+/* Alta inicial: seis preguntas de un toque, tus datos, y sales con la rutina hecha. */
 import { S, guardar, registrarPeso, guardarRutina } from '../store.js';
 import { acts, esc, toast } from '../lib/ui.js';
 import { cargar as cargarCatalogo } from '../data/catalog.js';
@@ -16,7 +16,6 @@ const datos = {
 
   // Encuesta
   experiencia: '',
-  rutinaAnterior: '',
   objetivo: '',
   actividad: '',
   dias: null,
@@ -27,73 +26,59 @@ const datos = {
 const PREGUNTAS = [
   {
     campo: 'experiencia',
-    titulo: t('¿Cuál es tu nivel de experiencia actual en el entrenamiento?'),
+    titulo: t('¿Has entrenado antes?'),
     opciones: [
-      { valor: 'novato', texto: t('Novato (Nunca he entrenado o lo dejé hace mucho)') },
-      { valor: 'principiante', texto: t('Principiante (Llevo menos de 6 meses constantes)') },
-      { valor: 'intermedio', texto: t('Intermedio (Llevo entre 1 y 2 años entrenando)') },
-      { valor: 'avanzado', texto: t('Avanzado (Más de 2 años sin parar)') }
-    ]
-  },
-  {
-    campo: 'rutinaAnterior',
-    titulo: t('¿Qué tipo de rutina hacías antes de empezar aquí?'),
-    opciones: [
-      { valor: 'aleatoria', texto: t('Ninguna, mi entrenamiento era aleatorio') },
-      { valor: 'bro_split', texto: t('Hacía 1 músculo por día (Lunes pecho, Martes espalda...)') },
-      { valor: 'dividida', texto: t('Hacía rutinas divididas (Torso/Pierna o Empuje/Tirón/Pierna)') },
-      { valor: 'fullbody', texto: t('Hacía rutinas de cuerpo entero (Full Body)') }
-    ]
+      { valor: 'novato', texto: t('Nunca o casi nunca') },
+      { valor: 'principiante', texto: t('Llevo unos meses') },
+      { valor: 'intermedio', texto: t('Llevo 1 o 2 años') },
+      { valor: 'avanzado', texto: t('Llevo más de 2 años') },
+    ],
   },
   {
     campo: 'objetivo',
-    titulo: t('¿Cuál es tu objetivo principal para estas próximas semanas?'),
+    titulo: t('¿Qué quieres conseguir?'),
     opciones: [
-      { valor: 'definir', texto: t('Perder grasa (Definición)') },
-      { valor: 'volumen', texto: t('Ganar masa muscular (Volumen)') },
-      { valor: 'mantener', texto: t('Mantenimiento y salud general (Recomposición)') },
-      { valor: 'fuerza', texto: t('Aumentar mi fuerza máxima') }
-    ]
-  },
-  {
-    campo: 'actividad',
-    titulo: t('¿Cómo es tu actividad diaria (fuera del gimnasio)?'),
-    opciones: [
-      { valor: 'sedentario', texto: t('Sedentario: Trabajo sentado (oficina/PC) y me muevo muy poco') },
-      { valor: 'ligero', texto: t('Ligero: Trabajo sentado pero doy paseos diarios o me muevo en casa') },
-      { valor: 'moderado', texto: t('Moderado: Trabajo de pie (dependiente, profesor) o camino +8000 pasos') },
-      { valor: 'alto', texto: t('Muy activo: Trabajo físico (construcción, almacén) y no paro en el día') }
-    ]
+      { valor: 'definir', texto: t('Perder grasa') },
+      { valor: 'volumen', texto: t('Ganar músculo') },
+      { valor: 'fuerza', texto: t('Tener más fuerza') },
+      { valor: 'mantener', texto: t('Estar en forma') },
+    ],
   },
   {
     campo: 'dias',
-    titulo: t('¿De cuánto tiempo y días dispones a la semana?'),
-    opciones: [
-      { valor: 2, texto: t('2 días a la semana (poco tiempo)') },
-      { valor: 3, texto: t('3 días a la semana') },
-      { valor: 4, texto: t('4 días a la semana') },
-      { valor: 5, texto: t('5 o 6 días a la semana') }
-    ]
+    titulo: t('¿Cuántos días a la semana puedes entrenar?'),
+    ayuda: t('Si dudas, 3 es un buen comienzo.'),
+    opciones: [2, 3, 4, 5].map((n) => ({ valor: n, texto: t('{n} días', { n }) })),
   },
   {
     campo: 'categorias',
-    titulo: t('¿Con qué equipamiento cuentas para entrenar?'),
+    titulo: t('¿Dónde vas a entrenar?'),
     opciones: [
-      { valor: 'corporal', texto: t('Nada, solo mi propio cuerpo (Calistenia/Casa)') },
-      { valor: 'mancuernas', texto: t('Un par de mancuernas en casa') },
-      { valor: 'maquinas', texto: t('Gimnasio básico (Máquinas y algunas pesas libres)') },
-      { valor: 'barra', texto: t('Gimnasio completo (Barras, racks, poleas, máquinas)') }
-    ]
+      { valor: 'corporal', texto: t('En casa, sin nada') },
+      { valor: 'mancuernas', texto: t('En casa, con mancuernas') },
+      { valor: 'maquinas', texto: t('En un gimnasio pequeño (Máquinas y mancuernas)') },
+      { valor: 'barra', texto: t('En un gimnasio completo (También barras y discos)') },
+    ],
+  },
+  {
+    campo: 'actividad',
+    titulo: t('¿Te mueves mucho durante el día?'),
+    opciones: [
+      { valor: 'sedentario', texto: t('Poco (Paso casi todo el día sentado)') },
+      { valor: 'ligero', texto: t('Algo (Camino un poco cada día)') },
+      { valor: 'moderado', texto: t('Bastante (Estoy de pie o camino mucho)') },
+      { valor: 'alto', texto: t('Mucho (Mi trabajo es físico)') },
+    ],
   },
   {
     campo: 'modo',
-    titulo: t('¿Cómo quieres usar la app?'),
-    ayuda: t('Las dos versiones tienen lo mismo. Cambia el detalle que te pido mientras entrenas, y puedes cambiarla cuando quieras desde la pantalla de Hoy.'),
+    titulo: t('¿Quieres apuntar los pesos que levantas?'),
+    ayuda: t('Puedes cambiarlo cuando quieras.'),
     opciones: [
-      { valor: 'lite', texto: t('Lite: solo entrenar. Te guío ejercicio a ejercicio y una vez por semana te pregunto cuatro pesos') },
-      { valor: 'pro', texto: t('Pro: anoto cada serie con su peso y su esfuerzo, y la progresión se calcula al detalle') }
-    ]
-  }
+      { valor: 'lite', texto: t('No, solo guíame (Lo más fácil. Sigues los ejercicios y ya)') },
+      { valor: 'pro', texto: t('Sí, quiero apuntarlos (Te digo cuándo subir de peso)') },
+    ],
+  },
 ];
 
 export async function render(ctx) {
@@ -152,7 +137,7 @@ export async function render(ctx) {
     },
     terminar: async (n) => {
       leerCampos(ctx.view);
-      if (!datos.nombre || !datos.peso || !datos.altura || !datos.edad || !datos.sexo) return toast(t('Completa todos los datos básicos'), 'bad');
+      if (!datos.peso || !datos.altura || !datos.edad || !datos.sexo) return toast(t('Falta algún dato'), 'bad');
       if (!datos.categorias.length) datos.categorias = ['corporal', 'mancuernas', 'maquinas', 'bandas', 'barra'];
       
       n.disabled = true;
@@ -170,6 +155,12 @@ export async function render(ctx) {
         
         S.perfil = { ...datos, creado: new Date().toISOString() };
         registrarPeso(datos.peso);
+        // La rutina sale ya hecha: quien tenga la suya puede copiarla en Rutinas.
+        if (!S.rutinas.length) {
+          const rutina = generarRutina({ dias: datos.dias || 3, categorias: datos.categorias });
+          guardarRutina(rutina);
+          S.rutinaActiva = rutina.id;
+        }
         guardar();
         paso = 0;
         ctx.ir('/hoy', true);
@@ -207,7 +198,7 @@ function renderPregunta(idx) {
   };
 
   return `
-    <div class="eyebrow">${t('Pregunta {a} de {b}', { a: idx + 1, b: PREGUNTAS.length })}</div>
+    <div class="eyebrow">${t('Paso {a} de {b}', { a: idx + 1, b: PREGUNTAS.length + 1 })}</div>
     <h2 class="page-title" style="margin-bottom: ${p.ayuda ? '10' : '24'}px; font-size: 2rem;">${p.titulo}</h2>
     ${p.ayuda ? `<p class="muted small" style="margin-bottom:20px">${esc(p.ayuda)}</p>` : ''}
 
@@ -230,12 +221,12 @@ function renderPregunta(idx) {
 function renderFinal() {
   return `
     <div class="eyebrow">${t('Último paso')}</div>
-    <h2 class="page-title">${t('Datos Biométricos')}</h2>
-    <p class="page-sub">${t('Con esto calculo tus calorías y tus macros. Se quedan en este móvil, no se envían a ningún sitio.')}</p>
+    <h2 class="page-title">${t('Un poco sobre ti')}</h2>
+    <p class="page-sub">${t('Sirve para calcular cuánto te conviene comer. No sale de tu móvil.')}</p>
 
     <div class="field">
       <label>${t('Nombre')}</label>
-      <input class="input" type="text" data-campo="nombre" value="${datos.nombre}" placeholder="${t('Ingresa tu nombre')}" onfocus="this.dataset.ph=this.placeholder; this.placeholder=''" onblur="this.placeholder=this.dataset.ph">
+      <input class="input" type="text" data-campo="nombre" value="${datos.nombre}" placeholder="${t('Si quieres')}" onfocus="this.dataset.ph=this.placeholder; this.placeholder=''" onblur="this.placeholder=this.dataset.ph">
     </div>
     <div class="field">
       <label>${t('Sexo')}</label>
@@ -247,16 +238,16 @@ function renderFinal() {
     <div class="row">
       <div class="field grow">
         <label>${t('Edad')}</label>
-        <input class="input num" type="number" inputmode="numeric" data-campo="edad" value="${datos.edad}" placeholder="21" onfocus="this.dataset.ph=this.placeholder; this.placeholder=''" onblur="this.placeholder=this.dataset.ph">
+        <input class="input num" type="number" inputmode="numeric" data-campo="edad" value="${datos.edad}" placeholder="25" onfocus="this.dataset.ph=this.placeholder; this.placeholder=''" onblur="this.placeholder=this.dataset.ph">
       </div>
       <div class="field grow">
         <label>${t('Altura (cm)')}</label>
-        <input class="input num" type="number" inputmode="numeric" data-campo="altura" value="${datos.altura}" placeholder="168" onfocus="this.dataset.ph=this.placeholder; this.placeholder=''" onblur="this.placeholder=this.dataset.ph">
+        <input class="input num" type="number" inputmode="numeric" data-campo="altura" value="${datos.altura}" placeholder="170" onfocus="this.dataset.ph=this.placeholder; this.placeholder=''" onblur="this.placeholder=this.dataset.ph">
       </div>
     </div>
     <div class="field">
       <label>${t('Peso actual (kg)')}</label>
-      <input class="input num" type="number" inputmode="decimal" step="0.1" data-campo="peso" value="${datos.peso}" placeholder="51.7" onfocus="this.dataset.ph=this.placeholder; this.placeholder=''" onblur="this.placeholder=this.dataset.ph">
+      <input class="input num" type="number" inputmode="decimal" step="0.1" data-campo="peso" value="${datos.peso}" placeholder="70" onfocus="this.dataset.ph=this.placeholder; this.placeholder=''" onblur="this.placeholder=this.dataset.ph">
     </div>
     <div class="row mt-lg">
       <button class="btn quiet" data-act="atras">${t('Atrás')}</button>

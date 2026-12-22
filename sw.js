@@ -7,7 +7,14 @@
  * móvil sigue abriendo la versión que ya tenía guardada y los cambios no se
  * ven nunca.
  */
-const SHELL = 'forja-shell-v19';
+const SHELL = 'forja-shell-v20';
+/**
+ * Los catálogos pesan 25 veces más que el resto y casi nunca cambian: van en
+ * su propia caché para que una versión nueva no obligue a bajarlos otra vez.
+ * Si cambia alguno de estos JSON, hay que subir este número.
+ */
+const DATOS = 'forja-datos-v1';
+const CATALOGOS = ['js/data/exercises.min.json', 'js/data/exercises.en.json'];
 const MEDIA = 'forja-media-v1';
 const MEDIA_HOST = 'raw.githubusercontent.com';
 
@@ -36,9 +43,8 @@ const ARCHIVOS = [
   'js/data/i18n.js',
   'js/data/splits.js',
   'js/data/foods.json',
-  'js/data/exercises.min.json',
-  'js/data/exercises.en.json',
   'js/data/en.js',
+  'js/data/nombres.js',
   'js/lib/idioma.js',
   'js/lib/instalar.js',
   'js/engine/progression.js',
@@ -62,65 +68,66 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(SHELL)
       // addAll falla entero si un archivo falla; se piden de uno en uno.
-      .then((c) => Promise.all(ARCHIVOS.map((f) => c.add(f).catch(() => null))))
+      // `no-cache` pregunta al servidor si cambió: sin eso, la versión nueva
+      // podría guardarse con archivos viejos de la caché del navegador.
+      .then((c) => Promise.all(ARCHIVOS.map((f) => c.add(new Request(f, { cache: 'no-cache' })).catch(() => null))))
       .then(() => self.skipWaiting()),
   );
 });
 
 self.addEventListener('activate', (e) => {
+  const vigentes = [SHELL, DATOS, MEDIA];
   e.waitUntil(
     caches.keys()
-      .then((claves) => Promise.all(claves.filter((k) => k !== SHELL && k !== MEDIA).map((k) => caches.delete(k))))
+      .then((claves) => Promise.all(claves.filter((k) => k.startsWith('forja-') && !vigentes.includes(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
+
+/** La app pide guardar los catálogos cuando ya ha arrancado y no estorba. */
+self.addEventListener('message', (e) => {
+  if (e.data?.tipo !== 'guardar') return;
+  const pedidos = CATALOGOS.filter((f) => e.data.archivos?.includes(f));
+  e.waitUntil(caches.open(DATOS).then((c) => Promise.all(pedidos.map(
+    async (f) => (await c.match(f)) || c.add(f).catch(() => null),
+  ))));
+});
+
+/** Primero lo guardado; si no está, la red, y se guarda para la próxima. */
+async function deCache(nombre, request) {
+  const cache = await caches.open(nombre);
+  const hit = await cache.match(request, { ignoreSearch: true });
+  if (hit) return hit;
+  const res = await fetch(request);
+  if (res.ok) cache.put(request, res.clone());
+  return res;
+}
 
 self.addEventListener('fetch', (e) => {
   const { request } = e;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
 
-  // Imágenes y GIFs del dataset: primero caché, y si no está, red.
+  // Imágenes y GIFs del dataset. Se piden con CORS porque una respuesta
+  // opaca (la de un <img> normal) no se puede comprobar ni guardar.
   if (url.hostname === MEDIA_HOST) {
-    e.respondWith(
-      caches.open(MEDIA).then(async (cache) => {
-        const hit = await cache.match(request);
-        if (hit) return hit;
-        try {
-          const res = await fetch(request);
-          if (res.ok) cache.put(request, res.clone());
-          return res;
-        } catch {
-          return new Response('', { status: 504 });
-        }
-      }),
-    );
+    e.respondWith(deCache(MEDIA, new Request(request.url, { mode: 'cors', credentials: 'omit' })).catch(() => new Response('', { status: 504 })));
     return;
   }
 
   if (url.origin !== location.origin) return;
 
-  // Navegaciones: siempre el shell, que la app es de una sola página.
+  // Abrir la app no espera a la red: sale lo guardado, al instante. Las
+  // versiones nuevas entran por `install`, enteras, y la página se recarga.
   if (request.mode === 'navigate') {
     e.respondWith(
-      fetch(request)
-        .then((res) => {
-          caches.open(SHELL).then((c) => c.put('index.html', res.clone()));
-          return res;
-        })
-        .catch(() => caches.match('index.html').then((r) => r || caches.match('./'))),
+      caches.open(SHELL)
+        .then((c) => c.match('index.html'))
+        .then((hit) => hit || fetch(request)),
     );
     return;
   }
 
-  // Resto de recursos propios: caché primero, y se refresca por detrás.
-  e.respondWith(
-    caches.match(request).then((hit) => {
-      const red = fetch(request).then((res) => {
-        if (res.ok) caches.open(SHELL).then((c) => c.put(request, res.clone()));
-        return res;
-      }).catch(() => hit);
-      return hit || red;
-    }),
-  );
+  const esCatalogo = CATALOGOS.some((f) => url.pathname.endsWith(f));
+  e.respondWith(deCache(esCatalogo ? DATOS : SHELL, request));
 });

@@ -96,8 +96,8 @@ function sugerenciaBase(cfg, hist) {
       series,
       estado: 'primera',
       motivo: corporal
-        ? m('Primera vez. Haz las series hasta cerca del fallo y anota las reps reales.')
-        : m('Primera vez. Busca un peso con el que llegues a {min}-{max} dejándote 2 reps de sobra (las que sentías que podías hacer pero no hiciste), y anótalo.', { min: cfg.repMin, max: cfg.repMax }),
+        ? m('Primera vez: haz las repeticiones que puedas con buena técnica y apúntalas.')
+        : m('Primera vez: empieza con poco peso. El bueno es el que te deja hacer de {min} a {max} repeticiones y acabar algo cansado.', { min: cfg.repMin, max: cfg.repMax }),
     };
   }
 
@@ -115,7 +115,7 @@ function sugerenciaBase(cfg, hist) {
       reps: cfg.repMin,
       series: Math.max(2, series - 1),
       estado: 'deload',
-      motivo: m('Semana de descarga: {que} y una serie menos. Sirve para que la siguiente semana vuelvas más fuerte, no para castigarte.', { que: corporal ? t('baja el ritmo') : t('−10 % de peso') }),
+      motivo: m('Semana suave: {que} y una serie menos, para recuperarte.', { que: corporal ? t('baja el ritmo') : t('−10 % de peso') }),
     };
   }
 
@@ -129,7 +129,7 @@ function sugerenciaBase(cfg, hist) {
         reps: cfg.repMax,
         series,
         estado: 'subir',
-        motivo: m('Cerraste las {n} series a {max} con {rir} reps de sobra: ese peso no te está costando. Sube a {kg} aunque estemos calibrando.', { n: reps.length, max: cfg.repMax, rir: rirMed, kg: kg(nuevo) }),
+        motivo: m('Te resultó fácil. Hoy sube a {kg}.', { n: reps.length, max: cfg.repMax, rir: rirMed, kg: kg(nuevo) }),
       };
     }
     return {
@@ -137,7 +137,7 @@ function sugerenciaBase(cfg, hist) {
       reps: Math.min(cfg.repMax, minReps + 1),
       series,
       estado: 'calibrando',
-      motivo: m('Calibración: repite {kg} y anota las reps reales. Estas dos semanas mido de qué eres capaz; a partir de la 3 empiezo a subirte.', { kg: kg(w) }),
+      motivo: m('Repite {kg}. Las dos primeras semanas son para conocer tu nivel.', { kg: kg(w) }),
     };
   }
 
@@ -148,7 +148,7 @@ function sugerenciaBase(cfg, hist) {
         reps: cfg.repMax + 2,
         series,
         estado: 'subir',
-        motivo: m('Cerraste todas las series a {max}. Al ser peso corporal, sube subiendo reps: apunta a {obj}, y cuando te sobre, añade lastre.', { max: cfg.repMax, obj: cfg.repMax + 2 }),
+        motivo: m('¡Muy bien la última vez! Hoy intenta llegar a {obj} repeticiones.', { max: cfg.repMax, obj: cfg.repMax + 2 }),
       };
     }
     const nuevo = alPaso(w + inc, inc);
@@ -157,7 +157,7 @@ function sugerenciaBase(cfg, hist) {
       reps: cfg.repMin,
       series,
       estado: 'subir',
-      motivo: m('Cerraste las {n} series a {max} reps. Toca subir: {de} → {a} y vuelves al fondo del rango ({min} reps).', { n: reps.length, max: cfg.repMax, de: kg(w), a: kg(nuevo), min: cfg.repMin }),
+      motivo: m('¡Muy bien la última vez! Sube de {de} a {a} y haz {min} repeticiones.', { n: reps.length, max: cfg.repMax, de: kg(w), a: kg(nuevo), min: cfg.repMin }),
     };
   }
 
@@ -168,7 +168,7 @@ function sugerenciaBase(cfg, hist) {
       reps: objetivo,
       series,
       estado: 'mantener',
-      motivo: m('Mismo peso, {kg}. La última te quedaste en {min} reps en la peor serie: hoy busca {obj} en todas. Cuando cierres las {n} a {max}, te subo el peso.', { kg: kg(w), min: minReps, obj: objetivo, n: series, max: cfg.repMax }),
+      motivo: m('Mismo peso, {kg}. Hoy intenta hacer {obj} repeticiones en cada serie. Cuando llegues a {max}, subimos.', { kg: kg(w), min: minReps, obj: objetivo, n: series, max: cfg.repMax }),
     };
   }
 
@@ -180,7 +180,7 @@ function sugerenciaBase(cfg, hist) {
       reps: cfg.repMin,
       series,
       estado: 'bajar',
-      motivo: m('Llevas {n} sesiones sin llegar a {min} reps con {kg}. Bajamos a {nuevo} para volver a progresar desde un sitio sólido; no es retroceder, es coger carrerilla.', { n: fallos, min: cfg.repMin, kg: kg(w), nuevo: kg(nuevo) }),
+      motivo: m('Con {kg} se te está haciendo duro. Hoy baja a {nuevo} y coge impulso.', { n: fallos, min: cfg.repMin, kg: kg(w), nuevo: kg(nuevo) }),
     };
   }
 
@@ -189,7 +189,7 @@ function sugerenciaBase(cfg, hist) {
     reps: cfg.repMin,
     series,
     estado: 'mantener',
-    motivo: m('Te quedaste en {n} reps, por debajo del rango. Repite {kg} e intenta llegar a {min} en todas las series antes de subir.', { n: minReps, kg: kg(w), min: cfg.repMin }),
+    motivo: m('Repite {kg} e intenta hacer {min} repeticiones en cada serie.', { n: minReps, kg: kg(w), min: cfg.repMin }),
   };
 }
 
@@ -206,8 +206,8 @@ export function avisoEstancamiento(cfg, hist, estado = 'mantener') {
   const d = diagnostico(hist);
   if (!d.estancado) return null;
   return {
-    tipo: 'estancado',
-    texto: t('{ej}: tres sesiones sin mover el 1RM estimado ({kg} kg). O haces una semana de descarga, o cambias el ejercicio por otro que trabaje lo mismo.', { ej: nombreDe(cfg), kg: num(hist.at(-1).e1rm) }),
+    tipo: 'sin cambios',
+    texto: t('{ej}: llevas tres entrenos igual. Prueba a cambiarlo por otro parecido.', { ej: nombreDe(cfg), kg: num(hist.at(-1).e1rm) }),
   };
 }
 

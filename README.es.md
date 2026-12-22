@@ -2,7 +2,7 @@
 
 [English](README.md) · **Español**
 
-**En vivo:** [forja-peach.vercel.app](https://forja-peach.vercel.app) · espejo en [imtraed.github.io/forja](https://imtraed.github.io/forja/)
+**En vivo:** [itraed.com/forja](https://itraed.com/forja/)
 
 Entrenador personal en el navegador: rutinas, progresión de pesos, descansos cronometrados y comidas con cantidades concretas. Gratis y de código abierto, sin cuentas, sin servidor y sin anuncios. Funciona en español y en inglés, y también sin conexión.
 
@@ -10,7 +10,7 @@ La idea: dejar de preguntarle a una IA genérica qué peso poner. Apuntas tus se
 
 <p align="center">
   <img src="docs/screenshots/es-hoy.jpg" width="240" alt="Pantalla Hoy: chequeo, consejo del entrenador y sesión del día">
-  <img src="docs/screenshots/es-entreno.jpg" width="240" alt="Entreno en versión Lite: animación del ejercicio, casillas de series y descanso en marcha">
+  <img src="docs/screenshots/es-entreno.jpg" width="240" alt="Entreno: animación del ejercicio, casillas de series y descanso en marcha">
   <img src="docs/screenshots/es-comida.jpg" width="240" alt="Comida: plan del día con cantidades">
 </p>
 
@@ -18,7 +18,7 @@ La idea: dejar de preguntarle a una IA genérica qué peso poner. Apuntas tus se
 
 FORJA es una app web (PWA): se instala desde el navegador, sin pasar por ninguna tienda. Instalada se abre a pantalla completa, funciona sin internet y tu progreso está más seguro, porque el móvil la trata como una app y no le borra los datos.
 
-Abre **[forja-peach.vercel.app](https://forja-peach.vercel.app)** en el móvil y después:
+Abre **[itraed.com/forja](https://itraed.com/forja/)** en el móvil y después:
 
 **Android (Chrome, Edge, Samsung Internet)**
 
@@ -64,7 +64,7 @@ El 1RM estimado sale de Epley contando el RIR como reps que quedaban: `peso × (
 
 **Volumen.** Cada serie cuenta entera para el músculo objetivo y media para sus dos secundarios principales, comparado contra un rango semanal por grupo. Así una sentadilla también suma a cuádriceps, no solo a glúteo.
 
-**Lite y Pro.** Las dos tienen lo mismo. En **Lite** solo sigues los ejercicios y marcas las series; una vez por semana te pregunta cuatro pesos. En **Pro** anotas cada serie con su peso y su esfuerzo. Se cambia cuando quieras desde la pantalla Hoy.
+**Dos formas de entrenar.** En **Solo seguir los ejercicios** marcas las series y ya. En **Apuntar mis pesos** anotas cada serie y la app te dice cuándo subir. Se cambia cuando quieras desde la pantalla Hoy.
 
 **Comida.** Gasto por Mifflin-St Jeor × factor de actividad, ajustado por objetivo. Proteína 2 g/kg (2,2 en definición), grasa 0,8 g/kg, el resto carbohidrato. El plan reparte esos macros entre tus comidas con gramos concretos. Con el peso corporal de varias semanas, ajusta las calorías solo si la tendencia no va donde debería.
 
@@ -113,7 +113,7 @@ js/store.js           estado, guardado y consultas al historial
 js/lib/               ui · idioma (ES/EN) · respaldo (IndexedDB) · instalar · escaner · modo
 js/engine/            progression · coach · nutrition · timer · generator · chequeo
 js/views/             una vista por pestaña
-js/data/              catálogo, nombres en inglés, traducciones (en.js), alimentos, splits
+js/data/              catálogo, nombres claros (nombres.js), traducciones (en.js), alimentos, splits
 vendor/               ZXing, solo para móviles sin lector nativo
 tools/build-dataset.mjs   regenera el catálogo desde el repo original
 sw.js                 caché offline

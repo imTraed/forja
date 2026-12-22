@@ -26,18 +26,18 @@ export function abrirSelectorModo() {
   const opcion = (id, titulo, texto) => `
     <button class="list-item" data-modo="${id}" style="${actual === id ? 'border-color:var(--accent)' : ''}">
       <div class="body"><b>${esc(titulo)}</b><small>${esc(texto)}</small></div>
-      ${actual === id ? `<span class="tag accent">${t('Activa')}</span>` : ''}
+      ${actual === id ? `<span class="tag accent">${t('En uso')}</span>` : ''}
     </button>`;
 
   const hoja = sheet({
-    title: t('Versión de la app'),
+    title: t('¿Cómo quieres entrenar?'),
     body: `
-      <p class="muted small">${t('Las dos tienen lo mismo: rutinas, progreso, comida y entrenador. Cambia el detalle que te pido mientras entrenas.')}</p>
+      <p class="muted small">${t('Puedes cambiar cuando quieras, sin perder nada.')}</p>
       <div class="stack mt">
-        ${opcion('lite', t('Lite'), t('Te guío ejercicio a ejercicio y controlo los descansos. Los pesos salen de un chequeo de cuatro preguntas una vez por semana.'))}
-        ${opcion('pro', 'Pro', t('Anotas cada serie con su peso y su esfuerzo. Más trabajo por sesión, pero la progresión se calcula al detalle.'))}
+        ${opcion('lite', t('Solo seguir los ejercicios'), t('Sigues los ejercicios y ya. No apuntas nada.'))}
+        ${opcion('pro', t('Apuntar mis pesos'), t('Apuntas el peso de cada serie y te digo cuándo subir.'))}
       </div>
-      <p class="tiny faint mt">${t('Puedes cambiar cuando quieras. No se pierde nada de lo que ya tienes guardado.')}</p>`,
+`,
   });
 
   hoja.el.addEventListener('click', (e) => {
