@@ -9,7 +9,7 @@ Entrenador personal en el navegador: rutinas, progresión de pesos, descansos cr
 La idea: dejar de preguntarle a una IA genérica qué peso poner. Apuntas tus series y la app decide por ti, siempre con la misma regla y explicando el porqué.
 
 <p align="center">
-  <img src="docs/screenshots/es-hoy.jpg" width="240" alt="Pantalla Hoy: chequeo, consejo del entrenador y sesión del día">
+  <img src="docs/screenshots/es-hoy.jpg" width="240" alt="Pantalla Hoy: tu semana y el entreno que toca">
   <img src="docs/screenshots/es-entreno.jpg" width="240" alt="Entreno: animación del ejercicio, casillas de series y descanso en marcha">
   <img src="docs/screenshots/es-comida.jpg" width="240" alt="Comida: plan del día con cantidades">
 </p>
@@ -22,7 +22,7 @@ Abre **[itraed.com/forja](https://itraed.com/forja/)** en el móvil y después:
 
 **Android (Chrome, Edge, Samsung Internet)**
 
-1. Toca el botón **Instalar** que FORJA muestra en la pantalla Hoy, o entra en **Ajustes → Instalar FORJA**.
+1. Toca el botón **Instalar** en **Ajustes → Instalar FORJA**.
 2. Si no aparece, abre el menú del navegador **⋮** (arriba a la derecha) y toca **Instalar aplicación** o **Añadir a pantalla de inicio**.
 3. Confirma con **Instalar**. FORJA aparece en tu pantalla de inicio como cualquier otra app.
 
