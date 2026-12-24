@@ -7,7 +7,7 @@
  * móvil sigue abriendo la versión que ya tenía guardada y los cambios no se
  * ven nunca.
  */
-const SHELL = 'forja-shell-v39';
+const SHELL = 'forja-shell-v40';
 /**
  * Los catálogos pesan 25 veces más que el resto y casi nunca cambian: van en
  * su propia caché para que una versión nueva no obligue a bajarlos otra vez.
@@ -33,12 +33,15 @@ const ARCHIVOS = [
   'assets/fonts/climate-crisis.woff2',
   'assets/fonts/dela-numeros.woff2',
   'assets/fonts/figtree.woff2',
+  'js/tema.js',
   'js/app.js',
   'js/store.js',
   'js/lib/ui.js',
   'js/lib/modo.js',
   'js/lib/guia.js',
   'js/lib/avance.js',
+  'js/lib/nitido.js',
+  'js/lib/gif.js',
   'js/lib/novedades.js',
   'js/lib/fotoIA.js',
   'js/lib/fotoIA.worker.js',

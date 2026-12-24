@@ -37,7 +37,7 @@
 
 /* ---------- Tokens ---------- */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
   /* De día: crema y vino */
   --bg: #ead9b8;
@@ -95,45 +95,45 @@
   --font-mono: var(--font);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* De noche: vino */
-    --bg: #170b0c;
-    --bg-2: #1f1011;
-    --bg-alt: #2c1718;
-    --surface: #251314;
-    --surface-hi: #3a1f1f;
-    --well: #1b0d0e;
+/* Lo pone js/tema.js, según el teléfono o lo elegido en Ajustes. */
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
+  /* De noche: vino */
+  --bg: #170b0c;
+  --bg-2: #1f1011;
+  --bg-alt: #2c1718;
+  --surface: #251314;
+  --surface-hi: #3a1f1f;
+  --well: #1b0d0e;
 
-    --accent: #e0a08a;
-    --accent-ink: #3a0f12;
-    --accent-soft: rgba(224, 160, 138, 0.12);
-    --accent-line: rgba(224, 160, 138, 0.4);
+  --accent: #e0a08a;
+  --accent-ink: #3a0f12;
+  --accent-soft: rgba(224, 160, 138, 0.12);
+  --accent-line: rgba(224, 160, 138, 0.4);
 
-    --btn: #ead9b8;
-    --btn-ink: #4a1216;
+  --btn: #ead9b8;
+  --btn-ink: #4a1216;
 
-    --panel: #8f2427;
-    --panel-mut: #f3d2bf;
+  --panel: #8f2427;
+  --panel-mut: #f3d2bf;
 
-    --foto: #2c1718;
-    --foto-ink: #e0a08a;
-    --foto-filtro: invert(1) hue-rotate(180deg) sepia(0.28) saturate(1.7) brightness(1.04);
-    --foto-mezcla: screen;
+  --foto: #2c1718;
+  --foto-ink: #e0a08a;
+  --foto-filtro: invert(1) hue-rotate(180deg) sepia(0.28) saturate(1.7) brightness(1.04);
+  --foto-mezcla: screen;
 
-    --ok: #a9d07c;
-    --warn: #f0b95a;
-    --bad: #ff9c89;
-    --info: #9cc3dd;
-    --agua: #3f86ab;
+  --ok: #a9d07c;
+  --warn: #f0b95a;
+  --bad: #ff9c89;
+  --info: #9cc3dd;
+  --agua: #3f86ab;
 
-    --text: #f7ecd2;
-    --muted: #bfa396;
-    --faint: #ad9185;
-    --line: #40211f;
-    --line-hi: #5c322f;
-    --sombra: rgba(0, 0, 0, 0.6);
-  }
+  --text: #f7ecd2;
+  --muted: #bfa396;
+  --faint: #ad9185;
+  --line: #40211f;
+  --line-hi: #5c322f;
+  --sombra: rgba(0, 0, 0, 0.6);
 }
 
 /* ---------- Reset ---------- */
@@ -503,7 +503,8 @@ input[type='number'] { -moz-appearance: textfield; }
    blanco se funde con el papel; de noche se invierten: figura clara sobre
    vino, con el giro de tono que devuelve el rojo al músculo. */
 .thumb, .panel-img, .hacer-img, .zona-img, .dia-fotos button, .ficha-media, .guia-gif, .descanso-img { isolation: isolate; }
-img[src*=".gif"], .foto-ej { filter: var(--foto-filtro); mix-blend-mode: var(--foto-mezcla); }
+img[src*=".gif"], .foto-ej, .gif-nitido { filter: var(--foto-filtro); mix-blend-mode: var(--foto-mezcla); }
+img.con-lienzo { display: none !important; }
 .list-item .body { flex: 1; min-width: 0; }
 .list-item .body b { display: block; font-size: 1rem; font-weight: 700; line-height: 1.25; }
 .list-item .body small { color: var(--muted); font-size: 0.86rem; }
@@ -553,9 +554,9 @@ img[src*=".gif"], .foto-ej { filter: var(--foto-filtro); mix-blend-mode: var(--f
   overflow: hidden;
   cursor: zoom-in;
 }
-.ficha-media img { height: 100%; width: 100%; object-fit: contain; }
+.ficha-media :is(img, canvas) { height: 100%; width: 100%; object-fit: contain; }
 /* La figura se va a la derecha y deja sitio a la cifra. */
-.ficha .ficha-media img { width: 80%; margin-left: auto; object-position: right center; }
+.ficha .ficha-media :is(img, canvas) { width: 80%; margin-left: auto; object-position: right center; }
 .ficha-media.grande { height: 300px; margin-bottom: 14px; cursor: default; }
 .ficha-serie { position: absolute; left: 16px; bottom: 16px; color: var(--foto-ink); pointer-events: none; }
 .ficha-serie .gigante { --alto: 6.4rem; }
@@ -637,7 +638,7 @@ img[src*=".gif"], .foto-ej { filter: var(--foto-filtro); mix-blend-mode: var(--f
   animation: fade 0.2s;
 }
 .descanso-img { flex: 1; min-height: 0; margin: 16px 0 20px; border-radius: var(--r-lg); background: var(--foto); overflow: hidden; }
-.descanso-img img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.descanso-img :is(img, canvas) { display: block; width: 100%; height: 100%; object-fit: contain; }
 .descanso-et { position: relative; font-size: 1.15rem; font-weight: 700; color: var(--panel-mut); }
 .descanso-t {
   position: relative;
@@ -842,7 +843,7 @@ body:has(.descanso) .toast-root { top: calc(var(--safe-t) + 44px); bottom: auto;
 .panel .eyebrow { color: var(--panel-mut); }
 .panel .btn { background: var(--panel-ink); box-shadow: none; color: var(--panel); }
 .panel-img { position: absolute; z-index: 0; border-radius: 23px; background: var(--foto); overflow: hidden; }
-.panel-img img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.panel-img :is(img, canvas) { display: block; width: 100%; height: 100%; object-fit: contain; }
 .panel > :not(.panel-img) { position: relative; z-index: 1; }
 
 .heroe { display: flex; flex-direction: column; padding: 8px 18px 18px; }
@@ -867,7 +868,7 @@ body:has(.descanso) .toast-root { top: calc(var(--safe-t) + 44px); bottom: auto;
 .hacer button { display: flex; align-items: center; gap: 13px; width: 100%; padding: 9px 0; text-align: left; }
 .hacer button + button { border-top: 1.5px solid var(--line); }
 .hacer-img { flex: none; width: 62px; height: 62px; border-radius: 16px; background: var(--foto); overflow: hidden; }
-.hacer-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hacer-img :is(img, canvas) { display: block; width: 100%; height: 100%; object-fit: cover; }
 .hacer b { flex: 1; min-width: 0; font-weight: 700; line-height: 1.25; }
 .hacer small { flex: none; text-align: right; color: var(--muted); font-size: 0.86rem; font-weight: 600; line-height: 1.25; }
 .hacer small strong { display: block; color: var(--text); font-size: 1rem; }
@@ -878,7 +879,7 @@ body:has(.descanso) .toast-root { top: calc(var(--safe-t) + 44px); bottom: auto;
 .zona { position: relative; padding: 0; min-width: 0; border: 0; border-radius: var(--r); background: var(--surface); overflow: hidden; }
 .zona.ancha { grid-column: 1 / -1; }
 .zona-img { display: block; height: 96px; background: var(--foto); }
-.zona-img img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.zona-img :is(img, canvas) { display: block; width: 100%; height: 100%; object-fit: contain; }
 .zona b { display: block; padding: 11px 14px; font-size: 1.05rem; }
 .zona.on::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3.5px var(--accent); }
 .zona i { position: absolute; z-index: 1; top: 8px; right: 8px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-style: normal; font-weight: 700; }
@@ -907,7 +908,7 @@ body:has(.descanso) .toast-root { top: calc(var(--safe-t) + 44px); bottom: auto;
 .guia-texto p { min-height: 3em; margin: 0; color: var(--muted); font-size: 1.08rem; }
 .guia .puntos { margin: 0; }
 .guia-gif { height: 260px; border-radius: var(--r); background: var(--foto); overflow: hidden; }
-.guia-gif img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.guia-gif :is(img, canvas) { display: block; width: 100%; height: 100%; object-fit: contain; }
 .guia-gif.baja { height: 190px; }
 .guia-dia { margin: 14px 0; font-size: 1.3rem; }
 .guia-reloj { margin-bottom: 14px; font-family: var(--font-display); font-size: 4.6rem; line-height: 1; text-align: center; color: var(--accent); }

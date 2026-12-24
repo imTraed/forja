@@ -31,6 +31,14 @@ function pintar() {
     <div style="height:14px"></div>
 
     <div class="card">
+      <div class="card-head"><h3>${t('Colores')}</h3></div>
+      <div class="seg">
+        ${[['auto', t('Automático')], ['claro', t('Claro')], ['oscuro', t('Oscuro')]].map(([id, n]) => `<button class="${window.tema.elegido() === id ? 'on' : ''}" data-act="tema" data-id="${id}">${n}</button>`).join('')}
+      </div>
+      <p class="muted small" style="margin:10px 0 0">${t('Automático usa el modo de tu teléfono. En iPhone puede que no cambie hasta que cierres la app y la abras otra vez.')}</p>
+    </div>
+
+    <div class="card">
       <div class="card-head"><h3>${t('Idioma')}</h3></div>
       <div class="seg">
         ${Object.entries(IDIOMAS).map(([id, n]) => `<button class="${idioma() === id ? 'on' : ''}" data-act="idioma" data-id="${id}">${n}</button>`).join('')}
@@ -185,6 +193,7 @@ function pintar() {
     },
     fotos: () => abrirFotos(),
     modo: () => abrirSelectorModo(),
+    tema: (b) => { window.tema.elegir(b.dataset.id); pintar(); },
     idioma: (b) => cambiarIdioma(b.dataset.id),
     unidades: (b) => { S.ajustes.unidades = b.dataset.u; guardar(); pintar(); },
     instalar: () => instalar(),

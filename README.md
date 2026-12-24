@@ -148,7 +148,7 @@ tools/build-dataset.mjs   rebuilds the catalog from the original repo
 sw.js                 offline cache
 ```
 
-The colours follow the system's light or dark mode. Both palettes are variables at the top of `css/app.css`.
+The colours follow the system's light or dark mode, or the one chosen in Settings. Both palettes are variables at the top of `css/app.css`.
 
 **Translating.** The code is written in Spanish and every visible text goes through `t('…')`. `js/data/en.js` maps each Spanish sentence to its English version; anything missing there shows in Spanish instead of breaking.
 

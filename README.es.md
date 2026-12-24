@@ -147,7 +147,7 @@ tools/build-dataset.mjs   regenera el catálogo desde el repo original
 sw.js                 caché offline
 ```
 
-Los colores siguen el modo claro u oscuro del sistema. Las dos paletas son variables al principio de `css/app.css`.
+Los colores siguen el modo claro u oscuro del sistema, o el que se elija en Ajustes. Las dos paletas son variables al principio de `css/app.css`.
 
 **Traducir.** El código está escrito en español y todo texto visible pasa por `t('…')`. `js/data/en.js` asocia cada frase en español con su versión en inglés; lo que falte ahí sale en español en vez de romperse.
 

@@ -6,6 +6,7 @@ import { EVENTO_MODO } from './lib/modo.js';
 import { prepararAudio } from './engine/timer.js';
 
 import { t, enIngles } from './lib/idioma.js';
+import { afinarGifs } from './lib/nitido.js';
 
 /**
  * Cada pantalla se baja cuando hace falta: para arrancar basta con una. Las
@@ -24,6 +25,7 @@ const VISTAS = {
   ajustes: () => import('./views/ajustes.js'),
 };
 const view = $('#view');
+afinarGifs();
 
 export function ir(ruta, reemplazar = false) {
   if (reemplazar) location.replace(`#${ruta}`);
