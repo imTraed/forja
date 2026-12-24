@@ -7,11 +7,12 @@ import {
   registrarPeso, pesoActual, MAX_SERIES, esLite, chequeoPendiente, rutinaConPesos,
 } from '../store.js';
 import {
-  acts, esc, toast, sheet, confirmar, num, kg, mmss, duracion, hoyISO, diasEntre, $,
+  acts, esc, toast, sheet, confirmar, gigante, tramos, num, kg, mmss, duracion, hoyISO, diasEntre, $,
 } from '../lib/ui.js';
 import { sugerencia, avisoEstancamiento, incrementoDe, marcas } from '../engine/progression.js';
 import { cargar as cargarCatalogo, ejercicio, gifDe, imagenDe, miniatura, SIN_FOTO, alternativas, buscar } from '../data/catalog.js';
-import { nombreDe } from '../data/catalog.js';
+import { nombreDe, mayus } from '../data/catalog.js';
+import { avanceDe } from '../lib/avance.js';
 import { tTarget, tEquipo, equiposDisponibles } from '../data/i18n.js';
 import { cambiarEjercicio } from '../engine/generator.js';
 import { verEjercicio } from '../lib/ejercicio.js';
@@ -85,9 +86,9 @@ function pintarInicio() {
     <h2 class="page-title">${t('Entrenar')}</h2>
     <div style="height:14px"></div>
 
-    <div class="card accent glow">
+    <div class="card accent">
       <div class="eyebrow">${t('Te toca')}</div>
-      <h3 style="font-size:1.5rem;color:var(--accent)">${esc(nombreDia(sugerido))}</h3>
+      <h3 style="font-size:1.4rem">${esc(nombreDia(sugerido))}</h3>
       <p class="muted tiny" style="margin:6px 0 14px">
         ${tn(sugerido.ejercicios.length, '{n} ejercicio', '{n} ejercicios')} · ${desde === 0 ? t('ya lo has hecho hoy') : desde != null ? tn(desde, 'última vez hace {n} día', 'última vez hace {n} días') : t('primera vez')}
       </p>
@@ -116,7 +117,7 @@ function pintarInicio() {
       <div class="card-head"><h3>${t('Más')}</h3></div>
       <div class="stack" style="gap:8px">
         ${esLite() && rutinaConPesos() ? `
-          <button class="list-item" data-act="chequeo" style="margin:0;${chequeoPendiente() ? 'border-color:var(--accent)' : ''}">
+          <button class="list-item" data-act="chequeo" style="margin:0;">
             <div class="body"><b>${t('¿Vas a más?')}</b><small>${t('Apunta tus pesos y mira si mejoras')}</small></div>
             ${chequeoPendiente() ? `<span class="tag accent">${t('Toca')}</span>` : ''}
           </button>` : ''}
@@ -203,44 +204,30 @@ function pintarSesionSimple() {
   const s = S.sesionActiva;
   const ej = s.ejercicios[s.idx];
   const ex = ejercicio(ej.exId);
-  const hechas = s.idx;
-  const total = s.ejercicios.length;
   const hechasSimple = ej.hechas || 0;
   const completo = hechasSimple >= ej.series;
 
   const animacion = ctx.view.querySelector('.ficha-media img');
   ctx.view.innerHTML = `
-    <div class="row" style="justify-content:space-between;align-items:center">
-      <div>
-        <div class="eyebrow">${esc(nombreDia(s))}</div>
-        <p class="tiny faint mb0">${t('Ejercicio {a} de {b}', { a: s.idx + 1, b: total })}</p>
-      </div>
-      <button class="btn sm quiet" data-act="terminarSimple">${t('Terminar')}</button>
-    </div>
-    <div class="bar mt" style="margin-bottom:16px"><i style="width:${total ? (hechas / total) * 100 : 0}%"></i></div>
+    ${cabeceraEntreno(s, 'terminarSimple')}
+    ${fichaEjercicio(ej, ex, Math.min(hechasSimple + 1, ej.series))}
 
-    ${fichaEjercicio(ej, ex, s)}
-
-    <div class="card glow contador">
-      <div class="row" style="justify-content:space-between;align-items:baseline">
-        <h2 class="contador-titulo">${Math.min(hechasSimple, ej.series)}<span>/${ej.series}</span></h2>
-        <span class="muted">${t('{a} a {b} repeticiones', { a: ej.repMin, b: ej.repMax })}</span>
-      </div>
+    <div class="card contador">
+      <p class="objetivo">${t('Haz de {a} a {b} repeticiones', { a: ej.repMin, b: ej.repMax })}</p>
       <div class="casillas" style="--n:${ej.series}">
         ${Array.from({ length: ej.series }, (_, i) => `
           <button class="casilla ${i < hechasSimple ? 'on' : ''} ${i === hechasSimple ? 'sig' : ''}" data-act="marcarCasilla" data-i="${i}"
                   aria-label="${t('Serie {n}', { n: i + 1 })}">${i + 1}</button>`).join('')}
       </div>
       ${completo
-    ? `<p class="small center" style="margin:14px 0 0;color:var(--ok)">${t('¡Hecho! Pasa al siguiente.')}</p>`
-    : `<button class="btn primary block lg mt" data-act="serieSimple">
-          <svg viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12l5 5L20 7"/></svg>
-          ${t('Serie {n} hecha', { n: hechasSimple + 1 })}
-        </button>
-        <p class="tiny faint center" style="margin:10px 0 0">
+    ? `<p class="center" style="margin:14px 0 0;font-weight:700;color:var(--ok)">${t('¡Hecho! Pasa al siguiente.')}</p>`
+    : `<button class="btn primary block lg mt" data-act="serieSimple">${t('Serie {n} hecha', { n: hechasSimple + 1 })}</button>
+        <p class="small muted center" style="margin:10px 0 0">
           ${hechasSimple + 1 < ej.series ? t('Al tocar empieza un descanso de {t}.', { t: mmss(ej.descanso) }) + ' ' : ''}${t('¿Te equivocaste? Toca un número.')}
         </p>`}
     </div>
+
+    ${botonesEjercicio(ej)}
 
     <div class="row mt">
       <button class="btn quiet grow" data-act="anterior" ${s.idx === 0 ? 'disabled' : ''}>${t('Anterior')}</button>
@@ -309,30 +296,24 @@ function pintarSesionDetallada() {
   const ex = ejercicio(ej.exId);
   const hist = historial(ej.exId);
   const aviso = avisoEstancamiento(ej, hist, ej.sug.estado);
-  const hechas = s.ejercicios.reduce((acc, e) => acc + e.sets.filter((x) => x.reps > 0).length, 0);
-  const total = s.ejercicios.reduce((acc, e) => acc + Math.max(e.series, e.sets.length), 0);
+  const filas = filasDeSeries(ej);
 
   const animacion = ctx.view.querySelector('.ficha-media img');
   ctx.view.innerHTML = `
-    <div class="row" style="justify-content:space-between;align-items:center">
-      <div>
-        <div class="eyebrow">${esc(nombreDia(s))}</div>
-        <p class="tiny faint mb0">${t('Ejercicio {a} de {b}', { a: s.idx + 1, b: s.ejercicios.length })}</p>
-      </div>
-      <button class="btn sm quiet" data-act="terminar">${t('Terminar')}</button>
-    </div>
-    <div class="bar mt" style="margin-bottom:16px"><i style="width:${total ? (hechas / total) * 100 : 0}%"></i></div>
+    ${cabeceraEntreno(s, 'terminar')}
+    ${fichaEjercicio(ej, ex, Math.min(ej.sets.length + 1, ej.series))}
 
-    ${fichaEjercicio(ej, ex, s)}
+    ${filas.activa}
+    ${botonesEjercicio(ej)}
 
     <div class="card">
       <div class="eyebrow">${t('Consejo para hoy')}</div>
-      <p class="small mb0">${esc(ej.sug.motivoT ? t(...ej.sug.motivoT) : ej.sug.motivo)}</p>
-      ${aviso ? `<p class="small" style="color:var(--bad);margin-top:8px">${esc(aviso.texto)}</p>` : ''}
-      ${hist.length ? `<p class="tiny faint mono" style="margin-top:8px">${t('La última vez:')} ${hist.at(-1).sets.map((x) => `${num(aPeso(x.peso))}×${x.reps}`).join(' · ')}</p>` : ''}
+      <p class="mb0">${esc(ej.sug.motivoT ? t(...ej.sug.motivoT) : ej.sug.motivo)}</p>
+      ${aviso ? `<p style="color:var(--bad);margin:8px 0 0">${esc(aviso.texto)}</p>` : ''}
+      ${hist.length ? `<p class="small muted mono" style="margin:8px 0 0">${t('La última vez:')} ${hist.at(-1).sets.map((x) => `${num(aPeso(x.peso))}×${x.reps}`).join(' · ')}</p>` : ''}
     </div>
 
-    ${filasDeSeries(ej)}
+    ${filas.resto}
 
     <div class="row mt">
       <button class="btn quiet grow" data-act="anterior" ${s.idx === 0 ? 'disabled' : ''}>${t('Anterior')}</button>
@@ -357,15 +338,16 @@ function filasDeSeries(ej) {
   const inc = incrementoDe(ej.equipment);
   const n = Math.min(MAX_SERIES, Math.max(ej.series, ej.sets.length + 1));
   const filas = [];
+  let activa = '';
 
   for (let i = 0; i < n; i++) {
     const hecha = ej.sets[i];
     if (hecha) {
       filas.push(`
         <button class="list-item" data-act="editarSerie" data-i="${i}" style="padding:10px 12px">
-          <span class="tag accent" style="flex:none">${i + 1}</span>
+          <span class="tag accent" style="flex:none">${t('Serie {n}', { n: i + 1 })}</span>
           <div class="body">
-            <b class="mono">${hecha.peso ? `${kg(hecha.peso)} × ${hecha.reps}` : `${hecha.reps} reps`}</b>
+            <b class="mono">${hecha.peso ? `${kg(hecha.peso)} × ${hecha.reps} reps` : `${hecha.reps} reps`}</b>
             <small>${hecha.rir != null ? t('podías {n} más', { n: hecha.rir }) : t('hecha')}</small>
           </div>
           <span class="tiny faint">${t('editar')}</span>
@@ -373,21 +355,21 @@ function filasDeSeries(ej) {
       continue;
     }
     if (i === ej.sets.length) {
-      filas.push(filaActiva(ej, i, inc));
+      activa = filaActiva(ej, i, inc);
       continue;
     }
     // Las series aún por hacer heredan el peso de la última que sí registró.
     const previsto = ej.sets.at(-1)?.peso ?? ej.sug.peso;
     filas.push(`
-      <div class="list-item" style="padding:10px 12px;opacity:.4">
-        <span class="tag" style="flex:none">${i + 1}</span>
-        <div class="body"><b class="mono">${previsto ? `${kg(previsto)} × ${ej.sug.reps}` : previsto === 0 ? `${ej.sug.reps} reps` : `— × ${ej.sug.reps}`}</b></div>
+      <div class="list-item" style="padding:10px 12px;opacity:.55">
+        <span class="tag" style="flex:none">${t('Serie {n}', { n: i + 1 })}</span>
+        <div class="body"><b class="mono">${previsto ? `${kg(previsto)} × ${ej.sug.reps} reps` : previsto === 0 ? `${ej.sug.reps} reps` : `— × ${ej.sug.reps} reps`}</b></div>
       </div>`);
   }
   const tope = ej.sets.length >= MAX_SERIES
     ? `<p class="tiny faint center" style="margin:4px 0 0">${t('Ya son {n} series, el máximo. Pasa al siguiente.', { n: MAX_SERIES })}</p>`
     : '';
-  return `<div class="stack" style="gap:8px;margin-top:16px">${filas.join('')}</div>${tope}`;
+  return { activa, resto: `<div class="stack" style="gap:8px">${filas.join('')}</div>${tope}` };
 }
 
 function filaActiva(ej, i, inc) {
@@ -399,35 +381,32 @@ function filaActiva(ej, i, inc) {
   // El botón suma en tus unidades: 2,5 kg o 5 lb.
   const paso = Math.round(aPeso(inc) * 100) / 100 || (corporal ? 2.5 : 1);
   return `
-    <div class="card accent glow serie-activa">
-      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
-        <span class="eyebrow mb0">${t('Serie {a} de {b}', { a: i + 1, b: ej.series })}</span>
-        <span class="tiny faint">${t('{a} a {b} repeticiones', { a: ej.repMin, b: ej.repMax })}</span>
-      </div>
-
-      <label class="tiny faint">${corporal ? t('Peso añadido ({u}) · 0 si no llevas', { u: unidad() }) : t('Peso ({u})', { u: unidad() })}</label>
-      <div class="stepper">
-        <button class="icon-btn" data-act="pesoMenos" data-inc="${paso}">−${num(paso)}</button>
+    <div class="dos">
+      <div class="dato">
+        <label for="in-peso">${corporal ? t('Peso añadido ({u})', { u: unidad() }) : t('Peso ({u})', { u: unidad() })}</label>
         <input class="input num" id="in-peso" type="number" inputmode="decimal" step="any"
                value="${aPeso(peso)}" placeholder="—">
-        <button class="icon-btn" data-act="pesoMas" data-inc="${paso}">+${num(paso)}</button>
+        <div class="row">
+          <button class="icon-btn" data-act="pesoMenos" data-inc="${paso}">−<small>${num(paso)}</small></button>
+          <button class="icon-btn" data-act="pesoMas" data-inc="${paso}">+<small>${num(paso)}</small></button>
+        </div>
       </div>
-
-      <label class="tiny faint" style="margin-top:12px">${t('Repeticiones')}</label>
-      <div class="stepper">
-        <button class="icon-btn" data-act="repsMenos">−1</button>
+      <div class="dato">
+        <label for="in-reps">${t('Repeticiones')}</label>
         <input class="input num" id="in-reps" type="number" inputmode="numeric" value="${reps}">
-        <button class="icon-btn" data-act="repsMas">+1</button>
+        <div class="row">
+          <button class="icon-btn" data-act="repsMenos">−<small>1</small></button>
+          <button class="icon-btn" data-act="repsMas">+<small>1</small></button>
+        </div>
       </div>
-
-      <label class="tiny faint" style="margin-top:12px">${t('¿Cuántas más habrías podido hacer?')}</label>
+    </div>
+    <div class="card serie-activa">
+      <label class="tiny">${t('¿Cuántas más habrías podido hacer?')}</label>
       <div class="seg" id="rir-chips">
         ${[0, 1, 2, 3, 4].map((v) => `
           <button class="chip-rir ${v === rir ? 'on' : ''}" data-act="rir" data-v="${v}">${v === 4 ? '4+' : v}</button>`).join('')}
       </div>
-
       <button class="btn primary block lg mt" data-act="guardarSerie">
-        <svg viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12l5 5L20 7"/></svg>
         ${t('Serie hecha')}
       </button>
     </div>`;
@@ -506,6 +485,7 @@ const MANEJADORES = {
 
   saltarDescanso: () => { timer.parar(); pintarSesion(); },
   cerrarAviso: () => { const slot = ctx.view.querySelector('#timer-slot'); if (slot) slot.innerHTML = ''; },
+  recogerDescanso: () => { recogido = true; ctx.view.querySelector('.descanso')?.classList.add('mini'); },
   masTiempo: () => timer.sumar(30),
   menosTiempo: () => timer.sumar(-15),
 
@@ -604,39 +584,42 @@ function editarSerie(i) {
   };
 }
 
+/** Arriba, un tramo por ejercicio de los que tiene el entreno, y la salida. */
+function cabeceraEntreno(s, terminar) {
+  return `
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+      <p class="mb0" style="font-weight:700">${esc(nombreDia(s))}<br><span class="muted small">${t('Ejercicio {a} de {b}', { a: s.idx + 1, b: s.ejercicios.length })}</span></p>
+      <button class="btn sm quiet" data-act="${terminar}">${t('Terminar')}</button>
+    </div>
+    <div class="entreno-cab">${tramos(avanceDe(s))}</div>`;
+}
+
 /**
  * Ficha del ejercicio en curso: la animación grande, para ver el movimiento
- * sin abrir nada, y debajo qué trabaja y con qué. Es igual en Lite y en Pro.
+ * sin abrir nada, y encima la serie que toca. Es igual en Lite y en Pro.
  */
-function fichaEjercicio(ej, ex, s) {
+function fichaEjercicio(ej, ex, serie) {
   return `
-    <div class="card ficha">
+    <div class="ficha">
       <div class="ficha-media" data-act="comoSeHace">
         ${ex?.gif ? `<img src="${gifDe(ex)}" alt="" onerror="this.src='${imagenDe(ex)}';this.onerror=null">` : SIN_FOTO}
-        <span class="ficha-num mono">${String(s.idx + 1).padStart(2, '0')}<i>/${String(s.ejercicios.length).padStart(2, '0')}</i></span>
+        <div class="ficha-serie">${gigante(serie)}<span class="que-es">${t('Serie {a} de {b}', { a: serie, b: ej.series })}</span></div>
       </div>
       <div class="ficha-body">
         <h3 class="ficha-nombre">${esc(nombreDe(ej))}</h3>
-        <div class="musculos">
-          <span class="tag accent">${esc(tTarget(ej.target))}</span>
-          <span class="tag">${esc(tEquipo(ej.equipment))}</span>
-        </div>
-        <div class="row" style="gap:6px;margin-top:12px">
-          <button class="btn sm quiet grow" data-act="comoSeHace">
-            <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-            ${t('Cómo se hace')}
-          </button>
-          <button class="btn sm quiet grow" data-act="cambiar">
-            <svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>
-            ${t('Cambiar')}
-          </button>
-        </div>
-        <div class="row" style="gap:6px;margin-top:6px">
-          <button class="btn sm quiet grow" data-act="nota">${t('Mis notas')}</button>
-          ${esCorporal(ej) ? '' : `<button class="btn sm quiet grow" data-act="discos">${t('Calentar')}</button>`}
-        </div>
+        <p class="ficha-meta">${esc(mayus(tTarget(ej.target)))} · ${esc(tEquipo(ej.equipment))}</p>
         ${S.notas[ej.exId] ? `<p class="nota-ej"><small>${t('Tu nota')}</small>${esc(S.notas[ej.exId])}</p>` : ''}
       </div>
+    </div>`;
+}
+
+function botonesEjercicio(ej) {
+  return `
+    <div class="ficha-botones">
+      <button class="btn sm quiet" data-act="comoSeHace">${t('Cómo se hace')}</button>
+      <button class="btn sm quiet" data-act="cambiar">${t('Cambiar')}</button>
+      <button class="btn sm quiet" data-act="nota">${t('Mis notas')}</button>
+      ${esCorporal(ej) ? '' : `<button class="btn sm quiet" data-act="discos">${t('Calentar')}</button>`}
     </div>`;
 }
 
@@ -733,15 +716,18 @@ function siguienteSerie() {
 }
 
 /**
- * El panel se monta una vez y luego solo cambian el número y la barra. Si se
+ * El panel se monta una vez y luego solo cambia el número. Si se
  * repintara entero en cada tic (cuatro por segundo), los botones se
  * recrearían bajo el dedo y algunos toques se perderían.
  */
+let recogido = false;
+
 function actualizarTemporizador(restante, fin = false) {
   const slot = ctx?.view.querySelector('#timer-slot');
   if (!slot) return;
 
   if (fin) {
+    recogido = false;
     document.title = t('¡A por ella! · FORJA');
     slot.innerHTML = `
       <div class="descanso listo" data-act="cerrarAviso">
@@ -760,6 +746,7 @@ function actualizarTemporizador(restante, fin = false) {
   }
 
   if (!timer.activo()) {
+    recogido = false;
     if (!slot.querySelector('.listo')) slot.innerHTML = '';
     if (!slot.querySelector('.listo')) document.title = 'FORJA';
     return;
@@ -767,27 +754,38 @@ function actualizarTemporizador(restante, fin = false) {
 
   let panel = slot.querySelector('.descanso:not(.listo)');
   if (!panel) {
+    const s = S.sesionActiva;
+    const ej = s?.ejercicios[s.idx];
+    const ex = ej && ejercicio(ej.exId);
     slot.innerHTML = `
       <div class="descanso">
-        <div class="descanso-fila">
-          <div>
-            <div class="descanso-et">${t('Descanso ·')} <span data-sig></span></div>
-            <b class="descanso-t" data-t></b>
-          </div>
-          <div class="descanso-botones">
-            <button class="btn sm quiet" data-act="menosTiempo">−15</button>
-            <button class="btn sm quiet" data-act="masTiempo">+30</button>
-            <button class="btn sm ghost" data-act="saltarDescanso">${t('Saltar')}</button>
-          </div>
+        ${s ? tramos(avanceDe(s)) : ''}
+        <div class="descanso-img">${ex?.gif ? `<img src="${gifDe(ex)}" alt="" onerror="this.remove()">` : ''}</div>
+        <div>
+          <div class="descanso-et">${t('Descansa')}</div>
+          <b class="descanso-t" data-t role="timer"></b>
         </div>
-        <div class="bar"><i data-bar></i></div>
+        <p class="descanso-luego">${t('Luego:')} ${esc(siguienteSerie())}<small>${ej ? esc(nombreDe(ej)) : ''}</small></p>
+        <div class="descanso-botones">
+          <button class="btn primary lg" data-act="saltarDescanso">${t('Saltar')}</button>
+          <button class="btn" data-act="menosTiempo">−15 s</button>
+          <button class="btn" data-act="masTiempo">+30 s</button>
+        </div>
+        <button class="btn descanso-ver" data-act="recogerDescanso">${t('Ver el ejercicio')}</button>
       </div>`;
     panel = slot.querySelector('.descanso');
-    panel.querySelector('[data-sig]').textContent = siguienteSerie();
+    panel.classList.toggle('mini', recogido);
+    // Recogido, tocarlo en cualquier sitio que no sea un botón lo abre otra vez.
+    panel.onclick = (e) => {
+      if (recogido && !e.target.closest('button')) { recogido = false; panel.classList.remove('mini'); }
+    };
   }
-  const pct = (restante / (timer.duracionTotal() || 1)) * 100;
-  panel.querySelector('[data-t]').textContent = mmss(Math.ceil(restante));
-  panel.querySelector('[data-bar]').style.width = `${pct}%`;
+  const reloj = mmss(Math.ceil(restante));
+  const cifras = panel.querySelector('[data-t]');
+  if (cifras.dataset.t !== reloj) {
+    cifras.dataset.t = reloj;
+    cifras.innerHTML = [...reloj].map((c) => `<i${c === ':' ? ' class="sep"' : ''}>${c}</i>`).join('');
+  }
   panel.classList.toggle('ultimos', restante <= 5);
   document.title = `${mmss(Math.ceil(restante))} · ${t('descanso')}`;
 }

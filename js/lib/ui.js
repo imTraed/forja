@@ -151,3 +151,9 @@ export function alPaso(peso, paso) {
   if (!paso) return Math.round(peso * 2) / 2;
   return Math.round(peso / paso) * paso;
 }
+
+/** La cifra protagonista de una pantalla. Lo que significa va siempre al lado. */
+export const gigante = (n) => `<b class="gigante" style="--c:${String(n).length}">${n}</b>`;
+
+/** Un tramo por ejercicio; cada valor va de 0 a 1. */
+export const tramos = (valores) => `<div class="tramos" aria-hidden="true">${valores.map((x) => `<i><u style="width:${Math.round(Math.min(1, x) * 100)}%"></u></i>`).join('')}</div>`;

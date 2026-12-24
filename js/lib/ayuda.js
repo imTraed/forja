@@ -72,7 +72,7 @@ function pantallas() {
         [`${boton(t('Foto'), 'quiet')} <span class="tag warn">Beta</span>`, t('O hazle una foto'), t('Te digo cuánta proteína, carbohidratos y grasa lleva tu plato.')],
         [boton(t('Buscar'), 'quiet'), t('Si no tiene envase, búscalo'), t('Ejemplo: escribe «huevo», elige 2 y toca Añadir.')],
         [boton('+', 'quiet'), t('Ponlo en su comida'), t('Toca el + de Desayuno, por ejemplo, para apuntar algo ahí.')],
-        ['<span class="bar" style="width:130px;margin:0"><i style="width:60%"></i></span>', t('Las barras'), t('Se llenan con lo que comes. La de proteína es la que más ayuda al músculo.')],
+        ['<span class="vaso" style="width:96px;min-height:92px"><u style="height:60%"></u><b>90<em>g</em></b></span>', t('Los vasos'), t('Se llenan con lo que comes. La de proteína es la que más ayuda al músculo.')],
         [`<span class="casillas agua" style="--n:3;margin:0;width:120px">${[1, 1, 0].map((x) => `<span class="casilla ${x ? 'on' : ''}"><svg viewBox="0 0 24 24"><path d="M6 4h12l-1.6 16H7.6z"/></svg></span>`).join('')}</span>`, t('Agua'), t('Toca un vaso cada vez que bebas uno.')],
         [boton(t('Crear mi plan'), 'quiet'), t('¿No sabes qué comer?'), t('Te preparo las comidas del día con cantidades y la lista de la compra.')],
       ],
@@ -91,7 +91,7 @@ function pantallas() {
       titulo: t('Progreso'),
       frase: t('Aquí ves si estás mejorando.'),
       pasos: [
-        ['<span class="cal-dia on" style="width:40px">21</span>', t('Calendario'), t('Los días en naranja entrenaste. Toca uno para ver qué hiciste y compartirlo.')],
+        ['<span class="cal-dia on" style="width:40px">21</span>', t('Calendario'), t('Los días marcados entrenaste. Toca uno para ver qué hiciste y compartirlo.')],
         [dato(lb ? '154 → 151 lb' : '70 → 68,5 kg'), t('Tu peso'), t('Pésate siempre a la misma hora. Un día suelto no importa: mira la línea.')],
         [dato(lb ? '32 → 31 in' : '81 → 79 cm'), t('Tus medidas'), t('Ejemplo: si el peso no baja pero la cintura sí, vas bien.')],
         [dato(`${lb ? 175 : 80} ${u}`), t('Máximo aproximado'), t('Lo que podrías levantar una sola vez. Si sube, tienes más fuerza.')],

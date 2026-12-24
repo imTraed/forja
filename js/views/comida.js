@@ -1,6 +1,6 @@
 /* Comida: objetivos calculados, plan con cantidades y checklist del día. */
 import { S, guardar } from '../store.js';
-import { acts, esc, toast, sheet, num, kg, hoyISO, isoDe, fechaCorta } from '../lib/ui.js';
+import { gigante, acts, esc, toast, sheet, num, kg, hoyISO, isoDe, fechaCorta } from '../lib/ui.js';
 import {
   cargarAlimentos, alimento, alimentos, objetivos, generarPlan, guardarPlan,
   marcarComida, comidasHechas, ingeridoHoy, revisarAjuste, aplicarAjuste, macrosDe,
@@ -36,7 +36,7 @@ function pintar() {
   const comido = ingeridoHoy(fecha);
 
   ctx.view.innerHTML = `
-    <h2 class="page-title">${t('Comida')}</h2>
+    <h2 class="solo-lector">${t('Comida')}</h2>
     <div class="dia-nav">
       <button class="icon-btn" data-act="dia" data-d="-1" aria-label="${t('Día anterior')}">‹</button>
       <b>${esc(nombreDia())}</b>
@@ -114,68 +114,22 @@ function nombreDia() {
 /* ---------- Bloques ---------- */
 
 function tarjetaMacros(obj, comido) {
-  const fila = (etiqueta, hecho, meta, unidad) => {
-    const pct = Math.min(100, (hecho / meta) * 100);
-    return `
-      <div>
-        <div class="row small" style="justify-content:space-between">
-          <span>${etiqueta}</span>
-          <span class="mono faint">${Math.round(hecho)} / ${meta} ${unidad}</span>
-        </div>
-        <div class="bar ${pct >= 90 ? 'ok' : ''}" style="margin-top:4px"><i style="width:${pct}%"></i></div>
-      </div>`;
-  };
-  return `
-    <div class="card accent">
-      <div class="card-head">
-        <h3>${comido.kcal <= obj.kcal
-    ? t('Te quedan {n} calorías', { n: Math.round(obj.kcal - comido.kcal) })
-    : t('Te has pasado {n} calorías', { n: Math.round(comido.kcal - obj.kcal) })}</h3>
-      </div>
-      <div class="stack" style="gap:11px">
-        ${fila(t('Calorías'), comido.kcal, obj.kcal, 'kcal')}
-        ${fila(t('Proteína'), comido.p, obj.proteina, 'g')}
-        ${fila(t('Carbohidratos'), comido.c, obj.carbo, 'g')}
-        ${fila(t('Grasas'), comido.g, obj.grasa, 'g')}
-      </div>
+  const vaso = (nombre, hecho, meta) => `
+    <div class="vaso">
+      <u style="height:${Math.min(100, (hecho / meta) * 100)}%"></u>
+      <b>${Math.round(hecho)}<em>g</em></b>
+      <span>${nombre}<small>${t('de {n} g', { n: meta })}</small></span>
     </div>`;
-}
-
-function planDelDia(plan, hecho) {
+  const queda = Math.round(obj.kcal - comido.kcal);
   return `
-    <div class="card">
-      <div class="card-head">
-        <h3>${t('Plan del día')}</h3>
-        <span class="tag">${plan.comidas.filter((c) => hecho[c.id]).length}/${plan.comidas.length}</span>
-      </div>
-      <div class="stack" style="gap:10px">
-        ${plan.comidas.map((c) => `
-          <div class="card" style="margin:0;padding:12px;${hecho[c.id] ? 'border-color:var(--ok)' : ''}">
-            <div class="row" style="justify-content:space-between;align-items:center">
-              <div>
-                <b class="small">${esc(nombreComida(c))}</b>
-                <div class="tiny faint">${esc(c.hora)} · ${Math.round(c.macros.kcal)} kcal · ${t('{n} g de proteína', { n: Math.round(c.macros.p) })}</div>
-              </div>
-              <button class="icon-btn" data-act="marcar" data-id="${c.id}"
-                      style="${hecho[c.id] ? 'border-color:var(--ok);color:var(--ok)' : ''}">
-                ${hecho[c.id] ? '✓' : ''}
-              </button>
-            </div>
-            <div class="stack" style="gap:4px;margin-top:9px">
-              ${c.items.map((it) => {
-    const a = alimento(it.id);
-    return `<div class="row tiny" style="justify-content:space-between">
-                  <span>${esc(t(a?.nombre || it.id))}</span>
-                  <span class="mono faint">${it.gramos} ${a?.unidad || 'g'}${porcionTexto(a, it.gramos)}</span>
-                </div>`;
-  }).join('')}
-            </div>
-            <div class="row wrap" style="gap:6px;margin-top:10px">
-              <button class="btn sm quiet" data-act="cambiarAlimento" data-comida="${c.id}" data-rol="proteina">${t('Cambiar carne, huevo…')}</button>
-              <button class="btn sm quiet" data-act="cambiarAlimento" data-comida="${c.id}" data-rol="carbo">${t('Cambiar arroz, pasta…')}</button>
-            </div>
-          </div>`).join('')}
-      </div>
+    <section class="quedan">
+      ${gigante(Math.abs(queda))}
+      <span class="que-es">${queda >= 0 ? t('calorías te quedan hoy') : t('calorías de más')}<br><small>${t('Llevas {a} de {b}', { a: Math.round(comido.kcal), b: obj.kcal })}</small></span>
+    </section>
+    <div class="vasos">
+      ${vaso(t('Proteína'), comido.p, obj.proteina)}
+      ${vaso(t('Carbos'), comido.c, obj.carbo)}
+      ${vaso(t('Grasas'), comido.g, obj.grasa)}
     </div>`;
 }
 
@@ -206,23 +160,22 @@ function tarjetaDiario() {
   const ayer = diarioDe(ayerDe(fecha));
 
   return `
+    <div class="tres">
+      <button class="btn primary" data-act="foto">
+        <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        ${t('Foto')}<span class="tag">Beta</span>
+      </button>
+      <button class="btn quiet" data-act="escanear">
+        <svg viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M7 12h10"/></svg>
+        ${t('Escanear')}
+      </button>
+      <button class="btn quiet" data-act="buscar">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
+        ${t('Buscar')}
+      </button>
+    </div>
     <div class="card">
       <div class="card-head"><h3>${t('Lo que he comido')}</h3></div>
-      <div class="row" style="gap:8px">
-        <button class="btn primary grow" data-act="escanear">
-          <svg viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M7 12h10"/></svg>
-          ${t('Escanear')}
-        </button>
-        <button class="btn quiet grow" data-act="buscar">
-          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
-          ${t('Buscar')}
-        </button>
-      </div>
-      <button class="btn quiet block" data-act="foto" style="margin-top:8px">
-        <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-        ${t('Foto')} <span class="tag warn">Beta</span>
-      </button>
-
       ${MOMENTOS.map((m) => {
     const suyas = entradas.filter((e) => momentoEntrada(e) === m.id);
     const deAyer = ayer.filter((e) => momentoEntrada(e) === m.id);

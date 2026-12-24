@@ -20,8 +20,8 @@ function ajustado(g, texto, ancho) {
 const mejorSerie = (e) => e.sets.reduce((a, b) => ((b.peso || 0) > (a.peso || 0) || ((b.peso || 0) === (a.peso || 0) && b.reps > a.reps) ? b : a));
 
 async function dibujar(sesion) {
-  const TITULO = "'Barlow Condensed'";
-  await Promise.all([`800 100px ${TITULO}`, "400 40px 'Barlow'", "600 40px 'Barlow'"].map((f) => document.fonts.load(f).catch(() => null)));
+  const TITULO = "'Forja Titulos'";
+  await Promise.all([`400 100px ${TITULO}`, "600 40px 'Figtree'"].map((f) => document.fonts.load(f, 'F5').catch(() => null)));
   const lienzo = document.createElement('canvas');
   lienzo.width = ANCHO;
   lienzo.height = ALTO;
@@ -34,16 +34,21 @@ async function dibujar(sesion) {
     g.fillText(ajustado(g, s, max), x, y);
   };
 
-  g.fillStyle = '#11100e';
+  /** Título al tamaño que quepa: la letra es muy ancha. */
+  const titulo = (s, x, y, alto, color, max = util) => {
+    g.font = `${alto}px ${TITULO}`;
+    texto(s, x, y, `${Math.min(alto, Math.floor((alto * max) / g.measureText(s).width))}px ${TITULO}`, color, 'left', max + 2);
+  };
+
+  g.fillStyle = '#ead9b8';
   g.fillRect(0, 0, ANCHO, ALTO);
-  g.fillStyle = '#dd543c';
-  g.fillRect(0, 0, ANCHO, 14);
+  g.fillStyle = '#a3292b';
   g.beginPath();
-  g.moveTo(MARGEN + 18, 96); g.lineTo(MARGEN + 46, 96); g.lineTo(MARGEN + 28, 158); g.lineTo(MARGEN, 158);
+  g.roundRect(0, -80, ANCHO, 660, 80);
   g.fill();
-  texto('FORJA', MARGEN + 64, 156, `800 78px ${TITULO}`, '#f2ebdf');
-  texto(fechaCorta(sesion.fecha), ANCHO - MARGEN, 150, "400 40px 'Barlow'", '#a39b8e', 'right');
-  texto(nombreDia(sesion).toUpperCase(), MARGEN, 320, `800 104px ${TITULO}`, '#f2ebdf');
+  titulo('FORJA', MARGEN, 140, 58, '#fdf6e0');
+  texto(fechaCorta(sesion.fecha), ANCHO - MARGEN, 138, "700 40px 'Figtree'", '#f7dcc8', 'right');
+  titulo(nombreDia(sesion).toUpperCase(), MARGEN, 310, 104, '#fdf6e0');
 
   const series = sesion.ejercicios.reduce((n, e) => n + e.sets.length, 0);
   const movido = Math.round(aPeso(sesion.ejercicios.reduce((n, e) => n + e.sets.reduce((u, x) => u + (x.peso || 0) * x.reps, 0), 0)));
@@ -54,25 +59,25 @@ async function dibujar(sesion) {
   ];
   datos.forEach(([valor, nombre], i) => {
     const x = MARGEN + (util / 3) * i;
-    texto(valor, x, 470, `800 88px ${TITULO}`, i ? '#f2ebdf' : '#dd543c', 'left', util / 3 - 20);
-    texto(nombre, x, 522, "400 36px 'Barlow'", '#a39b8e', 'left', util / 3 - 20);
+    titulo(valor, x, 450, 76, '#fdf6e0', util / 3 - 28);
+    texto(nombre, x, 506, "700 36px 'Figtree'", '#f7dcc8', 'left', util / 3 - 20);
   });
 
   const caben = 6;
   const lista = sesion.ejercicios.slice(0, sesion.ejercicios.length > caben ? caben - 1 : caben);
-  let y = 640;
+  let y = 690;
   for (const e of lista) {
     const s = mejorSerie(e);
-    g.fillStyle = '#34302a';
-    g.fillRect(MARGEN, y - 58, util, 2);
+    g.fillStyle = '#c9b084';
+    if (y > 690) g.fillRect(MARGEN, y - 62, util, 3);
     const dato = `${e.sets.length} × ${s.peso ? `${kg(s.peso)}` : `${num(s.reps)} reps`}`;
-    texto(dato, ANCHO - MARGEN, y, "600 40px 'Barlow'", '#dd543c', 'right');
-    texto(nombreDe(e), MARGEN, y, "600 42px 'Barlow'", '#f2ebdf', 'left', util - g.measureText(dato).width - 70);
+    texto(dato, ANCHO - MARGEN, y, "700 40px 'Figtree'", '#a3292b', 'right');
+    texto(nombreDe(e), MARGEN, y, "700 42px 'Figtree'", '#4a1216', 'left', util - g.measureText(dato).width - 70);
     y += 96;
   }
   const resto = sesion.ejercicios.length - lista.length;
-  if (resto) texto(tn(resto, 'y {n} ejercicio más', 'y {n} ejercicios más'), MARGEN, y, "400 38px 'Barlow'", '#a39b8e');
-  texto('itraed.com/forja', MARGEN, ALTO - 70, "600 40px 'Barlow'", '#a39b8e');
+  if (resto) texto(tn(resto, 'y {n} ejercicio más', 'y {n} ejercicios más'), MARGEN, y, "600 38px 'Figtree'", '#774a41');
+  texto('itraed.com/forja', MARGEN, ALTO - 70, "700 40px 'Figtree'", '#774a41');
 
   return new Promise((ok) => { lienzo.toBlob(ok, 'image/png'); });
 }

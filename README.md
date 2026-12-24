@@ -135,7 +135,7 @@ npx serve -l 4173 .
 
 ```
 index.html            shell and bottom bar
-css/app.css           visual system (dark iron, bright red, Barlow Condensed + JetBrains Mono)
+css/app.css           visual system (cream and wine, light and dark; Climate Crisis, Dela Gothic One and Figtree)
 assets/               icons and local fonts, so it looks the same offline
 js/app.js             hash routing, startup and recovery from the backup copy
 js/store.js           state, saving and history queries

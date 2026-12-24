@@ -4,7 +4,7 @@ import {
 } from '../store.js';
 import { METAS, metasHTML } from '../lib/preguntas.js';
 import { metaDe } from '../data/reps.js';
-import { acts, esc, sheet, num, kg, fechaCorta, duracion, toast, hoyISO } from '../lib/ui.js';
+import { gigante, acts, esc, sheet, num, kg, fechaCorta, duracion, toast, hoyISO } from '../lib/ui.js';
 import {
   volumenSemanal, tonelajeSemanal, informeSemanal, informeCalibracionDisponible,
   generarInformeCalibracion, gruposFlojos,
@@ -15,7 +15,7 @@ import { nombreDia } from '../lib/dias.js';
 import { compartirSesion } from '../lib/compartir.js';
 import { marcas, diagnostico } from '../engine/progression.js';
 import { VOLUMEN_OBJETIVO } from '../data/i18n.js';
-import { cargar as cargarCatalogo, ejercicio } from '../data/catalog.js';
+import { cargar as cargarCatalogo, ejercicio, gifDe } from '../data/catalog.js';
 import { nombreDe, mayus } from '../data/catalog.js';
 import { t, tn, locale } from '../lib/idioma.js';
 
@@ -30,7 +30,6 @@ export async function render(c) {
 
   ctx.view.innerHTML = `
     <h2 class="page-title">${t('Tu progreso')}</h2>
-    <p class="page-sub">${t('Semana {n}', { n: sem })} · ${tn(S.sesiones.length, '{n} entreno hecho', '{n} entrenos hechos')}</p>
 
     ${S.sesiones.length === 0 ? `
       <div class="empty mt">
@@ -42,12 +41,13 @@ export async function render(c) {
       ${bloqueMedidas()}
     ` : `
       ${informeCalibracionDisponible() ? `
-        <button class="card accent glow" data-act="generarInforme" style="width:100%;text-align:left">
+        <button class="card accent" data-act="generarInforme" style="width:100%;text-align:left">
           <div class="eyebrow">${t('Pendiente')}</div>
           <h3>${t('Ver mi resumen')}</h3>
           <p class="muted small mb0">${t('Llevas dos semanas. Toca para ver cómo vas.')}</p>
         </button>` : ''}
 
+      ${portada(sem)}
       ${bloqueResumen(sem)}
       ${bloqueCalendario()}
       ${bloquePeso()}
@@ -58,7 +58,6 @@ export async function render(c) {
       ${bloqueVolumen(sem)}
     `}
     ${bloquePerfil()}
-    
     <button class="btn quiet block mt" data-act="ajustes">${t('Ajustes')}</button>
     <p class="center tiny" style="margin:18px 0 0"><a class="faint" href="https://itraed.com" target="_blank" rel="noopener" style="display:inline-block;padding:8px 12px;text-decoration:none">Made by itraed.com</a></p>
     <div style="height:32px"></div>
@@ -88,6 +87,19 @@ export async function render(c) {
 }
 
 /* ---------- Bloques ---------- */
+
+/** Los entrenos hechos, con la animación de lo último que entrenaste. */
+function portada(sem) {
+  const n = S.sesiones.length;
+  const ex = S.sesiones.at(-1).ejercicios.map((e) => ejercicio(e.exId)).find((e) => e?.gif);
+  return `
+    <section class="panel portada">
+      ${ex ? `<div class="panel-img"><img src="${gifDe(ex)}" alt="" onerror="this.remove()"></div>` : ''}
+      ${gigante(n)}
+      <span class="que-es">${n === 1 ? t('entreno hecho') : t('entrenos hechos')}</span>
+      <p>${t('Vas por la semana {n}', { n: sem })}</p>
+    </section>`;
+}
 
 function bloquePerfil() {
   const p = S.perfil || {};
@@ -142,8 +154,8 @@ function bloquePeso() {
     <div class="card">
       <div class="card-head">
         <h3>${t('Tu peso')}</h3>
-        ${actual ? `<span class="tag">${kg(actual)}</span>` : ''}
       </div>
+      ${actual ? `<p class="peso-hoy"><b>${num(aPeso(actual))}</b> ${enLibras() ? t('libras') : t('kilos')}</p>` : ''}
       ${formPeso}
       ${graficaPeso}
     </div>`;
@@ -157,7 +169,7 @@ function bloqueResumen(sem) {
     <div class="stat-grid">
       <div class="stat hi"><b>${estaSemana.length}</b><span>${t('entrenos esta semana')}</span></div>
       <div class="stat"><b>${totalSeries}</b><span>${t('series')}</span></div>
-      ${ton > 0 ? `<div class="stat"><b>${aPeso(ton) >= 1000 ? `${num(aPeso(ton) / 1000)}${enLibras() ? 'k' : 't'}` : Math.round(aPeso(ton))}</b><span>${t('{u} movidos', { u: unidad() })}</span></div>` : ''}
+      ${ton > 0 ? `<div class="stat"><b>${aPeso(ton) >= 1000 ? `${num(aPeso(ton) / 1000)}` : Math.round(aPeso(ton))}</b><span>${aPeso(ton) < 1000 ? t('{u} movidos', { u: unidad() }) : enLibras() ? t('miles de libras movidas') : t('toneladas movidas')}</span></div>` : ''}
     </div>`;
 }
 
@@ -268,7 +280,7 @@ function grafica(puntos, unidad = '') {
   if (puntos.length < 2) return `<p class="faint small">${t('Faltan datos para la gráfica.')}</p>`;
   const W = 320;
   const H = 110;
-  const pad = 6;
+  const pad = 8;
   const ys = puntos.map((p) => p.y);
   const min = Math.min(...ys);
   const max = Math.max(...ys);
@@ -280,7 +292,7 @@ function grafica(puntos, unidad = '') {
   const area = `${d} L${px(puntos.length - 1).toFixed(1)},${H} L${px(0).toFixed(1)},${H} Z`;
 
   return `
-    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;overflow:visible" preserveAspectRatio="none">
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;overflow:visible" >
       <defs>
         <linearGradient id="g-area" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="var(--accent)" stop-opacity=".28"/>
@@ -288,12 +300,12 @@ function grafica(puntos, unidad = '') {
         </linearGradient>
       </defs>
       <path d="${area}" fill="url(#g-area)" stroke="none"/>
-      <path d="${d}" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" fill="none"/>
-      <circle cx="${px(puntos.length - 1)}" cy="${py(puntos.at(-1).y)}" r="3" fill="var(--accent)" stroke="none"/>
+      <path d="${d}" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" fill="none"/>
+      <circle cx="${px(puntos.length - 1)}" cy="${py(puntos.at(-1).y)}" r="6" fill="var(--text)" stroke="none"/>
     </svg>
     <div class="row" style="justify-content:space-between;margin-top:4px">
-      <span class="tiny faint">${esc(fechaCorta(puntos[0].x))} · ${num(puntos[0].y)} ${unidad}</span>
-      <span class="tiny" style="color:var(--accent)">${esc(fechaCorta(puntos.at(-1).x))} · ${num(puntos.at(-1).y)} ${unidad}</span>
+      <span class="small muted">${esc(fechaCorta(puntos[0].x))} · ${num(puntos[0].y)} ${unidad}</span>
+      <span class="small" style="font-weight:700">${esc(fechaCorta(puntos.at(-1).x))} · ${num(puntos.at(-1).y)} ${unidad}</span>
     </div>`;
 }
 

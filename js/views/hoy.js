@@ -3,11 +3,12 @@ import {
   S, rutinaActiva, siguienteDia, enDeload, chequeoPendiente, ultimoChequeo,
 } from '../store.js';
 import { nombreDia } from '../lib/dias.js';
-import { acts, esc, toast, hoyISO, isoDe } from '../lib/ui.js';
+import { acts, esc, toast, hoyISO, isoDe, gigante, tramos } from '../lib/ui.js';
 import { consejosDelDia, informeCalibracionDisponible, generarInformeCalibracion } from '../engine/coach.js';
-import { duracionDe } from '../engine/generator.js';
+import { minutosDe } from '../engine/generator.js';
 import { cargar as cargarCatalogo, ejercicio, imagenDe, gifDe, nombreDe, SIN_FOTO } from '../data/catalog.js';
 import { t, tn, locale } from '../lib/idioma.js';
+import { avanceDe } from '../lib/avance.js';
 import { ofrecerInstalar, instalar } from '../lib/instalar.js';
 import { verEjercicio } from '../lib/ejercicio.js';
 import { abrirGuia, guiaVista } from '../lib/guia.js';
@@ -47,10 +48,10 @@ export async function render(ctx) {
 function cabecera(rutina) {
   const nombre = S.perfil?.nombre?.trim();
   return `
-    <div class="row" style="align-items:center;justify-content:space-between;margin-bottom:14px">
-      <h2 class="page-title mb0">${t('Hola')}${nombre ? `, ${esc(nombre)}` : ''}</h2>
+    <p class="saludo">
+      <span>${t('Hola')}${nombre ? `, ${esc(nombre)}` : ''}</span>
       ${enDeload() ? `<span class="tag warn">${t('Semana suave')}</span>` : ''}
-    </div>
+    </p>
     ${rutina ? tiraSemana(rutina) : ''}`;
 }
 
@@ -69,7 +70,7 @@ function tiraSemana(rutina) {
   return `
     <div class="semana">
       <div class="semana-dias" aria-hidden="true">
-        ${dias.map((d) => `<div class="${entrenados.has(d.iso) ? 'on' : ''} ${d.iso === hoy ? 'hoy' : ''}"><small>${d.letra}</small><i>${entrenados.has(d.iso) ? '✓' : ''}</i></div>`).join('')}
+        ${dias.map((d) => `<div class="${entrenados.has(d.iso) ? 'on' : ''} ${d.iso === hoy ? 'hoy' : ''}"><i>${d.letra}</i></div>`).join('')}
       </div>
       <p>${t('Esta semana has entrenado <b>{a} de {b}</b> días', { a: hechos, b: rutina.dias.length })}</p>
     </div>`;
@@ -92,7 +93,7 @@ function tarjetaInstalar() {
 function bannerChequeo() {
   const primero = !ultimoChequeo();
   return `
-    <button class="card accent glow" data-act="chequeo" style="width:100%;text-align:left">
+    <button class="card accent" data-act="chequeo" style="width:100%;text-align:left">
       <div class="eyebrow">${t('Una vez por semana')}</div>
       <h3>${primero ? t('¿Cuánto peso levantas?') : t('¿Vas a más?')}</h3>
       <p class="muted small mb0">
@@ -105,7 +106,7 @@ function bannerChequeo() {
 
 function bannerInforme() {
   return `
-    <button class="card accent glow" data-act="verInforme" style="width:100%;text-align:left">
+    <button class="card accent" data-act="verInforme" style="width:100%;text-align:left">
       <div class="eyebrow">${t('Dos semanas hechas')}</div>
       <h3>${t('Tu resumen está listo')}</h3>
       <p class="muted small mb0">${t('Ya conozco tu nivel. Desde ahora te iré diciendo cuándo subir de peso.')}</p>
@@ -114,7 +115,7 @@ function bannerInforme() {
 
 function tarjetaConsejo(c) {
   return `
-    <div class="card consejo info">
+    <div class="card consejo">
       <div class="eyebrow">${t('Consejo')}</div>
       <h3>${esc(c.titulo)}</h3>
       <p class="small mb0">${esc(c.texto)}</p>
@@ -124,7 +125,7 @@ function tarjetaConsejo(c) {
 function tarjetaSesion(rutina, dia) {
   if (!rutina || !dia) {
     return `
-      <div class="card accent glow">
+      <div class="card accent">
         <h3>${t('Aún no tienes rutina')}</h3>
         <p class="muted small">${t('Dime qué quieres mejorar y te la hago.')}</p>
         <button class="btn primary block lg mt" data-act="crearRutina">${t('Hazme una rutina')}</button>
@@ -133,29 +134,34 @@ function tarjetaSesion(rutina, dia) {
   }
   const hecho = S.sesiones.some((s) => s.fecha === hoyISO());
   return `
-    <div class="card heroe">
-      <div class="heroe-img" data-heroe></div>
-      <div class="heroe-txt">
+    <section class="panel heroe">
+      <div class="panel-img" data-heroe></div>
+      <div>
+        ${gigante(minutosDe(dia))}
+        <span class="que-es">${t('minutos')}</span>
+      </div>
+      <div class="heroe-pie">
         <div class="eyebrow">${hecho ? t('Hoy ya has entrenado. El próximo:') : t('Tu entreno de hoy')}</div>
         <h3>${esc(nombreDia(dia))}</h3>
-        <p>${tn(dia.ejercicios.length, '{n} ejercicio', '{n} ejercicios')} · ${duracionDe(dia)}</p>
-        <button class="btn ${hecho ? 'ghost' : 'primary'} block lg" data-act="entrenar">${t('Empezar')}</button>
+        <p>${tn(dia.ejercicios.length, '{n} ejercicio', '{n} ejercicios')}</p>
+        <button class="btn primary block lg" data-act="entrenar">${t('Empezar')}</button>
       </div>
-    </div>`;
+    </section>`;
 }
 
 function listaEjercicios(dia) {
   return `
     <h3 class="seccion">${t('Lo que vas a hacer')}</h3>
     <p class="muted small">${t('Toca uno para ver cómo se hace.')}</p>
-    <div class="rejilla">
+    <div class="hacer">
       ${dia.ejercicios.map((e) => `
         <button data-act="verEj" data-id="${e.exId}">
-          <span class="rejilla-img"></span>
+          <span class="hacer-img"></span>
           <b>${esc(nombreDe(e))}</b>
+          <small><strong>${tn(e.series, '{n} serie', '{n} series')}</strong>${t('de {a} a {b} rep.', { a: e.repMin, b: e.repMax })}</small>
         </button>`).join('')}
     </div>
-    <button class="btn ghost block" data-act="crearRutina" style="margin-top:22px">${t('Cambiar mi rutina')}</button>`;
+    <button class="btn ghost block" data-act="crearRutina" style="margin:18px 0">${t('Cambiar mi rutina')}</button>`;
 }
 
 function tarjetaEnCurso(sesion) {
@@ -169,16 +175,20 @@ function tarjetaEnCurso(sesion) {
     ? sesion.ejercicios.length
     : sesion.ejercicios.reduce((acc, e) => acc + e.series, 0);
   return `
-    <div class="card heroe">
-      <div class="heroe-img" data-heroe></div>
-      <div class="heroe-txt">
+    <section class="panel heroe">
+      <div class="panel-img" data-heroe></div>
+      <div>
+        ${gigante(hechas)}
+        <span class="que-es">${t(esSimple ? 'de {b} ejercicios hechos' : 'de {b} series hechas', { b: total })}</span>
+      </div>
+      <div class="heroe-pie">
         <div class="eyebrow">${t('Entreno a medias')}</div>
         <h3>${esc(nombreDia(sesion))}</h3>
-        <p>${t(esSimple ? '{a} de {b} ejercicios hechos' : '{a} de {b} series hechas', { a: hechas, b: total })}</p>
-        <div class="bar" style="margin-bottom:14px"><i style="width:${total ? (hechas / total) * 100 : 0}%"></i></div>
+        <div style="height:14px"></div>
+        ${tramos(avanceDe(sesion))}
         <button class="btn primary block lg" data-act="entrenar">${t('Seguir')}</button>
       </div>
-    </div>`;
+    </section>`;
 }
 
 /* ---------- Cargas diferidas ---------- */
@@ -198,10 +208,10 @@ async function ponerImagenes(ctx, primero, lista = []) {
     gif.alt = '';
     gif.src = gifDe(ex);
   }
-  ctx.view.querySelectorAll('.rejilla button').forEach((b, i) => {
+  ctx.view.querySelectorAll('.hacer button').forEach((b, i) => {
     const e = ejercicio(lista[i]?.exId);
     if (!e) return;
-    b.querySelector('.rejilla-img').innerHTML = e.image ? `<img class="foto-ej" src="${imagenDe(e)}" alt="" loading="lazy" onerror="this.remove()">` : SIN_FOTO;
+    b.querySelector('.hacer-img').innerHTML = e.image ? `<img class="foto-ej" src="${imagenDe(e)}" alt="" loading="lazy" onerror="this.remove()">` : SIN_FOTO;
     b.querySelector('b').textContent = nombreDe(lista[i]);
   });
 }
