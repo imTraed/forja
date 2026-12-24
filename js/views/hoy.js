@@ -136,7 +136,7 @@ function tarjetaSesion(rutina, dia) {
   return `
     <section class="panel heroe">
       <div class="panel-img" data-heroe></div>
-      <div>
+      <div class="heroe-num">
         ${gigante(minutosDe(dia))}
         <span class="que-es">${t('minutos')}</span>
       </div>
@@ -177,7 +177,7 @@ function tarjetaEnCurso(sesion) {
   return `
     <section class="panel heroe">
       <div class="panel-img" data-heroe></div>
-      <div>
+      <div class="heroe-num">
         ${gigante(hechas)}
         <span class="que-es">${t(esSimple ? 'de {b} ejercicios hechos' : 'de {b} series hechas', { b: total })}</span>
       </div>

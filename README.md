@@ -13,9 +13,9 @@ Your routine is built around you: pick one or two areas to improve (glutes, legs
 <p align="center">
   <img src="docs/screenshots/en-today.jpg" width="200" alt="Today screen: your week and the workout that is next">
   <img src="docs/screenshots/en-focus.jpg" width="200" alt="Choosing which areas to improve">
-  <img src="docs/screenshots/en-workout.jpg" width="200" alt="Workout: exercise animation, muscles and the coach's suggestion">
-  <img src="docs/screenshots/en-rest.jpg" width="200" alt="Logging a set, with the rest timer running">
-  <img src="docs/screenshots/en-food.jpg" width="200" alt="Food: today's macros and meal plan">
+  <img src="docs/screenshots/en-workout.jpg" width="200" alt="Workout in dark mode: exercise animation, set number, weight and reps">
+  <img src="docs/screenshots/en-rest.jpg" width="200" alt="Full-screen rest timer between sets">
+  <img src="docs/screenshots/en-food.jpg" width="200" alt="Food: calories left, macros and what you have eaten today">
 </p>
 
 ## Install it on your phone
@@ -148,7 +148,7 @@ tools/build-dataset.mjs   rebuilds the catalog from the original repo
 sw.js                 offline cache
 ```
 
-The theme's accent is a single variable: `--accent` in `css/app.css`.
+The colours follow the system's light or dark mode. Both palettes are variables at the top of `css/app.css`.
 
 **Translating.** The code is written in Spanish and every visible text goes through `t('…')`. `js/data/en.js` maps each Spanish sentence to its English version; anything missing there shows in Spanish instead of breaking.
 

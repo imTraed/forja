@@ -13,8 +13,8 @@ La rutina se hace a tu medida: eliges una o dos zonas que quieras mejorar (glút
 <p align="center">
   <img src="docs/screenshots/es-hoy.jpg" width="240" alt="Pantalla Hoy: tu semana y el entreno que toca">
   <img src="docs/screenshots/es-zonas.jpg" width="240" alt="Elegir qué zonas quieres mejorar">
-  <img src="docs/screenshots/es-entreno.jpg" width="240" alt="Entreno: animación del ejercicio, casillas de series y descanso en marcha">
-  <img src="docs/screenshots/es-comida.jpg" width="240" alt="Comida: plan del día con cantidades">
+  <img src="docs/screenshots/es-entreno.jpg" width="240" alt="Entreno en modo oscuro: animación del ejercicio, casillas de series y descanso en marcha">
+  <img src="docs/screenshots/es-comida.jpg" width="240" alt="Comida: calorías que te quedan, macros y lo que has comido">
 </p>
 
 ## Instalarla en el móvil
@@ -147,7 +147,7 @@ tools/build-dataset.mjs   regenera el catálogo desde el repo original
 sw.js                 caché offline
 ```
 
-El acento del tema es una sola variable: `--accent` en `css/app.css`.
+Los colores siguen el modo claro u oscuro del sistema. Las dos paletas son variables al principio de `css/app.css`.
 
 **Traducir.** El código está escrito en español y todo texto visible pasa por `t('…')`. `js/data/en.js` asocia cada frase en español con su versión en inglés; lo que falte ahí sale en español en vez de romperse.
 

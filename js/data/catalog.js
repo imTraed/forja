@@ -70,7 +70,7 @@ export const imagenDe = (ex) => media(ex?.image);
  * animación, y cuarenta animaciones a la vez dejan sin fuelle a cualquier móvil.
  */
 export const miniatura = (ex) => (ex?.image
-  ? `<img class="thumb foto-ej" src="${imagenDe(ex)}" alt="" loading="lazy" decoding="async" onerror="this.className='thumb ph'">`
+  ? `<span class="thumb"><img class="foto-ej" src="${imagenDe(ex)}" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span>`
   : SIN_FOTO);
 export const SIN_FOTO = '<span class="thumb sin-foto"><svg viewBox="0 0 24 24"><path d="M6.5 8v8M17.5 8v8M3.5 10v4M20.5 10v4M6.5 12h11"/></svg></span>';
 

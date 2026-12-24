@@ -60,12 +60,12 @@
   --panel: #a3292b;
   --panel-ink: #fdf6e0;
   --panel-mut: #f7dcc8;
-  --tinta-panel: url(#tinta-panel-dia);
 
-  /* Fondo y tinta de las animaciones: cada una acaba en su color de fondo */
+  /* El papel sobre el que van las animaciones y cómo se funden con él */
   --foto: #f5ead0;
   --foto-ink: #a3292b;
-  --tinta: url(#tinta-dia);
+  --foto-filtro: none;
+  --foto-mezcla: multiply;
 
   --ok: #3c611c;
   --warn: #7d4b00;
@@ -115,11 +115,11 @@
 
     --panel: #8f2427;
     --panel-mut: #f3d2bf;
-    --tinta-panel: url(#tinta-panel-noche);
 
-    --foto: #8f2427;
-    --foto-ink: #fdf6e0;
-    --tinta: url(#tinta-panel-noche);
+    --foto: #2c1718;
+    --foto-ink: #e0a08a;
+    --foto-filtro: invert(1) hue-rotate(180deg) sepia(0.28) saturate(1.7) brightness(1.04);
+    --foto-mezcla: screen;
 
     --ok: #a9d07c;
     --warn: #f0b95a;
@@ -495,14 +495,15 @@ input[type='number'] { -moz-appearance: textfield; }
   transition: background 0.12s;
 }
 .card .list-item, .sheet .list-item { background: var(--surface-hi); }
-.thumb { flex: none; width: 56px; height: 56px; border-radius: 14px; background: var(--foto); object-fit: cover; }
+.thumb { flex: none; width: 56px; height: 56px; border-radius: 14px; background: var(--foto); overflow: hidden; }
 
-/* Las animaciones vienen a color sobre blanco. Un filtro (en index.html) las
-   pasa a dos tintas con el músculo que trabaja resaltado, y convierte el
-   blanco en el color del panel. Solo cambia cómo se ven, no los archivos. */
-img[src*=".gif"], .foto-ej { filter: var(--tinta); }
-.panel img, .descanso img { filter: var(--tinta-panel); }
+.thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
+/* Las animaciones vienen a color sobre blanco. De día se dejan tal cual y el
+   blanco se funde con el papel; de noche se invierten: figura clara sobre
+   vino, con el giro de tono que devuelve el rojo al músculo. */
+.thumb, .panel-img, .hacer-img, .zona-img, .dia-fotos button, .ficha-media, .guia-gif, .descanso-img { isolation: isolate; }
+img[src*=".gif"], .foto-ej { filter: var(--foto-filtro); mix-blend-mode: var(--foto-mezcla); }
 .list-item .body { flex: 1; min-width: 0; }
 .list-item .body b { display: block; font-size: 1rem; font-weight: 700; line-height: 1.25; }
 .list-item .body small { color: var(--muted); font-size: 0.86rem; }
@@ -554,10 +555,10 @@ img[src*=".gif"], .foto-ej { filter: var(--tinta); }
 }
 .ficha-media img { height: 100%; width: 100%; object-fit: contain; }
 /* La figura se va a la derecha y deja sitio a la cifra. */
-.ficha .ficha-media img { object-position: right center; transform: translateX(6px); }
+.ficha .ficha-media img { width: 80%; margin-left: auto; object-position: right center; }
 .ficha-media.grande { height: 300px; margin-bottom: 14px; cursor: default; }
 .ficha-serie { position: absolute; left: 16px; bottom: 16px; color: var(--foto-ink); pointer-events: none; }
-.ficha-serie .gigante { --alto: 7.6rem; }
+.ficha-serie .gigante { --alto: 6.4rem; }
 .ficha-serie .que-es { margin-top: 10px; }
 .ficha-body { padding: 14px 2px 0; }
 /* Los nombres de ejercicio son largos: van en la letra de leer. */
@@ -635,8 +636,8 @@ img[src*=".gif"], .foto-ej { filter: var(--tinta); }
   overflow: hidden;
   animation: fade 0.2s;
 }
-.descanso-img { flex: 1; min-height: 0; margin: 14px -20px -30px; }
-.descanso-img img { display: block; width: 100%; height: 100%; object-fit: contain; -webkit-mask: linear-gradient(#000 70%, transparent); mask: linear-gradient(#000 70%, transparent); }
+.descanso-img { flex: 1; min-height: 0; margin: 16px 0 20px; border-radius: var(--r-lg); background: var(--foto); overflow: hidden; }
+.descanso-img img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .descanso-et { position: relative; font-size: 1.15rem; font-weight: 700; color: var(--panel-mut); }
 .descanso-t {
   position: relative;
@@ -835,19 +836,20 @@ body:has(.descanso) .toast-root { top: calc(var(--safe-t) + 44px); bottom: auto;
 .semana-dias .hoy i { box-shadow: inset 0 0 0 3px var(--accent); color: var(--text); }
 .semana-dias .on i { background: var(--btn); color: var(--btn-ink); }
 
-/* La portada: el panel rojo con la cifra enorme y la figura detrás. */
+/* La portada: el panel rojo con la figura sobre su papel y la cifra enorme. */
 .panel { position: relative; margin-bottom: 14px; border-radius: 30px; background: var(--panel); color: var(--panel-ink); overflow: hidden; }
 .panel p { color: var(--panel-mut); font-weight: 600; }
 .panel .eyebrow { color: var(--panel-mut); }
 .panel .btn { background: var(--panel-ink); box-shadow: none; color: var(--panel); }
-.panel-img { position: absolute; z-index: 0; }
+.panel-img { position: absolute; z-index: 0; border-radius: 23px; background: var(--foto); overflow: hidden; }
 .panel-img img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .panel > :not(.panel-img) { position: relative; z-index: 1; }
 
-.heroe { display: flex; flex-direction: column; min-height: 420px; padding: 22px 18px 18px; }
-.heroe .panel-img { top: 6px; right: -52px; width: 300px; height: 300px; -webkit-mask: linear-gradient(#000 64%, transparent 92%); mask: linear-gradient(#000 64%, transparent 92%); }
-.heroe .gigante { --ancho: 50vw; --alto: 7.4rem; }
-.heroe-pie { margin-top: auto; padding-top: 74px; }
+.heroe { display: flex; flex-direction: column; padding: 8px 18px 18px; }
+.heroe .panel-img { position: relative; height: 236px; margin: 0 -10px 20px; }
+.heroe-num { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 18px; }
+.heroe-num .que-es { margin: 0; }
+.heroe .gigante { --ancho: 40vw; --alto: 5.4rem; }
 .heroe-pie h3 { font-size: min(1.75rem, 7.4vw); line-height: 1.08; }
 .heroe-pie p { margin: 9px 0 16px; font-size: 1.02rem; }
 .heroe .tramos { margin-bottom: 16px; }
@@ -855,7 +857,8 @@ body:has(.descanso) .toast-root { top: calc(var(--safe-t) + 44px); bottom: auto;
 .portada { min-height: 214px; padding: 24px 18px 20px; }
 .portada .gigante { --ancho: 44vw; --alto: 6.4rem; }
 .portada p { margin: 2px 0 0; }
-.portada .panel-img { top: -10px; right: -34px; width: 250px; height: 250px; }
+.portada .panel-img { top: 8px; right: 8px; bottom: 8px; width: 42%; }
+.portada .que-es, .portada p { max-width: 54%; }
 .peso-hoy { font-size: 1.1rem; font-weight: 700; }
 .peso-hoy b { margin-right: 4px; font-family: var(--font-display); font-size: 2.4rem; font-weight: 400; line-height: 1; }
 
